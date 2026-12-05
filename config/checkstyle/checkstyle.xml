@@ -22,5 +22,13 @@
     <module name="OneStatementPerLine"/>
     <module name="JavadocParagraph"/>
     <module name="JavadocTagContinuationIndentation"/>
+    <!-- A media type comes from the curated extension map. URLConnection follows the
+         JVM content-types file, so the same filename can be an image on one JDK and a
+         file link on another. -->
+    <module name="RegexpSinglelineJava">
+      <property name="format" value="\bURLConnection\b"/>
+      <property name="message" value="Do not ask URLConnection for a media type. guessContentTypeFromName follows the JVM content-types file and can change image-versus-link output between JDKs. Add the extension to the curated map in AttachmentReferences."/>
+      <property name="ignoreComments" value="true"/>
+    </module>
   </module>
 </module>
