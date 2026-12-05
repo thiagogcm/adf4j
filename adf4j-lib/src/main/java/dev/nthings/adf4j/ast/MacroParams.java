@@ -1,6 +1,6 @@
 package dev.nthings.adf4j.ast;
 
-import java.util.Collections;
+import dev.nthings.adf4j.internal.OrderedMaps;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -11,8 +11,7 @@ public record MacroParams(Map<String, String> values) {
   private static final MacroParams EMPTY = new MacroParams(Map.of());
 
   public MacroParams {
-    // Not Map.copyOf: its salted iteration order would lose the document order.
-    values = Collections.unmodifiableMap(new LinkedHashMap<>(values));
+    values = OrderedMaps.copy(values);
   }
 
   public static MacroParams empty() {

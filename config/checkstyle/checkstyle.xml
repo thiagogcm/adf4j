@@ -22,5 +22,12 @@
     <module name="OneStatementPerLine"/>
     <module name="JavadocParagraph"/>
     <module name="JavadocTagContinuationIndentation"/>
+    <!-- Map.copyOf salts iteration order per JVM run. Document order has to go through
+         OrderedMaps.copy or JSON keys change between machines. -->
+    <module name="RegexpSinglelineJava">
+      <property name="format" value="\bMap\.copyOf\s*\("/>
+      <property name="message" value="Map.copyOf salts iteration order per JVM run, so JSON key order changes between machines. Copy the map with OrderedMaps.copy, which keeps the source iteration order."/>
+      <property name="ignoreComments" value="true"/>
+    </module>
   </module>
 </module>

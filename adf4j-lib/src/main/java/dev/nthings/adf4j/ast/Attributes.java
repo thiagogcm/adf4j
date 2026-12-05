@@ -130,7 +130,6 @@ public record Attributes(Map<String, Object> values) {
     }
   }
 
-  // Not Map.copyOf: its per-JVM-run salted iteration order would lose the document order.
   private static Map<String, Object> normalizedMap(Map<String, ?> values) {
     if (values.isEmpty()) {
       return Map.of();
