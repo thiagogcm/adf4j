@@ -1,6 +1,7 @@
 package dev.nthings.adf4j.internal.analyze;
 
 import dev.nthings.adf4j.internal.AdfText;
+import dev.nthings.adf4j.internal.OrderedMaps;
 import dev.nthings.adf4j.metadata.HeadingReference;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +24,7 @@ public final class HeadingOutline {
       Map<String, HeadingReference> referencesByPath,
       Set<Integer> tocReferencedLevels) {
     this.headings = List.copyOf(headings);
-    this.referencesByPath = Map.copyOf(referencesByPath);
+    this.referencesByPath = OrderedMaps.copy(referencesByPath);
     this.tocReferencedLevels = Set.copyOf(tocReferencedLevels);
   }
 

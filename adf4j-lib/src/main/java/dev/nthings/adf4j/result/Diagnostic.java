@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.result;
 
+import dev.nthings.adf4j.internal.OrderedMaps;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -62,7 +63,7 @@ public record Diagnostic(
   public Diagnostic {
     Objects.requireNonNull(code, "code");
     paths = List.copyOf(paths);
-    details = Map.copyOf(details);
+    details = OrderedMaps.copy(details);
   }
 
   public Diagnostic(Code code, String message, @Nullable Throwable cause) {
