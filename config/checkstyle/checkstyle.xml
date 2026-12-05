@@ -22,5 +22,17 @@
     <module name="OneStatementPerLine"/>
     <module name="JavadocParagraph"/>
     <module name="JavadocTagContinuationIndentation"/>
+    <!-- Jackson's default pretty printer uses the platform line separator. Output
+         that must match across machines pins '\n' on the same line as the printer. -->
+    <module name="RegexpSinglelineJava">
+      <property name="format" value="System\.lineSeparator\s*\("/>
+      <property name="message" value="Use a literal '\n', not System.lineSeparator(). Pretty JSON and CLI output must be the same bytes on Windows and Linux."/>
+      <property name="ignoreComments" value="true"/>
+    </module>
+    <module name="RegexpSinglelineJava">
+      <property name="format" value="new DefaultPrettyPrinter\(\)(?!.*DefaultIndenter\(&quot;  &quot;, &quot;\\n&quot;\))"/>
+      <property name="message" value="DefaultPrettyPrinter uses the platform line separator. Chain .withObjectIndenter(new DefaultIndenter(&quot;  &quot;, &quot;\n&quot;)) on the same line."/>
+      <property name="ignoreComments" value="true"/>
+    </module>
   </module>
 </module>
