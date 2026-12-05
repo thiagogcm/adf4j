@@ -28,7 +28,6 @@ final class CliJson {
   private static final int MAX_STRING_LENGTH = 20_000_000;
   private static final int MAX_NUMBER_LENGTH = 1_000;
 
-  // Pin newlines to '\n' (Jackson uses the platform separator) for byte-identical output.
   private static final DefaultPrettyPrinter PRETTY_LF =
       new DefaultPrettyPrinter().withObjectIndenter(new DefaultIndenter("  ", "\n"));
 
