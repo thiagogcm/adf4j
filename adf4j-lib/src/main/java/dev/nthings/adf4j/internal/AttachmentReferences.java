@@ -2,7 +2,6 @@ package dev.nthings.adf4j.internal;
 
 import dev.nthings.adf4j.ast.MacroParams;
 import dev.nthings.adf4j.metadata.AttachmentReference;
-import java.net.URLConnection;
 import java.util.Locale;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -16,6 +15,7 @@ public final class AttachmentReferences {
           Map.entry("gif", "image/gif"),
           Map.entry("htm", "text/html"),
           Map.entry("html", "text/html"),
+          Map.entry("jfif", "image/jpeg"),
           Map.entry("jpeg", "image/jpeg"),
           Map.entry("jpg", "image/jpeg"),
           Map.entry("json", "application/json"),
@@ -23,6 +23,8 @@ public final class AttachmentReferences {
           Map.entry("pdf", "application/pdf"),
           Map.entry("png", "image/png"),
           Map.entry("svg", "image/svg+xml"),
+          Map.entry("tif", "image/tiff"),
+          Map.entry("tiff", "image/tiff"),
           Map.entry("txt", "text/plain"),
           Map.entry("webp", "image/webp"),
           Map.entry("xml", "application/xml"),
@@ -99,20 +101,15 @@ public final class AttachmentReferences {
       return null;
     }
 
-    // Curated map first: URLConnection's answer depends on the JVM's content types.
     var dotIdx = name.lastIndexOf('.');
-    if (dotIdx >= 0) {
-      var extension = name.substring(dotIdx + 1);
-      if (!extension.isBlank()) {
-        var known = MEDIA_TYPES_BY_EXTENSION.get(extension.toLowerCase(Locale.ROOT));
-        if (known != null) {
-          return known;
-        }
-      }
+    if (dotIdx < 0) {
+      return null;
     }
-
-    var guessed = URLConnection.guessContentTypeFromName(name);
-    return guessed == null || guessed.isBlank() ? null : guessed;
+    var extension = name.substring(dotIdx + 1);
+    if (extension.isBlank()) {
+      return null;
+    }
+    return MEDIA_TYPES_BY_EXTENSION.get(extension.toLowerCase(Locale.ROOT));
   }
 
   private static String lastPathSegment(String value) {
