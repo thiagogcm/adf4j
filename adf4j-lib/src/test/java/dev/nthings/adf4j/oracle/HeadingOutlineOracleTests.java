@@ -27,8 +27,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/// Whatever a heading renders must be in the outline, and every anchor must be unique. Both sides
-/// are checked end to end: the Markdown body and the metadata outline.
+/// Every rendered heading is in the outline, and every anchor is unique, in both the Markdown
+/// body and the metadata outline.
 class HeadingOutlineOracleTests {
 
   private static final AdfToMarkdown CONVERTER = AdfToMarkdown.create();

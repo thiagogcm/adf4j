@@ -1,8 +1,8 @@
 package dev.nthings.adf4j.ast;
 
-/// A formatting mark on text or media. Separate from {@link AdfNode}, since marks wrap nodes rather
-/// than nest as children. An unrecognized mark parses as {@link UnknownMark}. The permits list
-/// grows with ADF (see {@link AdfNode}).
+/// A formatting mark on text or media. Marks wrap nodes and do not nest as {@link AdfNode}
+/// children. An unrecognized mark parses as {@link UnknownMark}. The permits list grows with ADF
+/// (see {@link AdfNode}).
 public sealed interface AdfMark
     permits TextMark, ParagraphMark, HeadingMark, MediaMark, Breakout, Fragment, UnknownMark {
 

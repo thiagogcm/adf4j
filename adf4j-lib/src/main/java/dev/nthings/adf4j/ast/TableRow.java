@@ -2,8 +2,8 @@ package dev.nthings.adf4j.ast;
 
 import java.util.List;
 
-/// A row: `content` is its {@link TableCell}s, left to right. The row does not distinguish header
-/// from data cells (see {@link TableCell#header()}).
+/// A row. `content` is its {@link TableCell}s, left to right. {@link TableCell#header()}
+/// separates header cells from data cells.
 public record TableRow(Attributes attrs, List<AdfBlock> content, List<AdfMark> marks)
     implements AdfBlock {
 

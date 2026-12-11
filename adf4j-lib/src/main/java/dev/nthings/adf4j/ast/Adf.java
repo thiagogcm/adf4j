@@ -16,8 +16,8 @@ import java.util.TreeMap;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/// Builds ADF documents in code. Each factory returns the immutable AST record for its node, so
-/// a built document works like a parsed one.
+/// Builds ADF documents. Each factory returns the immutable AST record for its node, so a built
+/// document works like a parsed one.
 ///
 /// {@snippet :
 /// import static dev.nthings.adf4j.ast.Adf.*;
@@ -32,23 +32,21 @@ import org.jspecify.annotations.Nullable;
 /// var json = AdfJson.write(document);
 /// }
 ///
-/// Signatures encode the schema: a parameter names the `*Content` type its container allows, so
-/// a heading in a `listItem` doesn't compile, and marks are typed alike. A container the schema
-/// requires to be non-empty takes its first child separately. Closed attribute sets are enums.
+/// A parameter names the `*Content` type its container allows, so a heading in a `listItem` does
+/// not compile. Marks are typed the same way. A container the schema requires to be non-empty
+/// takes its first child as a separate parameter. Closed attribute sets are enums.
 ///
-/// Every container also takes a `List`, for data-driven content. Those overloads throw
-/// `IllegalArgumentException` when a required child is missing, since an empty query result is
-/// ordinary data.
+/// Every container also takes a `List`. Those overloads throw `IllegalArgumentException` when a
+/// required child is missing.
 ///
-/// Optional attributes are set through `withX` methods on the record, such as
-/// {@link TableCell#withColspan(int)}. Empty text is no node at all, since the schema forbids it
-/// and Jira rejects it.
+/// Optional attributes are set with `withX` methods, such as {@link TableCell#withColspan(int)}.
+/// Empty text is no node: the schema forbids it and Jira rejects it.
 ///
-/// `doc` fills in the `localId`s the schema requires, derived from content so rebuilding the same
-/// content writes the same JSON. A task or decision id depends on its content, not its state or
-/// position; identical items are told apart by order. A list id depends on its order among lists.
-/// A `withLocalId` value is kept. Generated ids avoid every other id in the document. Nodes outside
-/// a `doc` have no id.
+/// `doc` fills in the `localId`s the schema requires, derived from content, so the same content
+/// writes the same JSON. A task or decision id depends on its content, not its state or position;
+/// identical items differ by order. A list id depends on its order among lists. A `withLocalId`
+/// value is kept. Generated ids avoid every other id in the document. Nodes outside a `doc` have
+/// no id.
 public final class Adf {
 
   private static final int VERSION = 1;
@@ -212,7 +210,7 @@ public final class Adf {
     return new Expand(title(title), required("expand", content), List.of());
   }
 
-  /// An {@link Expand} for inside a table cell, or another expand's content.
+  /// An {@link Expand} placed in a table cell or in another expand's content.
   public static NestedExpand nestedExpand(
       String title, NestedExpandContent first, NestedExpandContent... rest) {
     return new NestedExpand(title(title), blocks(first, rest), List.of());
@@ -432,8 +430,8 @@ public final class Adf {
     return new Extension(extensionAttrs(type, key), List.of());
   }
 
-  /// An extension without a body. `parameters` keys are sorted, so a `Map.of` writes the same JSON
-  /// on every run. See {@link #macroParameters(Map)} for Confluence macros.
+  /// An extension with no body. `parameters` keys are sorted, so a `Map.of` writes the same JSON
+  /// every run. Confluence macros use {@link #macroParameters(Map)}.
   public static Extension extension(String type, String key, Map<String, ?> parameters) {
     return new Extension(extensionAttrs(type, key, parameters), List.of());
   }
@@ -511,7 +509,7 @@ public final class Adf {
     return new Mention(Attributes.empty().with("id", id), List.of());
   }
 
-  /// A mention displaying `text`, usually `@Name`.
+  /// A mention displaying `text`, such as `@Name`.
   public static Mention mention(String id, String text) {
     return new Mention(Attributes.empty().with("id", id).with("text", text), List.of());
   }
@@ -688,7 +686,7 @@ public final class Adf {
     return extensionAttrs(type, key).with("parameters", sorted(parameters));
   }
 
-  // Map.of iterates in an order salted per JVM run, which would reach the written JSON.
+  // `Map.of` iteration order is salted per JVM run and would change the written JSON.
   private static Map<String, @Nullable Object> sorted(Map<?, ?> map) {
     var sorted = new TreeMap<String, @Nullable Object>();
     map.forEach((key, value) -> sorted.put(String.valueOf(key), sortedValue(value)));
@@ -703,7 +701,7 @@ public final class Adf {
     };
   }
 
-  /// `added`, with `localId`s filled in that avoid any id in `existing` or `added`.
+  /// `added` with `localId`s filled in. Each new id avoids every id in `existing` or `added`.
   static List<AdfBlock> withLocalIds(
       List<? extends AdfBlock> existing, List<? extends AdfBlock> added) {
     var ids = new LocalIds();
@@ -712,8 +710,8 @@ public final class Adf {
     return ids.assign(added);
   }
 
-  // Assigns ids in document order, so an item's occurrence is stable. Nodes are rebuilt because
-  // records are immutable and only the document sees every item.
+  // Ids are assigned in document order, so an item's occurrence stays stable. Nodes are rebuilt:
+  // records are immutable, and only the document sees every item.
   private static final class LocalIds {
 
     private final Set<String> used = new HashSet<>();

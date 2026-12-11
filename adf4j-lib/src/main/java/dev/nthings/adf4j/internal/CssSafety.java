@@ -3,8 +3,8 @@ package dev.nthings.adf4j.internal;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
-/// Allowlist checks for CSS values extracted from untrusted ADF visual marks. Shared across
-/// renderers so Markdown inline styles and HTML/CSS backends enforce the same safety boundary.
+/// CSS value allowlist for untrusted ADF visual marks, shared by Markdown inline styles and
+/// HTML/CSS backends.
 public final class CssSafety {
 
   // Colors and sizes only: none can end a declaration or attribute, or trigger external loads.

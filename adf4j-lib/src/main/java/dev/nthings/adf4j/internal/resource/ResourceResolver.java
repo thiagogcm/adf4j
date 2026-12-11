@@ -23,9 +23,9 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
-/// Resolves caller-owned resource destinations, page hierarchies, and AST excerpts without
-/// formatting output. A `null` answer lets the renderer choose its fallback. One instance per
-/// render: it memoizes excerpt answers and tracks the excerpts being expanded.
+/// Caller-owned destinations, page hierarchies, and AST excerpts, with no output formatting.
+/// A `null` answer leaves the fallback to the renderer. One instance per render: it memoizes
+/// excerpt answers and tracks excerpts being expanded.
 public final class ResourceResolver {
   private static final int MAX_EXCERPT_DEPTH = 8;
 
@@ -53,7 +53,7 @@ public final class ResourceResolver {
     return resolved == null ? href : resolved;
   }
 
-  /// Page node id {@link #pageHref} looks up, or `null`. Calls no hook, so safe to compare links.
+  /// Page node id {@link #pageHref} looks up, or `null`. Calls no hook; safe for comparing links.
   public @Nullable String linkedPageId(String href, Attributes attrs) {
     return hooks.pageLinkResolver() == null
         ? null
@@ -79,7 +79,7 @@ public final class ResourceResolver {
   }
 
   /// Parsed excerpt AST blocks, or `null` when absent or declined. Answers are memoized per
-  /// render; a failed call is not, so each occurrence reports its own failure.
+  /// render; a failed call is not, and each occurrence reports its own failure.
   public @Nullable ExcerptDefinition excerptContent(
       ExcerptIncludeReference reference, String path) {
     var resolver = hooks.excerptContentResolver();
@@ -98,10 +98,10 @@ public final class ResourceResolver {
     return answer;
   }
 
-  /// Resolves an excerpt's AST and renders it with `render`. `null` without calling the hook when
-  /// the excerpt is already being expanded (a cycle) or the nesting limit is reached, and `null`
-  /// when the content is absent or declined, so the renderer chooses its fallback. Empty content
-  /// renders as `render(List.of())`, which suppresses the macro rather than leaving a placeholder.
+  /// Resolves an excerpt's AST and renders it with `render`. Returns `null` without calling the
+  /// hook on a cycle or at the nesting limit, and when content is absent or declined; the
+  /// renderer then uses its fallback. Empty content calls `render(List.of())` and suppresses the
+  /// macro instead of leaving a placeholder.
   public <T> @Nullable T expandExcerpt(
       ExcerptIncludeReference reference, String path, Function<List<AdfBlock>, T> render) {
     var key = new ExcerptKey(reference.page(), reference.excerptName());

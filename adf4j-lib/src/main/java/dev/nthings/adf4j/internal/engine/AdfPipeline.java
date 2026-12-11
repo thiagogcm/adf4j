@@ -20,8 +20,8 @@ import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.ArrayList;
 import java.util.List;
 
-/// Renderer-neutral `parse → analyze → render` pipeline. Stateless and thread-safe, so one
-/// instance serves the process across any number of renderer backends.
+/// Renderer-neutral `parse → analyze → render` pipeline. Stateless and thread-safe: one instance
+/// serves every renderer backend.
 public final class AdfPipeline {
 
   /// Builds a backend's public result; failures get an empty body and no unresolved or effects.

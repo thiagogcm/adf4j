@@ -8,8 +8,7 @@ import java.util.List;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
-/// Heading inline content, shared by analyze (slugging) and render (emission) so both agree on
-/// what a heading "is" and its explicit anchor.
+/// Heading text and explicit anchor shared by analyze (slugging) and render (emission).
 public final class HeadingContent {
 
   private HeadingContent() {}

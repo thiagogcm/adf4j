@@ -33,7 +33,7 @@ public final class ResultJson {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
-  // `\n` newlines, not System.lineSeparator(), so pretty output matches across platforms.
+  // `\n` newlines, not System.lineSeparator(): pretty output matches across platforms.
   private static final DefaultPrettyPrinter PRETTY =
       new DefaultPrettyPrinter().withObjectIndenter(new DefaultIndenter("  ", "\n"));
 

@@ -3,8 +3,9 @@ package dev.nthings.adf4j.ast;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/// A checklist entry with inline `content`. `state` `DONE` (case-insensitive) is checked; anything
-/// else, including `null`, is unchecked. See {@link BlockTaskItem} for the block-content variant.
+/// A checklist entry with inline `content`. `state` `DONE` (case-insensitive) is checked; any
+/// other value, including `null`, is unchecked. The block-content variant is
+/// {@link BlockTaskItem}.
 public record TaskItem(Attributes attrs, List<AdfInline> content, List<AdfMark> marks)
     implements AdfBlock, TaskListContent {
 

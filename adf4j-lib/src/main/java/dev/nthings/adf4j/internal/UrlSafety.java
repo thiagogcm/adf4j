@@ -8,9 +8,9 @@ public final class UrlSafety {
 
   private UrlSafety() {}
 
-  /// Percent-encodes the colon of a URL whose scheme is not in `allowedSchemes`; allowed and
-  /// relative URLs pass through unchanged. A defused URL also drops C0 controls and DEL, which
-  /// browsers ignore and which could otherwise hide a scheme.
+  /// Percent-encodes the colon of a URL whose scheme is not in `allowedSchemes`. Allowed and
+  /// relative URLs pass through. A defused URL also drops C0 controls and DEL: browsers strip
+  /// them, and they can hide a scheme.
   public static String sanitizeScheme(String url, Set<String> allowedSchemes) {
     if (hasSafeOrNoScheme(url, allowedSchemes)) {
       return url;

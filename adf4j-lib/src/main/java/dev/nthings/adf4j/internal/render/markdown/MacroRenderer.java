@@ -84,7 +84,7 @@ final class MacroRenderer {
     return switch (ConfluenceMacro.of(node)) {
       // Excerpt is transparent: only its body renders.
       case Excerpt _ -> headerThenBodies(node, context, (_, _) -> "");
-      // Keep the body's data table as a caption, not a placeholder.
+      // The body's data table stays a caption, not a placeholder.
       case Chart _, LegacyChart _ -> headerThenBodies(node, context, this::chartCaption);
       case InlineMediaImage _,
           PageTree _,
@@ -100,7 +100,7 @@ final class MacroRenderer {
   }
 
   String renderMultiBodiedExtension(MultiBodiedExtension node, RenderContext context) {
-    // Schema predates this node; salvage the frame bodies.
+    // The schema predates this node, so the frame bodies are rendered.
     return headerThenBodies(node, context, this::blockFallback);
   }
 
@@ -175,15 +175,15 @@ final class MacroRenderer {
     return expanded != null ? expanded : fallback;
   }
 
-  // Entries as an indented bullet list (empty when the answer is empty). Null falls back to the
-  // token: no resolver, null return, or throw.
+  // An indented bullet list of entries, empty when the answer is empty. Null (no resolver, a
+  // null return, or a throw) falls back to the token.
   private @Nullable String expandPageTree(PageTreeReference reference, RenderContext context) {
     var entries = context.session().resources().pageTree(reference, context.path());
     if (entries == null) {
       return null;
     }
 
-    // Shallowest entry at column 0, so a deeper root doesn't over-indent into code.
+    // The shallowest entry starts at column 0, so a deeper root does not indent into a code block.
     var baseDepth = entries.stream().mapToInt(PageTreeEntry::depth).min().orElse(0);
     var lines = new ArrayList<String>();
     for (var entry : entries) {
@@ -273,8 +273,8 @@ final class MacroRenderer {
         : context.session().hooks().excerpt(reference, context.path());
   }
 
-  // Inventory as a bullet list of links ("" when authoritatively empty); only a missing inventory
-  // keeps the placeholder. Untitled entries are labelled by file id.
+  // A bullet list of links, "" when the inventory is authoritatively empty. Only a missing
+  // inventory keeps the placeholder. An untitled entry is labelled by file id.
   private String renderAttachmentsMacro(
       AdfExtension node, RenderContext context, boolean atLineStart) {
     var attachments = context.session().attachments();

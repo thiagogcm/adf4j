@@ -14,14 +14,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import tools.jackson.databind.JsonNode;
 
-/// Validates against the bundled ADF schema. The string overload checks the original JSON; the
-/// document overload checks its serialized form.
+/// Validates against the bundled ADF schema. {@link #validate(String)} checks the original JSON.
+/// {@link #validate(AdfDocument)} checks the document's serialized form.
 public final class AdfValidation {
   private static final Schema SCHEMA = schema();
 
   private AdfValidation() {}
 
-  /// The input's parse errors, if its JSON or root is unusable; otherwise its schema violations.
+  /// Returns parse errors when the JSON or root is unusable, and schema violations otherwise.
   public static ValidationResult validate(String json) {
     var tree = AdfJson.PARSER.readTree(json);
     var root = tree.root();

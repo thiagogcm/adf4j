@@ -4,7 +4,7 @@ import dev.nthings.adf4j.metadata.AttachmentReference;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/// Per-document data. A null inventory is unknown; an empty inventory is authoritative.
+/// Per-document data. A null attachment inventory is unknown; an empty inventory is authoritative.
 public record DocumentContext(
     @Nullable List<AttachmentReference> attachments, @Nullable String title) {
   public DocumentContext {

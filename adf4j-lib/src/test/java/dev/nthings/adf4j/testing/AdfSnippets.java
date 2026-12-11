@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 import tools.jackson.databind.json.JsonMapper;
 
-/// Terse ADF JSON construction for tests that exercise the parser too. Every method returns a JSON
-/// fragment; attribute maps are raw JSON objects.
+/// ADF JSON fragments for tests that also run the parser. Each method returns a fragment, and
+/// attribute maps are raw JSON objects.
 public final class AdfSnippets {
 
   public static final String MACRO_TYPE = "com.atlassian.confluence.macro.core";

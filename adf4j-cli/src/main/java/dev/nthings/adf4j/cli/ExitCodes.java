@@ -13,14 +13,14 @@ final class ExitCodes {
   /// map file.
   static final int USAGE = 2;
 
-  /// The input has no valid ADF root, whatever the subcommand (stdout is still written), or
-  /// `convert --unknown-nodes fail` aborted.
+  /// The input has no valid ADF root on any subcommand (stdout is still written), or
+  /// `convert --unknown-nodes fail` aborts.
   static final int CONTENT_FAILURE = 3;
 
-  /// A `--fail-on-*` gate tripped.
+  /// A `--fail-on-*` gate trips.
   static final int QUALITY_GATE = 4;
 
-  /// A bug, kept distinct from {@link #USAGE} so a crash isn't read as user error.
+  /// A bug. Distinct from {@link #USAGE}, so a crash stays separate from a user error.
   static final int INTERNAL = 70;
 
   private ExitCodes() {}

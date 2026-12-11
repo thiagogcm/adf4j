@@ -37,7 +37,7 @@ public final class CommonMarkSupport {
   }
 
   static CellHtmlRenderer cellHtmlRenderer() {
-    // Defence in depth: destinations are already scheme-sanitized upstream.
+    // Destinations are already scheme-sanitized upstream; this call sanitizes them again.
     return new CellHtmlRenderer(parser(), htmlRenderer(true));
   }
 }

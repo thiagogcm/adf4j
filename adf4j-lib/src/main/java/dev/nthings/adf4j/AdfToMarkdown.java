@@ -14,15 +14,16 @@ import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/// Converts ADF to Markdown and analyzes its metadata. Immutable and cheap to create. Expected
-/// input failures return diagnostics; `convertOrThrow` and `toMarkdown` throw AdfException.
-/// Callback thread safety is the caller's responsibility.
+/// Converts ADF to Markdown and analyzes its metadata. Immutable and cheap to create.
+///
+/// Expected input failures return diagnostics. `convertOrThrow` and `toMarkdown` throw
+/// `AdfException`. The caller keeps callbacks thread-safe.
 public final class AdfToMarkdown {
   private static final AdfPipeline PIPELINE = AdfPipeline.createDefault();
   private static final MarkdownAdfRenderer RENDERER = MarkdownAdfRenderer.createDefault();
 
   private final ConversionOptions options;
-  // Bound once; the title comes from the per-call DocumentContext, so excerpts can share it.
+  // Bound once. DocumentContext supplies the title per call, so excerpts share this renderer.
   private final AdfDocumentRenderer renderer;
 
   private AdfToMarkdown(ConversionOptions options) {

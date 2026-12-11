@@ -24,8 +24,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/// What inline nodes render to, and what CommonMark actually parses from it: text-run merging and
-/// the escaping that depends on where a node lands in its line.
+/// Inline rendering covers text-run merging and escapes that depend on where a node sits in its
+/// line, checked against the CommonMark parse of that Markdown.
 class InlineMarkdownOracleTests {
 
   private static final String STRONG = mark("strong");
@@ -113,7 +113,7 @@ class InlineMarkdownOracleTests {
       rendered.add(converter.toMarkdown(doc(paragraph(text("x", marks(list))))));
     }
 
-    // Each list against a spread of others: all pairs would take minutes for no extra coverage.
+    // Each list is checked against a spread of the others. The full pair matrix adds no coverage.
     for (var left = 0; left < lists.size(); left++) {
       for (var right = left % 13; right < lists.size(); right += 13) {
         var merged = converter.toMarkdown(doc(paragraph(text("ab", marks(lists.get(left))))));

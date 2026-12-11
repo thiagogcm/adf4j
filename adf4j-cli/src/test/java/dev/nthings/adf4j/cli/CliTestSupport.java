@@ -8,8 +8,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/// Runs {@link Main#run} with swapped system streams to capture exit code, stdout and stderr.
-/// Streams are resolved at call time, so the swap captures everything.
+/// Runs {@link Main#run} with swapped system streams and captures the exit code, stdout, and
+/// stderr. Streams resolve at call time, so the swap captures every write.
 final class CliTestSupport {
 
   /// The captured outcome of one CLI invocation.

@@ -33,7 +33,7 @@ import org.jspecify.annotations.Nullable;
 /// Applies inline marks to text, and block marks (indentation, alignment) to whole blocks.
 final class TextMarkRenderer {
 
-  // NBSP per indent step: 4+ leading ASCII spaces would make a code block.
+  // One NBSP per indent step: 4+ leading ASCII spaces open an indented code block.
   private static final String INDENT_UNIT = "    ";
 
   /// A mark's effect on text, applied in `rank` order.
@@ -46,12 +46,13 @@ final class TextMarkRenderer {
 
   private record Css(int rank, String declaration) implements MarkEffect {}
 
-  /// `pageNodeId` is what a `PageLinkResolver` looks up, so links that could resolve differently
-  /// differ here without calling it.
+  /// `pageNodeId` is the `PageLinkResolver` lookup. Links that can resolve differently differ
+  /// here without a resolver call.
   private record LinkTarget(String href, @Nullable String title, @Nullable String pageNodeId) {}
 
-  /// Effective style: `effects` by rank (a later mark replaces an earlier one of the same rank).
-  /// A code mark makes text literal and drops them. Equal styles render identically.
+  /// Effective style: `effects` by rank, where a later mark replaces an earlier one of the same
+  /// rank. A code mark makes the text literal and drops the effects. Equal styles render
+  /// identically.
   private record Style(boolean code, Map<Integer, MarkEffect> effects, @Nullable LinkTarget link) {}
 
   // Inside-out: format marks (canonical order), visual <span>, then the link outermost.
@@ -69,8 +70,8 @@ final class TextMarkRenderer {
     return link == null ? rendered : applyLink(rendered, link, linkPath(marks, context), context);
   }
 
-  /// Whether runs with these marks render alike and so merge. Calls no resolver: different hrefs
-  /// stay apart even if a `PageLinkResolver` maps them to one page.
+  /// Whether runs with these marks render alike and merge. Calls no resolver: different hrefs
+  /// stay apart even when a `PageLinkResolver` maps them to one page.
   boolean rendersAlike(List<AdfMark> left, List<AdfMark> right, RenderSession session) {
     return left.equals(right) || style(left, session).equals(style(right, session));
   }
@@ -112,8 +113,8 @@ final class TextMarkRenderer {
       case TextColor color when visual -> css(6, "color", color.color());
       case BackgroundColor color when visual -> css(7, "background-color", color.color());
       case Border border when visual -> border(8, border);
-      // Unknown subsup type stays unwrapped, not guessed. Code and links are not formatting
-      // (see style); the rest never touch the text.
+      // An unknown subsup type stays unwrapped, not guessed. Code and links are not formatting
+      // (see style); every other mark here leaves the text unchanged.
       case SubSup _,
           FontSize _,
           TextColor _,
@@ -209,7 +210,7 @@ final class TextMarkRenderer {
               case null, default -> null;
             };
         if (align != null) {
-          // Blank lines let CommonMark parse the body as markdown, not raw HTML.
+          // The blank lines make CommonMark parse the body as Markdown, not as raw HTML.
           return "<div align=\"" + align + "\">\n\n" + body + "\n\n</div>";
         }
       }
@@ -227,7 +228,7 @@ final class TextMarkRenderer {
     return "";
   }
 
-  // Wraps the non-whitespace core; surrounding whitespace stays outside. Blank is unchanged.
+  // The non-whitespace core is wrapped; surrounding whitespace stays outside. Blank is unchanged.
   private String wrap(String value, String open, String close) {
     if (value.isBlank()) {
       return value;

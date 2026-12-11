@@ -2,8 +2,8 @@ package dev.nthings.adf4j.ast;
 
 import org.jspecify.annotations.Nullable;
 
-/// A smart-card node, {@link InlineCard}, {@link BlockCard} or {@link EmbedCard}, with its fields
-/// read from `attrs`. The rest of `attrs` stays reachable, such as the Confluence link metadata a
+/// A smart-card node: {@link InlineCard}, {@link BlockCard}, or {@link EmbedCard}. Fields are read
+/// from `attrs`. The rest of `attrs` stays reachable, including the Confluence link metadata a
 /// `PageLinkResolver` uses to rewrite an internal page card's destination.
 public sealed interface AdfCard extends AdfNode permits InlineCard, BlockCard, EmbedCard {
 

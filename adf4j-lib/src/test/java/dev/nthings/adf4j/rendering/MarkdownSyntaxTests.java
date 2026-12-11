@@ -14,8 +14,8 @@ class MarkdownSyntaxTests {
 
   @Test
   void convert_renders_card_variants_without_losing_identity_or_escaping() {
-    // Cases mirror docs/spec card shapes; the last embedCard omits its required url to pin the
-    // malformed fallback instead of throwing on bad producer data.
+    // Cases mirror the docs/spec card shapes. The last embedCard omits its required url, and bad
+    // producer data falls back without throwing.
     var adf =
         """
         {

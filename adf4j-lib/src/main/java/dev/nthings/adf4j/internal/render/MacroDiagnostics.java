@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
-/// Unsupported macros rendered as `[Extension: …]` placeholders, whose content is lost.
-/// Fresh per render and single-threaded, so no synchronization.
+/// Unsupported macros rendered as `[Extension: …]` placeholders; their content is lost.
+/// Fresh per render and single-threaded: no synchronization.
 final class MacroDiagnostics {
 
   private final List<String> paths = new ArrayList<>();

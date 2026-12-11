@@ -5,9 +5,10 @@ import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/// Parsed ADF JSON. `document` is null when the input is blank or not a valid ADF root. Warnings
-/// can accompany a document: UNSUPPORTED_VERSION (parsed best effort) or UNPRESERVED_JSON (lost on
-/// write).
+/// Parsed ADF JSON. `document` is null when the input is blank or not a valid ADF root.
+///
+/// Warnings alongside a document are `UNSUPPORTED_VERSION` (parsed best-effort) or
+/// `UNPRESERVED_JSON` (lost on write).
 public record ParseResult(@Nullable AdfDocument document, List<Diagnostic> diagnostics)
     implements OperationResult {
 

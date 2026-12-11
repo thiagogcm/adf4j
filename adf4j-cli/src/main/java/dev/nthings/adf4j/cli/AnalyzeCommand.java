@@ -12,8 +12,8 @@ import org.aesh.command.option.OptionList;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
-/// `adf4j analyze`: extracts references, attachments, and the outline without rendering. Exits 3
-/// on invalid content, still printing the output. `-f text` walks the same JSON.
+/// `adf4j analyze` extracts references, attachments, and the outline without rendering. Invalid
+/// content exits 3 and still prints the output. `-f text` walks the same JSON.
 @CommandDefinition(
     name = "analyze",
     description = "Extract references, attachments, and outline",
@@ -27,7 +27,7 @@ public class AnalyzeCommand extends Adf4jSubcommand {
       allowedValues = {"json", "text"})
   String format = "json";
 
-  // Not allowedValues: annotations can't read the section table. selectedSections() validates.
+  // No allowedValues: annotations cannot read the section table. selectedSections() validates.
   @OptionList(
       name = "select",
       description = "Comma-separated subset of sections to emit; defaults to every section")

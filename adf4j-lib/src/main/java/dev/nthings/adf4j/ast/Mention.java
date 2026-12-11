@@ -3,8 +3,8 @@ package dev.nthings.adf4j.ast;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/// An `@`-mention. `text` (stripped) is the preferred rendering; when blank it falls back to
-/// `@`+`id`, then `localId`, else `@unknown`.
+/// `@`-mention. Non-blank stripped `text` is the label; otherwise `@` plus the first non-blank of
+/// `id` and `localId`, else `@unknown`.
 public record Mention(Attributes attrs, List<AdfMark> marks)
     implements AdfInline, CaptionContent, InlineContent {
 

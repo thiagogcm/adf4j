@@ -3,8 +3,8 @@ package dev.nthings.adf4j.ast;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/// A status lozenge. `text` is the label and the only rendered part, falling back to `"status"`
-/// when blank. `color` and `style` are visual-only and dropped from Markdown.
+/// A status lozenge. `text` is the label and the only rendered part; a blank label renders as
+/// `"status"`. `color` and `style` are visual only and drop from Markdown.
 public record Status(Attributes attrs, List<AdfMark> marks)
     implements AdfInline, CaptionContent, InlineContent {
 

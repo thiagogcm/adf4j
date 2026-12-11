@@ -1,8 +1,8 @@
 package dev.nthings.adf4j.ast;
 
-/// A block-level ADF node. An unrecognized `type` parses as {@link UnknownBlock}, keeping its raw
+/// A block-level ADF node. An unrecognized `type` parses as {@link UnknownBlock} and keeps its raw
 /// JSON. The permits list grows with ADF (see {@link AdfNode}). {@link BlockCard} and
-/// {@link EmbedCard} are also {@link AdfInline}, since they occur inside paragraphs.
+/// {@link EmbedCard} are also {@link AdfInline}; both occur inside paragraphs.
 public sealed interface AdfBlock extends AdfNode
     permits Paragraph,
         Heading,

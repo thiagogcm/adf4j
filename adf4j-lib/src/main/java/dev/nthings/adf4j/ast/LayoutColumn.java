@@ -2,8 +2,8 @@ package dev.nthings.adf4j.ast;
 
 import java.util.List;
 
-/// A column of a {@link LayoutSection}. `width` is its intended percentage of the row and is not
-/// reflected in Markdown.
+/// Column of a {@link LayoutSection}. `width` is the intended percentage of the row.
+/// Markdown ignores it.
 public record LayoutColumn(Attributes attrs, List<AdfBlock> content, List<AdfMark> marks)
     implements AdfBlock {
 

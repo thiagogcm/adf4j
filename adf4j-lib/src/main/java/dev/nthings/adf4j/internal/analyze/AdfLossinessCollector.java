@@ -17,9 +17,9 @@ import dev.nthings.adf4j.result.Diagnostic;
 import java.util.ArrayList;
 import java.util.List;
 
-/// Records paths of unmodelled nodes and marks so analysis can report lossiness. Unknown nodes
-/// follow the active {@link UnknownNodePolicy}; unknown marks are always dropped. One instance per
-/// document. Rendering reports the same diagnostics through {@link #diagnostics}.
+/// Paths of unmodelled nodes and marks for lossiness reporting. Unknown nodes follow the active
+/// {@link UnknownNodePolicy}; unknown marks are always dropped. One instance per document.
+/// Rendering reports the same diagnostics through {@link #diagnostics}.
 public final class AdfLossinessCollector implements NodeVisitor {
 
   private final List<String> nodePaths = new ArrayList<>();

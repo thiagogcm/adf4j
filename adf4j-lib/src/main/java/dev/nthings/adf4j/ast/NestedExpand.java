@@ -2,8 +2,8 @@ package dev.nthings.adf4j.ast;
 
 import java.util.List;
 
-/// The {@link Expand} variant allowed inside other blocks (e.g. a table cell), where a top-level
-/// `expand` is not. `title()` is empty when none is set.
+/// {@link Expand} variant allowed in blocks that reject a top-level `expand`, such as a table cell.
+/// `title()` is empty when unset.
 public record NestedExpand(Attributes attrs, List<AdfBlock> content, List<AdfMark> marks)
     implements AdfBlock, ExpandContent, TableCellContent {
 

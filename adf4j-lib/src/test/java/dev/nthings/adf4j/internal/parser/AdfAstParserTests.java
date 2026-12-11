@@ -251,8 +251,8 @@ class AdfAstParserTests {
 
   @Test
   void attributes_preserve_array_index_positions_including_an_interior_null() throws Exception {
-    // A colwidth-style array with a hole in the middle must keep its shape: index 1 stays null so
-    // positional readers (e.g. column N's width) don't shift. Integral JSON numbers become Long.
+    // A colwidth array with a hole keeps index 1 null, so later widths stay on their columns.
+    // Integral JSON numbers become Long.
     var raw =
         """
         {
@@ -330,7 +330,7 @@ class AdfAstParserTests {
 
   @Test
   void parses_bodied_sync_block_resource_id_and_skips_non_object_content_items() throws Exception {
-    // Schema limits bodiedSyncBlock content to blocks; the parser still skips null and scalar
+    // The schema limits bodiedSyncBlock content to blocks. The parser skips null and scalar
     // entries and keeps the valid siblings.
     var raw =
         """
@@ -362,8 +362,8 @@ class AdfAstParserTests {
 
   @Test
   void parses_card_attrs_preferring_top_level_url_over_data_url() throws Exception {
-    // The schema documents top-level url/datasource and data-payload card forms; product JSON can
-    // combine them, and the explicit top-level url is the render destination.
+    // Product JSON can combine a top-level url or datasource with a data payload. The explicit
+    // top-level url is the render destination.
     var raw =
         """
         {
@@ -403,8 +403,8 @@ class AdfAstParserTests {
 
   @Test
   void inline_positioned_embed_and_block_cards_degrade_to_inline_cards() throws Exception {
-    // structure.md lists inlineCard as the card inline node; legacy payloads put embedCard or
-    // blockCard inline, and the parser degrades them to InlineCard rather than dropping them.
+    // structure.md names inlineCard as the inline card node. A legacy inline embedCard or
+    // blockCard degrades to InlineCard and stays in the tree.
     var raw =
         """
         {

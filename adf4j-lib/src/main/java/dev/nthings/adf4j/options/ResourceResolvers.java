@@ -2,9 +2,10 @@ package dev.nthings.adf4j.options;
 
 import org.jspecify.annotations.Nullable;
 
-/// Renderer-neutral Java callbacks for resolving external resources, page trees, and AST excerpts.
-/// Shared across output renderers (such as Markdown and HTML). URL `null`/blank declines; empty
-/// page-tree or excerpt content suppresses output.
+/// Renderer-neutral Java callbacks for external resources, page trees, and AST excerpts.
+///
+/// Output renderers such as Markdown and HTML share these callbacks. A null or blank URL
+/// declines. Empty page-tree or excerpt content suppresses output.
 public record ResourceResolvers(
     @Nullable MediaResolver mediaResolver,
     @Nullable AttachmentResolver attachmentResolver,

@@ -4,8 +4,8 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /// An inline emoji. `text` is the rendered glyph (e.g. the Unicode character) and `shortName` its
-/// colon code (e.g. `:smile:`); rendering prefers `text`, falling back to `shortName`. `id` is the
-/// emoji provider's identifier.
+/// colon code (e.g. `:smile:`). Rendering uses `text`, then `shortName`. `id` is the provider's
+/// identifier.
 public record Emoji(Attributes attrs, List<AdfMark> marks)
     implements AdfInline, CaptionContent, InlineContent {
 

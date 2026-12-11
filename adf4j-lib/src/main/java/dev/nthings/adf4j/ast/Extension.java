@@ -2,14 +2,13 @@ package dev.nthings.adf4j.ast;
 
 import java.util.List;
 
-/// An atomic (bodyless) custom extension; most Confluence macros parse to this. `extensionType` is
-/// the namespace (e.g. `com.atlassian.confluence.macro.core`), `extensionKey` the macro name (e.g.
-/// `toc`), and `text` the optional fallback the editor stored for display. `macroParams` is the
-/// flattened `parameters.macroParams` map most macros use; `parameters` is the full raw envelope.
-/// Some extensions keep data outside `macroParams`, and only `parameters` exposes it. Rendering is
-/// extended through an `ExtensionRenderer`, which receives the node. For body content see
-/// {@link BodiedExtension} and {@link MultiBodiedExtension}; for the inline form, {@link
-/// InlineExtension}.
+/// An atomic (bodyless) custom extension. Most Confluence macros parse to this. `extensionType`
+/// is the namespace (e.g. `com.atlassian.confluence.macro.core`) and `extensionKey` the name
+/// (e.g. `toc`). `text` is the optional display fallback the editor stored. `macroParams` is the
+/// flattened `parameters.macroParams` map most macros use. `parameters` is the full envelope;
+/// data kept outside `macroParams` is visible only there. An `ExtensionRenderer` extends rendering
+/// and receives this node. A body is a {@link BodiedExtension} or {@link MultiBodiedExtension};
+/// the inline form is {@link InlineExtension}.
 public record Extension(Attributes attrs, List<AdfMark> marks)
     implements AdfBlock,
         AdfExtension,

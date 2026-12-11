@@ -11,10 +11,10 @@ final class HeadingAnchors {
 
   private HeadingAnchors() {}
 
-  /// The anchor id to emit before `heading`, or `null`. An explicit anchor is always kept, even
-  /// when the heading rendered blank. Other headings get their generated anchor only when a toc
-  /// macro covers their level, so toc links don't depend on the consumer's slugger matching
-  /// commonmark. `renderedBlank` comes from the renderer, since options decide what renders.
+  /// The anchor id to emit before `heading`, or `null`. An explicit anchor is kept even when the
+  /// heading rendered blank. Any other heading gets its generated anchor only when a toc macro
+  /// covers its level, so toc links do not depend on the consumer's slugger matching commonmark.
+  /// `renderedBlank` comes from the renderer, because options decide what renders.
   static @Nullable String anchorToInject(
       HeadingOutline outline, Heading heading, String path, boolean renderedBlank) {
     var explicit = HeadingContent.extractAnchorId(heading.content());

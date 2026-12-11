@@ -1,7 +1,7 @@
 package dev.nthings.adf4j.ast;
 
-/// A fragment (`fragment`) mark grouping nodes into a named, reusable section. It has no visible
-/// formatting and is dropped from the output, leaving the content intact.
+/// A `fragment` mark grouping nodes into a named, reusable section. It has no visible formatting.
+/// Output drops the mark and keeps the content.
 public record Fragment(Attributes attrs) implements AdfMark {
 
   @Override

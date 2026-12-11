@@ -26,8 +26,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/// Raw AST construction for off-schema structures the type-checked `Adf`
-/// builder refuses, such as lists inside a `blockTaskItem`. Prefer `Adf` everywhere else.
+/// Raw AST construction for off-schema structures the type-checked `Adf` builder refuses, such as
+/// lists inside a `blockTaskItem`. Use `Adf` for schema-valid nodes.
 public final class AdfNodes {
 
   private AdfNodes() {}

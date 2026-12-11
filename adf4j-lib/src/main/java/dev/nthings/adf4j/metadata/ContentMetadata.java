@@ -5,9 +5,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/// Source references and outline. Attachment inventories enrich references by file ID or title.
-/// Custom renderer output is not analyzed, so references in a body replaced by a callback can
-/// still appear. Excerpts keep their source AST.
+/// Source references and outline.
+///
+/// Attachment inventories enrich references by file ID or title. Custom renderer output is not
+/// analyzed, so a callback-replaced body can still list its source references. Excerpts keep their
+/// source AST.
 public record ContentMetadata(
     List<String> pageIds,
     List<String> externalUrls,
@@ -37,10 +39,11 @@ public record ContentMetadata(
     return EMPTY;
   }
 
-  /// Distinct non-blank file IDs from {@link #attachmentRefs()}, in first-seen order. Skip
-  /// attachments not listed here, as they are never embedded. Attachment-macro IDs are those
-  /// `AttachmentResolver` is asked to resolve; media IDs are always included, even when a media
-  /// node's `url` bypasses `MediaResolver`.
+  /// Distinct non-blank file IDs from {@link #attachmentRefs()}, in first-seen order.
+  ///
+  /// Attachments absent from this set are never embedded. Attachment-macro IDs are passed to
+  /// `AttachmentResolver`. Media IDs are always included, even when a media node's `url` bypasses
+  /// `MediaResolver`.
   public Set<String> referencedFileIds() {
     var ids = new LinkedHashSet<String>();
     for (var attachment : attachmentRefs) {

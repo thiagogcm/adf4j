@@ -42,7 +42,7 @@ import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.internal.Located;
 import java.util.List;
 
-/// The one tree walk of the analyze phase. The only place that knows a node's children.
+/// The analyze phase's only tree walk, and the only place that knows a node's children.
 final class AdfNodeWalker {
 
   private final List<NodeVisitor> visitors;
@@ -78,7 +78,7 @@ final class AdfNodeWalker {
       case Table node -> blocks(node, path, TableRow.class);
       case TableRow node -> blocks(node, path, TableCell.class);
       case LayoutSection node -> blocks(node, path, LayoutColumn.class);
-      // Only children that render: a stray one would add references the body lacks.
+      // Only children that render. A stray one adds references the body lacks.
       case MediaSingle node -> {
         blocks(node, path, Media.class);
         blocks(node, path, Caption.class);
@@ -97,8 +97,8 @@ final class AdfNodeWalker {
           ExtensionFrame _,
           BodiedSyncBlock _ ->
           blocks(block, path, AdfBlock.class);
-      // Leaves: a code block's text is literal, so its marks don't count. No default, so new
-      // block types must be triaged here.
+      // Leaves: a code block's text is literal, and its marks do not count. No default: a new
+      // block type must be triaged here.
       case CodeBlock _,
           Rule _,
           Media _,

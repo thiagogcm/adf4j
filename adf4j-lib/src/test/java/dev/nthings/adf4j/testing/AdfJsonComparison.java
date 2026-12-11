@@ -55,7 +55,7 @@ public final class AdfJsonComparison {
     return fields.toString();
   }
 
-  // Not toPlainString: an exponent in the billions would need billions of digits.
+  // `toPlainString` expands a huge exponent into billions of digits.
   private static String canonicalNumber(BigDecimal number) {
     try {
       return number.stripTrailingZeros().toString();

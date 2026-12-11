@@ -18,12 +18,12 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-/// Tree-mode JSON only (no record databind), so the native image gets no reflection surface. The
-/// mapper is hardened with {@link StreamReadConstraints} so a hostile map file fails cleanly.
-/// Shape errors in map files are usage errors (exit 2).
+/// Tree-mode JSON only, with no record databind, so the native image has no reflection surface.
+/// {@link StreamReadConstraints} bounds a hostile map file so it fails cleanly. Shape errors in
+/// map files are usage errors (exit 2).
 final class CliJson {
 
-  // Lookup tables are shallow: 64 levels is far beyond any real file, yet caps a hostile one.
+  // Lookup tables are shallow. 64 levels exceeds any real file and caps a hostile one.
   private static final int MAX_NESTING_DEPTH = 64;
   private static final int MAX_STRING_LENGTH = 20_000_000;
   private static final int MAX_NUMBER_LENGTH = 1_000;
@@ -101,7 +101,7 @@ final class CliJson {
     throw CliException.usage(context + " must be a JSON object");
   }
 
-  /// Rejects keys outside `allowed`, so a typo fails loudly (exit 2).
+  /// Rejects keys outside `allowed`. A typo is a usage error (exit 2).
   static void rejectUnknownKeys(ObjectNode object, Set<String> allowed, String context) {
     for (var entry : object.properties()) {
       if (!allowed.contains(entry.getKey())) {
@@ -119,8 +119,8 @@ final class CliJson {
     return value;
   }
 
-  /// A scalar field as a string (numbers keep their JSON spelling); `null` when absent or JSON
-  /// null; a usage error for an object or array.
+  /// A scalar field as a string. Numbers keep their JSON spelling. Absent and JSON null return
+  /// `null`. An object or array is a usage error.
   static @Nullable String string(JsonNode object, String field, String context) {
     var value = object.get(field);
     if (value == null || value.isNull()) {

@@ -2,8 +2,8 @@ package dev.nthings.adf4j.ast;
 
 import java.util.List;
 
-/// The inline form of {@link Extension}, with the same identity and parameter components, rendered
-/// within a line. Custom rendering uses the same `ExtensionRenderer` hook.
+/// Inline form of {@link Extension}, with the same identity and parameters.
+/// Custom rendering uses the same `ExtensionRenderer` hook.
 public record InlineExtension(Attributes attrs, List<AdfMark> marks)
     implements AdfInline, AdfExtension, InlineContent {
 

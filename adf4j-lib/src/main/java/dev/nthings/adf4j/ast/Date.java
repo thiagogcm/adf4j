@@ -4,8 +4,8 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /// An inline date pill. `timestamp` is a Unix epoch string, in seconds when small and otherwise
-/// milliseconds; it renders as a UTC ISO date (`yyyy-MM-dd`). A null, blank or unparseable
-/// `timestamp` yields no date, and a non-numeric raw value is kept. `localId` is not rendered.
+/// milliseconds. It renders as a UTC ISO date (`yyyy-MM-dd`). A null, blank, or unparseable
+/// `timestamp` yields no date. A non-numeric raw value is kept. `localId` is not rendered.
 public record Date(Attributes attrs, List<AdfMark> marks)
     implements AdfInline, CaptionContent, InlineContent {
 

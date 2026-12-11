@@ -4,8 +4,8 @@ import dev.nthings.adf4j.ast.AdfNode;
 import java.util.ArrayList;
 import java.util.List;
 
-/// A node and its JSON Pointer in the source. Pointers follow position, not identity, so a node
-/// reused in two places gets two pointers.
+/// A node and its source JSON Pointer. Pointers follow position, not identity: a node in two
+/// places gets two pointers.
 public record Located<T extends AdfNode>(T node, String path) {
 
   /// The `type` children of `parent` (at `path`), each with its `/content/<index>` pointer. The

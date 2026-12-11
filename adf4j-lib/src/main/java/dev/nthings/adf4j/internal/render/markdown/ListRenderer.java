@@ -158,9 +158,9 @@ final class ListRenderer {
       if (rendered.isEmpty()) {
         continue;
       }
-      // Continuation blocks need a blank line, or they soft-wrap into the previous paragraph. After
-      // a bare marker a blank line would end the item, so the first block takes none, unless a
-      // checkbox precedes it (then it is a paragraph).
+      // Continuation blocks need a blank line, or they soft-wrap into the previous paragraph.
+      // After a bare marker a blank line ends the item, so the first block takes none unless a
+      // checkbox precedes it (then that block is a paragraph).
       if (MarkdownBlocks.needsListSeparator(previous, rendered)) {
         lines.addAll(separatorLines(indent));
       } else if (!style.tightNesting || (!previous.isEmpty() && !isNestedListBlock(block))) {
@@ -173,9 +173,9 @@ final class ListRenderer {
     return lines;
   }
 
-  // Lists nest tight and marker-aligned; other blocks get a blank line. An ordered list not
-  // starting at 1 is the exception: CommonMark interrupts a paragraph only from 1, so it needs
-  // the blank line or it (and its number) is lost.
+  // Lists nest tight and marker-aligned; other blocks need a blank line. An ordered list that
+  // does not start at 1 is the exception: CommonMark interrupts a paragraph only from 1, so the
+  // blank line keeps that list and its number.
   private static boolean isNestedListBlock(AdfBlock block) {
     return block instanceof BulletList
         || (block instanceof OrderedList orderedList && orderedList.order() == 1)

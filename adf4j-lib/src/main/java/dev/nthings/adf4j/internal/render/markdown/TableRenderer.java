@@ -43,8 +43,8 @@ final class TableRenderer {
     if (firstRowIsHeader(rows)) {
       return renderGfmTable(node, context, false);
     }
-    // GFM-safe but headerless: apply the fallback policy. Promoting the first row needs no
-    // extra step; it always sits above the separator.
+    // GFM-safe but headerless: the fallback policy applies. Promoting the first row needs no
+    // extra step; that row already sits above the separator.
     var events = context.session().events();
     return switch (context.session().markdown().tableFallback()) {
       case HTML -> htmlTableRenderer.renderHtmlTable(node, context, numberColumn);
