@@ -1,7 +1,6 @@
 package dev.nthings.adf4j.cli;
 
 import org.aesh.AeshRuntimeRunner;
-import org.aesh.command.validator.OptionValidatorException;
 
 /// Entry point: runs the {@link Adf4jCommand} group through aesh. Parse failures exit 2.
 public final class Main {
@@ -21,11 +20,6 @@ public final class Main {
           .execute()
           .getExitCode();
     } catch (RuntimeException exception) {
-      // aesh wraps populate-time failures (such as allowedValues) in a bare RuntimeException.
-      if (exception.getCause() instanceof OptionValidatorException cause) {
-        System.err.println("error: " + cause.getMessage());
-        return ExitCodes.USAGE;
-      }
       System.err.println("internal error: " + exception);
       return ExitCodes.INTERNAL;
     }
