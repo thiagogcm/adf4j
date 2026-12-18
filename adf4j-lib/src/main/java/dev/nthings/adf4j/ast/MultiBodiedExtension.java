@@ -2,8 +2,8 @@ package dev.nthings.adf4j.ast;
 
 import java.util.List;
 
-/// An extension whose body is split across several {@link ExtensionFrame}s, one per body region
-/// (e.g. tabs). Identity and parameters are as on {@link Extension}.
+/// Extension whose body is one {@link ExtensionFrame} per body region, such as a tab. Identity and
+/// parameters match {@link Extension}.
 public record MultiBodiedExtension(Attributes attrs, List<AdfBlock> content, List<AdfMark> marks)
     implements AdfBlock, AdfExtension {
 

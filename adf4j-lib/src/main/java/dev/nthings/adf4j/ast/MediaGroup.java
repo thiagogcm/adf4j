@@ -2,8 +2,8 @@ package dev.nthings.adf4j.ast;
 
 import java.util.List;
 
-/// A cluster of attachments shown together, typically non-image files. Unlike {@link MediaSingle}
-/// it has no layout, width or `marks`; per-item attributes live on each child.
+/// Cluster of attachments shown together. Unlike {@link MediaSingle}, it has no layout, width or
+/// `marks`. Per-item attributes live on each child.
 public record MediaGroup(Attributes attrs, List<AdfBlock> content, List<AdfMark> marks)
     implements AdfBlock,
         BlockquoteContent,

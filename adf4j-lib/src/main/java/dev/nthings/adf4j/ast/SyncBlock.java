@@ -3,9 +3,8 @@ package dev.nthings.adf4j.ast;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/// A reference to a synced block defined elsewhere: carries only the source `resourceId`, not its
-/// content. `resourceId` is `null` when omitted. For the embedded-copy variant see {@link
-/// BodiedSyncBlock}.
+/// A reference to a synced block defined elsewhere. It carries the source `resourceId` and no
+/// content. `resourceId` is `null` when omitted. The embedded copy is {@link BodiedSyncBlock}.
 public record SyncBlock(Attributes attrs, List<AdfMark> marks) implements AdfBlock, DocContent {
 
   public SyncBlock {

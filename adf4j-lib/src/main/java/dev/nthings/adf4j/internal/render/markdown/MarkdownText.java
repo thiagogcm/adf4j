@@ -65,7 +65,7 @@ final class MarkdownText {
     return "[" + label + "](" + escapeUrlDestination(url) + " \"" + escapeLinkTitle(title) + "\")";
   }
 
-  // A newline inside the title would break the parse.
+  // A newline in the title breaks the link parse.
   private static String escapeLinkTitle(String title) {
     return Strings.collapseLineBreaks(title).replace("\\", "\\\\").replace("\"", "\\\"");
   }
@@ -73,15 +73,15 @@ final class MarkdownText {
   /// Fenced code block; the fence outlasts any backtick run in `content` (minimum three).
   public static String fencedCodeBlock(String content, @Nullable String language) {
     var ticks = "`".repeat(Math.max(3, longestBacktickRun(content) + 1));
-    // One clean token: backticks or newlines would break the fence.
+    // One clean token: a backtick or a newline breaks the fence.
     var info =
         language == null ? "" : Strings.collapseLineBreaks(language.replace("`", "")).strip();
     var openingFence = (ticks + info).stripTrailing();
     return "%s\n%s\n%s".formatted(openingFence, content, ticks).stripTrailing();
   }
 
-  /// Inline code span whose fence outlasts the longest backtick run. Pads a space each side when
-  /// the content borders a backtick (CommonMark strips one).
+  /// Inline code span whose fence outlasts the longest backtick run, with a space on each side
+  /// when the content borders a backtick (CommonMark strips one).
   public static String inlineCodeSpan(String content) {
     var fence = "`".repeat(longestBacktickRun(content) + 1);
     var needsPadding =
@@ -104,10 +104,10 @@ final class MarkdownText {
     return longest;
   }
 
-  /// Backslash-escapes CommonMark inline punctuation in literal text, and neutralises a leading
-  /// block marker per line: the first line only when `atLineStart`, later lines always. An
-  /// intra-word `_` stays literal (never emphasis in CommonMark). `(`/`)` are escaped only when
-  /// `escapeParentheses`; a leading "1)" is neutralised regardless. Null is empty.
+  /// Backslash-escapes CommonMark inline punctuation in literal text. Neutralises a leading block
+  /// marker on the first line when `atLineStart`, and on every later line. An intra-word `_`
+  /// stays literal: CommonMark never treats it as emphasis. Escapes `(`/`)` only when
+  /// `escapeParentheses`, and neutralises a leading "1)" regardless. Null is empty.
   public static String escapeInlineText(
       @Nullable String text, boolean atLineStart, boolean escapeParentheses) {
     var value = Objects.requireNonNullElse(text, "");
@@ -120,7 +120,7 @@ final class MarkdownText {
       return atLineStart ? neutralizeLeadingBlock(escaped) : escaped;
     }
 
-    // Each line after a break starts at column 0; neutralise each (endings normalise to \n).
+    // Each line after a break starts at column 0 and is neutralised; endings become \n.
     var lines = LINE_BREAK_PATTERN.split(escaped, -1);
     var result = new StringBuilder(escaped.length() + 8);
     for (var i = 0; i < lines.length; i++) {
@@ -152,7 +152,7 @@ final class MarkdownText {
     return escaped == null ? value : escaped.toString();
   }
 
-  // An '_' with a word character on each side can neither open nor close emphasis.
+  // An '_' between word characters neither opens nor closes emphasis.
   private static boolean isIntraWordUnderscore(String value, int i) {
     return i > 0
         && isWordChar(value.charAt(i - 1))
@@ -179,7 +179,7 @@ final class MarkdownText {
       return s;
     }
 
-    // Leading tab or 4+ spaces is indented code; break the run with &#32;.
+    // A leading tab or 4+ spaces is indented code; &#32; breaks that run.
     if (s.charAt(0) == '\t') {
       return "&#32;" + s.substring(1);
     }
@@ -188,7 +188,7 @@ final class MarkdownText {
       return "&#32;" + s.substring(1);
     }
 
-    // Up to 3 leading spaces may precede a block marker; check at the first non-space.
+    // Up to 3 leading spaces precede a block marker; the check starts at the first non-space.
     var prefix = s.substring(0, lead);
     var rest = s.substring(lead);
     if (rest.isEmpty()) {
@@ -200,7 +200,7 @@ final class MarkdownText {
     if (first == '#' || first == '>' || first == '-' || first == '+') {
       return prefix + "\\" + rest;
     }
-    // Escape whichever delimiter matched, so the digits can't open a list.
+    // The matched delimiter is escaped, so the digits do not open a list.
     var ordered = LEADING_ORDERED_MARKER.matcher(rest);
     if (ordered.find()) {
       var digits = ordered.group(1);
@@ -225,10 +225,9 @@ final class MarkdownText {
     return escapeParentheses ? escaped.replace("(", "\\(").replace(")", "\\)") : escaped;
   }
 
-  /// Makes a URL safe in a `(...)` destination. An unsafe scheme (javascript:, data:, …) is
-  /// defused first. The URL is then kept when clean, wrapped as `<url>` when it has a space,
-  /// control char or unbalanced parens, or percent-encoded when angle brackets or newlines rule
-  /// out wrapping. Blank is unchanged.
+  /// Makes a URL safe in a `(...)` destination. An unsafe scheme (`javascript:`, `data:`, …) is
+  /// defused first. A clean URL is kept; a space, control char, or unbalanced parens wrap it as
+  /// `<url>`; `<`, `>`, or a newline percent-encodes it instead. Blank is unchanged.
   public static String escapeUrlDestination(String url) {
     if (url.isBlank()) {
       return url;
@@ -249,7 +248,7 @@ final class MarkdownText {
       return url;
     }
 
-    // No angle-wrapping here (URL has '<', '>' or a newline): percent-encode the breakers.
+    // `<`, `>`, or a newline rules out `<url>` wrapping, so the breakers are percent-encoded.
     return url.replace(" ", "%20")
         .replace("(", "%28")
         .replace(")", "%29")

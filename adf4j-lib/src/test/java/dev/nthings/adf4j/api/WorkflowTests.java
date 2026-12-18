@@ -38,8 +38,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/// End-to-end workflows a caller strings together: resolving files, replacing extensions, portable
-/// options, and authoring documents that must validate before submission.
+/// End-to-end caller workflows: file resolution, extension replacement, portable options, and
+/// documents that validate before submission.
 class WorkflowTests {
   @Test
   void one_file_resolver_serves_media_and_attachment_macros() {

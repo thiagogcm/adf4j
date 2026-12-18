@@ -6,8 +6,8 @@ import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.ArrayList;
 import java.util.List;
 
-/// Analyze phase: one {@link AdfNodeWalker} pass feeds the heading and metadata collectors.
-/// Stateless and thread-safe.
+/// Stateless, thread-safe analyze phase. One {@link AdfNodeWalker} pass feeds the heading and
+/// metadata collectors.
 public final class AdfDocumentAnalyzer {
 
   private AdfDocumentAnalyzer() {}

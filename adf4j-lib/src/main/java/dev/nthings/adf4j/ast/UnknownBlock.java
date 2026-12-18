@@ -1,8 +1,8 @@
 package dev.nthings.adf4j.ast;
 
-/// Fallback for a block `type` the parser does not recognize. Keeps the original `type` and full
-/// `rawJson`, so newer nodes survive parsing. Emission is governed by an `UnknownNodePolicy`.
-/// Consumers matching on {@link AdfBlock} should handle this case.
+/// A block `type` the parser does not recognize. The node keeps the original `type` and the full
+/// `rawJson`, so newer nodes survive parsing. An `UnknownNodePolicy` controls emission. A complete
+/// match on {@link AdfBlock} includes this node.
 public record UnknownBlock(String type, String rawJson) implements AdfBlock, AdfUnknown {
 
   /// Always empty; attributes are inside `rawJson`.

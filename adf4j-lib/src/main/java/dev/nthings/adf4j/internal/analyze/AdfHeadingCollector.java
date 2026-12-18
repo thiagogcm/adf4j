@@ -31,9 +31,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-/// Collects headings with their source occurrence paths, toc level ranges and explicit anchors
-/// during the {@link AdfNodeWalker} pass. {@link #build()} derives each slug. One instance per
-/// document.
+/// Collects headings, source occurrence paths, toc level ranges, and explicit anchors during the
+/// {@link AdfNodeWalker} pass. {@link #build()} derives each slug. One instance per document.
 final class AdfHeadingCollector implements NodeVisitor {
 
   private final UnknownNodePolicy unknownNodePolicy;
@@ -152,8 +151,8 @@ final class AdfHeadingCollector implements NodeVisitor {
         : "[" + AdfText.extensionPlaceholder(extension) + "]";
   }
 
-  /// Appends a fragment, adding one space only where two sources would fuse without whitespace
-  /// (so an image alt before `"Title"` slugs to `icon-title`). Existing whitespace is left alone.
+  /// Appends a fragment, inserting one space only where two sources would fuse without
+  /// whitespace (an image alt before `"Title"` slugs to `icon-title`). Existing whitespace stays.
   private static void appendPlainText(StringBuilder builder, String fragment) {
     if (fragment.isEmpty()) {
       return;

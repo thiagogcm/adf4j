@@ -12,9 +12,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/// What an extension node means, read from its type, key and parameters. The one place macro
-/// parameters are normalized. Render and metadata react to different subsets, and render consults
-/// custom renderers before classifying.
+/// Meaning of an extension node, from its type, key, and parameters. The one place macro
+/// parameters are normalized. Render and metadata use different subsets; render checks custom
+/// renderers before classifying.
 public sealed interface ConfluenceMacro {
 
   /// The media node equivalent to an editor-migration `inline-media-image` macro.
@@ -105,7 +105,7 @@ public sealed interface ConfluenceMacro {
   }
 
   // Migration macros keep the media identity under `parameters`, not `macroParams`. It always
-  // wraps an image, so the media type is fixed.
+  // wraps an image; the media type is `image`.
   private static ConfluenceMacro inlineMediaImage(Attributes parameters) {
     var id = stringValue(parameters, "id");
     if (id == null) {

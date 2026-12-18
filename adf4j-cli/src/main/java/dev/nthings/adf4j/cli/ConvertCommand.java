@@ -8,16 +8,16 @@ import org.aesh.command.CommandDefinition;
 import org.aesh.command.option.Mixin;
 import org.aesh.command.option.Option;
 
-/// `adf4j convert`: renders ADF JSON to the target format (`--to md`), printing either the rendered
-/// body (`-f body`, default) or the full JSON result (`-f json`). Exits 3 on invalid content
-/// (stdout is still written) and 4 when a `--fail-on-*` gate trips.
+/// `adf4j convert` renders ADF JSON to the target format (`--to md`). `-f body` (default) prints
+/// the rendered body; `-f json` prints the full JSON result. Invalid content exits 3 and still
+/// writes stdout. A `--fail-on-*` gate exits 4.
 @CommandDefinition(
     name = "convert",
     description = "Convert ADF JSON to Markdown",
     generateHelp = true)
 public class ConvertCommand extends Adf4jSubcommand {
 
-  // Only Markdown exists today; the option fixes the CLI contract before an HTML backend lands.
+  // Only Markdown is implemented. `--to` holds the CLI contract for a later HTML backend.
   @Option(
       name = "to",
       description = "Target output format: md (default)",

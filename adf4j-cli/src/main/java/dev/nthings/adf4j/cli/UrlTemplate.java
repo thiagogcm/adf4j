@@ -5,9 +5,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/// A resolver URL template, such as `https://cdn/{collection}/{id}`. Placeholder names are checked
-/// against `allowed` at construction, before any input is read. Only substituted values are
-/// percent-encoded; the library still scheme-sanitizes the result.
+/// A resolver URL template, such as `https://cdn/{collection}/{id}`. Construction checks
+/// placeholder names against `allowed`, before any input is read. Percent-encoding covers
+/// substituted values only. The library scheme-sanitizes the result.
 final class UrlTemplate {
 
   private static final char[] HEX = "0123456789ABCDEF".toCharArray();
@@ -30,8 +30,8 @@ final class UrlTemplate {
         template, name -> encode(Objects.requireNonNullElse(values.get(name), "")));
   }
 
-  // Encode all bytes outside the RFC 3986 unreserved set (uppercase hex), so metacharacters in an
-  // untrusted value can't alter the URL. Encoding UTF-8 bytes keeps surrogate pairs whole.
+  // Encodes every byte outside the RFC 3986 unreserved set as uppercase hex. Metacharacters in an
+  // untrusted value cannot alter the URL. UTF-8 bytes keep surrogate pairs whole.
   private static String encode(String value) {
     var out = new StringBuilder(value.length());
     for (var b : value.getBytes(StandardCharsets.UTF_8)) {

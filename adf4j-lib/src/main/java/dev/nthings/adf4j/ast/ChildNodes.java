@@ -2,13 +2,13 @@ package dev.nthings.adf4j.ast;
 
 import java.util.List;
 
-/// Filters a node's children down to the kind its schema expects, for the accessors that hide
-/// off-schema children without dropping them from `content`.
+/// Children of the kind the schema expects. Accessors hide off-schema children here without
+/// removing them from `content`.
 final class ChildNodes {
 
   private ChildNodes() {}
 
-  // Records keep `content` immutable, so the usual all-matching case can share it.
+  // `content` is immutable, so the all-matching case shares that list.
   @SuppressWarnings("unchecked")
   static <T> List<T> ofType(List<? extends AdfNode> content, Class<T> type) {
     for (var child : content) {

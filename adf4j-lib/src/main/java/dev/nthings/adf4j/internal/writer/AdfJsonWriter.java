@@ -116,7 +116,7 @@ public final class AdfJsonWriter {
     return json;
   }
 
-  // Exhaustive (no default) so a new node type must decide whether it writes `content`.
+  // Exhaustive (no default): a new node type must decide whether it writes `content`.
   private static boolean isContainer(AdfNode node) {
     return switch (node) {
       case AdfDocument _,

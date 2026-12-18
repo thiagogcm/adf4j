@@ -3,9 +3,9 @@ package dev.nthings.adf4j.internal;
 import dev.nthings.adf4j.ast.Attributes;
 import org.jspecify.annotations.Nullable;
 
-/// Confluence link/card metadata read from the product-neutral {@link Attributes}. The AST never
-/// depends on this type. `pageId`, `contentId` and `id` are candidate page ids in that preference
-/// order; all three are `null` when the attributes carry no Confluence metadata.
+/// Confluence link and card metadata from product-neutral {@link Attributes}. The AST never
+/// depends on this type. `pageId`, `contentId`, and `id` are candidate page ids, in that
+/// preference order, all `null` when the attributes carry no Confluence metadata.
 public record ConfluenceMetadata(
     @Nullable String pageId, @Nullable String contentId, @Nullable String id) {
 

@@ -9,8 +9,8 @@ import org.aesh.command.option.Option;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.node.JsonNodeFactory;
 
-/// Attachment inventory option shared by `convert` and `analyze`, via `@Mixin`. The file holds the
-/// `context.attachments` array of the portable configuration, so the library reads both.
+/// Attachment inventory shared by `convert` and `analyze`, via `@Mixin`. The file holds the
+/// `context.attachments` array of the portable configuration, and the library parses that array.
 final class AttachmentOptions {
 
   private static final String FLAG = "--attachments";
