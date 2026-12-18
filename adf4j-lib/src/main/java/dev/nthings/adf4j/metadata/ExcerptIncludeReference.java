@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.metadata;
 
+import dev.nthings.adf4j.internal.OrderedMaps;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
@@ -13,6 +14,6 @@ public record ExcerptIncludeReference(
     String page, @Nullable String excerptName, Map<String, String> parameters) {
 
   public ExcerptIncludeReference {
-    parameters = parameters == null ? Map.of() : Map.copyOf(parameters);
+    parameters = parameters == null ? Map.of() : OrderedMaps.copy(parameters);
   }
 }
