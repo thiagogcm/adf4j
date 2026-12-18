@@ -4,10 +4,12 @@ import java.util.Map;
 import java.util.OptionalInt;
 import org.jspecify.annotations.Nullable;
 
-/// A `pagetree` or `children` macro occurrence: a metadata fact (the document depends on the page
-/// hierarchy) and the request a {@link PageTreeResolver} expands. `root` is the trimmed root page
-/// parameter, or null when absent, blank, or an `@keyword` such as `@self` (the current page). The
-/// raw value stays in `parameters`; {@link #depth()} and {@link #all()} are pre-parsed from it.
+/// A `pagetree` or `children` macro occurrence: a metadata fact that the document depends on the
+/// page hierarchy, and the request a {@link PageTreeResolver} expands.
+///
+/// `root` is the trimmed root-page parameter. It is null when the parameter is absent, blank, or
+/// an `@keyword` such as `@self` (the current page). The raw value stays in `parameters`.
+/// {@link #depth()} and {@link #all()} are parsed from it.
 public record PageTreeReference(
     PageTreeMacro macro, @Nullable String root, Map<String, String> parameters) {
 
@@ -15,7 +17,7 @@ public record PageTreeReference(
     parameters = parameters == null ? Map.of() : Map.copyOf(parameters);
   }
 
-  /// The `depth` parameter as a positive count; empty if absent, blank, non-numeric or not
+  /// The `depth` parameter as a positive count. Empty when absent, blank, non-numeric, or not
   /// positive.
   public OptionalInt depth() {
     var raw = parameters.get("depth");

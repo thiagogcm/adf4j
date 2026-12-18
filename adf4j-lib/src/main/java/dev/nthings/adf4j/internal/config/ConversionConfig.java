@@ -17,7 +17,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/// Portable configuration shared by CLI and WASM. Callbacks are deliberately Java-only.
+/// Portable configuration shared by CLI and WASM. Callbacks stay Java-only.
 public final class ConversionConfig {
   private static final JsonMapper JSON = JsonMapper.builder().build();
 

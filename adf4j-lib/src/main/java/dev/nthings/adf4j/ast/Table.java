@@ -2,8 +2,8 @@ package dev.nthings.adf4j.ast;
 
 import java.util.List;
 
-/// A table whose `content` is its {@link TableRow}s, top to bottom. `numberColumnEnabled` asks for
-/// a leading 1-based row-number column.
+/// A table. `content` is its {@link TableRow}s, top to bottom. `numberColumnEnabled` enables a
+/// leading 1-based row-number column.
 public record Table(Attributes attrs, List<AdfBlock> content, List<AdfMark> marks)
     implements AdfBlock,
         BodiedExtensionContent,

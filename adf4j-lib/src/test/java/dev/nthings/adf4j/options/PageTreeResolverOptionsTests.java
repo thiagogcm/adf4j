@@ -28,8 +28,8 @@ class PageTreeResolverOptionsTests {
       }
       """;
 
-  // Real Confluence shape: inlineExtension in a paragraph. This shipped as a literal
-  // {{pagetree}}; expansion must still yield a block list.
+  // Confluence stores pagetree as an inlineExtension inside a paragraph. Expansion yields a
+  // block list, and the {{pagetree}} token does not remain.
   private static final String INLINE_PAGETREE =
       """
       {

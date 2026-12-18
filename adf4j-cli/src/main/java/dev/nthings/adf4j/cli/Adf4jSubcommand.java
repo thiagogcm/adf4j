@@ -14,9 +14,9 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.simple.SimpleLogger;
 
 /// Base of every subcommand: shared options, the input argument, and the exit-code contract.
-/// A {@link CliException} is reported as `error:` on stderr; any other exception is a bug,
-/// reported as `internal error:`. Stdout is reserved for the deliverable. The aesh annotation
-/// processor finds the fields here through superclass walks.
+/// A {@link CliException} prints `error:` on stderr. Any other exception is a bug and prints
+/// `internal error:`. Stdout carries the deliverable. The aesh annotation processor finds these
+/// fields by walking superclasses.
 abstract class Adf4jSubcommand implements Command<CommandInvocation> {
 
   @Mixin CommonOptions common = new CommonOptions();
@@ -47,14 +47,14 @@ abstract class Adf4jSubcommand implements Command<CommandInvocation> {
     }
   }
 
-  // slf4j-simple prints library warnings to stderr regardless of --quiet. It reads this property
-  // once, at the first logger's creation, so set it before the library is touched (also in the
-  // native image, where loggers initialize at run time).
+  // slf4j-simple prints library warnings on stderr regardless of --quiet. It reads this property
+  // once, at first logger creation, before any library call. Native-image loggers initialize at
+  // run time.
   private void configureLogging() {
     System.setProperty(SimpleLogger.DEFAULT_LOG_LEVEL_KEY, common.verbose ? "debug" : "off");
   }
 
-  /// Parses the input. Invalid content is not thrown: the command still writes stdout, then exits
+  /// Parses the input. Invalid content stays in the result; the command writes stdout, then exits
   /// {@link ExitCodes#CONTENT_FAILURE}.
   ParseResult parseInput() {
     return AdfJson.parse(readInput());

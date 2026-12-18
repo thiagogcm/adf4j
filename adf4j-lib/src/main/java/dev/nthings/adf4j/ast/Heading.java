@@ -2,8 +2,8 @@ package dev.nthings.adf4j.ast;
 
 import java.util.List;
 
-/// A `heading` block. `level` is the ADF level (1 to 6); out-of-range values are kept as-is and
-/// clamped to 1 to 6 only when rendered. `marks` are block-level marks on the whole heading.
+/// A `heading` block. `level` is the ADF level, 1 to 6. An out-of-range value is kept and clamped
+/// to 1 to 6 only when rendered. `marks` are block-level marks on the whole heading.
 public record Heading(Attributes attrs, List<AdfInline> content, List<AdfMark> marks)
     implements AdfBlock,
         BodiedExtensionContent,
@@ -29,7 +29,7 @@ public record Heading(Attributes attrs, List<AdfInline> content, List<AdfMark> m
     return attrs.integer("level", 1);
   }
 
-  /// Replaces this heading's `marks`. The schema refuses alignment with indentation; see
+  /// Replaces this heading's `marks`. The schema rejects alignment and indentation together; see
   /// {@link HeadingMark}.
   public Heading withMarks(HeadingMark... marks) {
     return new Heading(attrs, content, List.<AdfMark>of(marks));

@@ -16,8 +16,7 @@ import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/// Shared by analyze and render so both agree on what a node says. Labels are plain text; the
-/// renderer adds escaping.
+/// Plain-text labels shared by analyze and render; the renderer adds escaping.
 public final class AdfText {
 
   /// What an inline card with neither a title nor a URL renders as.
@@ -56,15 +55,14 @@ public final class AdfText {
     return "Extension".equals(label) ? label : "Extension: " + label;
   }
 
-  /// Inner text of the `[Unsupported: …]` placeholder. A blank type keeps the generic form, so
-  /// the node still leaves a mark.
+  /// Inner text of the `[Unsupported: …]` placeholder. A blank type keeps the generic form.
   public static String unsupportedLabel(AdfUnknown node) {
     var kind = node instanceof UnknownBlock ? "Unsupported" : "Unsupported inline";
     return node.type().isBlank() ? kind : kind + ": " + node.type();
   }
 
-  /// The last link mark, even one without an `href` (which leaves the node unlinked). Rendering
-  /// and metadata both use this, so they agree.
+  /// The last link mark, including one without an `href`, which leaves the node unlinked.
+  /// Rendering and metadata share it.
   public static @Nullable Link effectiveLink(List<AdfMark> marks) {
     var index = effectiveLinkIndex(marks);
     return index < 0 ? null : (Link) marks.get(index);

@@ -11,12 +11,12 @@ import java.util.Map;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
-/// Immutable view over a node's raw ADF `attrs`, iterating in source order. Values are plain JSON
-/// at any depth: String, Boolean, Long, BigInteger (beyond long), Double, BigDecimal (not exactly a
-/// double), or a nested `Map`/`List`. Other numeric types are widened to these and anything else is
-/// rejected, so equal documents compare equal. Map keys and values are never null, but a nested
-/// list may hold nulls so a JSON `null` keeps its array index. The core AST stays free of
-/// product-specific and JSON-library types, so product code reads its extras from here.
+/// Source-ordered immutable view of a node's raw ADF `attrs`. Values are JSON at any depth:
+/// String, Boolean, Long, BigInteger beyond `long`, Double, BigDecimal when not an exact double,
+/// or a nested `Map`/`List`. Other numbers widen to these; anything else is rejected, so equal
+/// documents compare equal. Map keys and values are never null. A nested list may hold nulls, so
+/// a JSON `null` keeps its index. The AST has no product-specific or JSON-library type; product
+/// code reads those values here.
 public record Attributes(Map<String, Object> values) {
 
   private static final Attributes EMPTY = new Attributes(Map.of());
@@ -107,8 +107,8 @@ public record Attributes(Map<String, Object> values) {
     return value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE;
   }
 
-  // ASCII through BigDecimal, because Double.parseDouble also accepts "NaN" and "Infinity", and
-  // BigDecimal alone accepts other scripts' digits. Overflow ("1e400") yields `fallback` too.
+  // ASCII, parsed with `BigDecimal`. `Double.parseDouble` accepts `"NaN"` and `"Infinity"`.
+  // `BigDecimal` alone accepts other scripts' digits. Overflow (`1e400`) yields `fallback`.
   private static double parsedDouble(String value, double fallback) {
     if (!value.chars().allMatch(c -> c < 128)) {
       return fallback;
@@ -121,7 +121,7 @@ public record Attributes(Map<String, Object> values) {
     }
   }
 
-  // ASCII digits only: Integer.parseInt alone also accepts other scripts' digits.
+  // ASCII digits only. `Integer.parseInt` accepts other scripts' digits.
   private static int parsedInt(String value, int fallback) {
     try {
       return value.chars().allMatch(c -> c < 128) ? Integer.parseInt(value) : fallback;
@@ -130,7 +130,7 @@ public record Attributes(Map<String, Object> values) {
     }
   }
 
-  // Not Map.copyOf: its per-JVM-run salted iteration order would lose the document order.
+  // `Map.copyOf` salts iteration order per JVM run and would lose document order.
   private static Map<String, Object> normalizedMap(Map<String, ?> values) {
     if (values.isEmpty()) {
       return Map.of();
@@ -203,8 +203,8 @@ public record Attributes(Map<String, Object> values) {
         && new BigDecimal(Double.toString(approximate)).compareTo(number) == 0) {
       return approximate;
     }
-    // At the scale limits the canonical form overflows, or is more than a JSON reader accepts, so
-    // such a number stays as written.
+    // At the scale limits the canonical form overflows, or exceeds what a JSON reader accepts, so
+    // the number stays as written.
     try {
       var canonical = number.stripTrailingZeros();
       return canonical.scale() == Integer.MIN_VALUE ? number : canonical;

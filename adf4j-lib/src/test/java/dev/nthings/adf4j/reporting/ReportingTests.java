@@ -13,9 +13,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.FieldSource;
 
-/// What a conversion reports about itself: diagnostics (with their severity, which decides
-/// `isSuccess` and `hasWarnings`), effects on the output, and unresolved dependencies. Each
-/// scenario pins the complete outcome, so an unexpected extra report fails it.
+/// A conversion reports diagnostics, effects, and unresolved dependencies. Severity decides
+/// `isSuccess` and `hasWarnings`, and each scenario pins the outcome so an extra report fails.
 class ReportingTests {
 
   private static final String MACROS = "com.atlassian.confluence.macro.core";

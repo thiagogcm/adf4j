@@ -65,7 +65,7 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
       // Without media, the wrapper's link renders nothing.
       case MediaSingle single when !single.media().isEmpty() -> collectLinkMarks(single.marks());
       case Extension extension -> collectExtension(extension);
-      // Bodied macros never expand, so only an excerpt counts, as a definition.
+      // Bodied macros never expand. Only an excerpt counts, as a definition.
       case BodiedExtension bodied -> collectExcerptDefinition(bodied);
       case AdfCard card -> collectLink(card.url(), card.attrs());
       default -> {}
@@ -156,7 +156,7 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
       case InlineMediaImage(var media) -> collectMedia(media);
       case PageTree(var reference) -> pageTreeRefs.add(reference);
       case ExcerptInclude(var reference) -> excerptRefs.add(reference);
-      // Expands to the inventory, so each entry counts; with none it adds nothing (as viewpdf).
+      // Expands to the inventory: each entry counts. With none, it adds nothing (as viewpdf).
       case Attachments _ -> inventory.entries().forEach(this::upsertAttachmentRef);
       case ViewPdf _ -> {
         var reference = AttachmentReferences.resolve(extension.macroParams(), inventory);
@@ -168,7 +168,7 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
     }
   }
 
-  // Exposed so resolvers can index source pages by excerpt name.
+  // Published for resolvers that index source pages by excerpt name.
   private void collectExcerptDefinition(BodiedExtension bodied) {
     if (ConfluenceMacro.of(bodied) instanceof Excerpt(var name)) {
       excerpts.add(new ExcerptDefinition(name, bodied.content()));

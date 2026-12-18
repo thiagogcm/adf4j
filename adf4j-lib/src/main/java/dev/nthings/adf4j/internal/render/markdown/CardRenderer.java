@@ -46,7 +46,8 @@ final class CardRenderer {
       if (hasTitle) {
         return session.writer().link(title, resolvedUrl);
       }
-      // Autolink only an untouched url; otherwise a labelled link keeps the original visible.
+      // Autolink only an untouched url. A rewrite stays a labelled link, with the original url
+      // visible.
       var rewritten = !resolvedUrl.equals(url);
       var destination = MarkdownText.escapeUrlDestination(resolvedUrl);
       return !rewritten && url.equals(destination) && UrlSafety.isAbsoluteUri(url)

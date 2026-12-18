@@ -46,7 +46,7 @@ import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
 /// Renders blocks: dispatches each to its delegate and renders simple containers itself.
-/// Builds its delegates in the constructor, handing them `this` to recurse into nested blocks.
+/// The constructor builds those delegates with `this`, so nested blocks recurse.
 final class BlockRenderer {
 
   private final TextMarkRenderer markRenderer;
@@ -68,8 +68,8 @@ final class BlockRenderer {
     this.tableRenderer = new TableRenderer(this, cellHtmlRenderer);
   }
 
-  // Right-trim so a custom renderer's trailing newline adds no blank lines to a parent.
-  // `context` sits at the block, as everywhere below. A paragraph at column 0 starts a line.
+  // Right-trimmed so a custom renderer's trailing newline adds no blank lines to a parent.
+  // `context` sits at the block. A paragraph at column 0 starts a line.
   String renderBlock(AdfBlock block, RenderContext context) {
     return renderBlock(block, context, true);
   }
@@ -143,7 +143,7 @@ final class BlockRenderer {
     if (rendered.isBlank()) {
       return rendered;
     }
-    // Prefix after escaping, so the nbsp indent isn't neutralised.
+    // The prefix follows escaping, so the nbsp indent is not neutralised.
     var prefixed = markRenderer.indentationPrefix(paragraph.marks()) + rendered;
     var styled = markRenderer.applyMarks(prefixed, paragraph.marks(), context);
     return markRenderer.alignmentWrap(
@@ -174,7 +174,7 @@ final class BlockRenderer {
         HeadingContent.normalized(context.children(heading, AdfInline.class), Located::node);
     var headingContext = context.withSite(InlineSite.HEADING);
     var rendered = inlineRenderer.renderInlineNodes(headingNodes, headingContext, false);
-    // ATX heading is one line: collapse any breaks.
+    // An ATX heading is one line, so breaks collapse.
     return Strings.collapseLineBreaks(rendered).strip();
   }
 

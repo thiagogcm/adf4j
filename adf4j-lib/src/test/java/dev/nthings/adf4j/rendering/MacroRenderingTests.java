@@ -204,7 +204,7 @@ class MacroRenderingTests {
 
   @Test
   void convert_renders_bodied_extension_header_then_body_and_escapes_marker_text() {
-    // bodiedExtension needs a body in the local schema; its attribute-derived text must not
+    // The local schema requires a body on bodiedExtension, and attribute-derived text does not
     // become a Markdown heading.
     var adf =
         """
@@ -262,7 +262,8 @@ class MacroRenderingTests {
 
   @Test
   void convert_renders_bodied_sync_block_label_then_body() {
-    // Schema requires resourceId/localId on sync blocks: keep the id visible, salvage the body.
+    // The schema requires resourceId and localId on a sync block. The id stays visible and the
+    // body is kept.
     var adf =
         """
         {

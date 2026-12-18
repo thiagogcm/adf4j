@@ -48,10 +48,10 @@ final class InlineRenderer {
     this.cardRenderer = cardRenderer;
   }
 
-  /// `startAtLineStart` enables leading-block escaping at output column 0 (paragraphs, captions),
-  /// not mid-line (headings, task items). Later nodes get their real column, whitespace-only
-  /// inlines included. HEADING and GFM_CELL are one line, so nothing in them starts a line. In a
-  /// heading an image gets a space from adjacent text (`![icon](src) Title`).
+  /// `startAtLineStart` applies leading-block escaping at column 0 (paragraphs, captions), not
+  /// mid-line (headings, task items). Later nodes use their real column, whitespace-only inlines
+  /// included. HEADING and GFM_CELL are one line, so nothing in them starts a line. In a heading
+  /// an image takes a space from adjacent text (`![icon](src) Title`).
   String renderInlineNodes(
       List<Located<AdfInline>> nodes, RenderContext context, boolean startAtLineStart) {
     var inHeading = context.site() == InlineSite.HEADING;
@@ -146,7 +146,7 @@ final class InlineRenderer {
 
   private String hardBreakMarker(RenderContext context) {
     return switch (context.site()) {
-      // A break would end the ATX heading.
+      // A break ends the ATX heading.
       case HEADING -> " ";
       // Cells: one "\n" (a <br> after unwrap), not the two-space form.
       case GFM_CELL, HTML_CELL -> "\n";

@@ -2,8 +2,8 @@ package dev.nthings.adf4j.ast;
 
 import java.util.List;
 
-/// A literal `text` run with inline `marks`. `marks` apply in the order an {@link AdfMark} renderer
-/// dictates, not source order.
+/// A literal `text` run with inline `marks`. An {@link AdfMark} renderer applies them in its own
+/// order, not source order.
 public record Text(String text, Attributes attrs, List<AdfMark> marks)
     implements AdfInline, CaptionContent, InlineContent {
 

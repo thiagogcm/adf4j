@@ -87,10 +87,10 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/// Maps ADF JSON onto the AST without interpreting it. Records keep `attrs`, `content` and `marks`;
-/// an unknown `type` keeps its raw JSON. Anything the AST cannot hold (non-object elements, unknown
-/// keys, non-array `content`, non-string `text`) becomes one `UNPRESERVED_JSON` warning, since
-/// writing back would drop it. Stateless and thread-safe; each parse keeps its own report.
+/// Maps ADF JSON onto the AST without interpreting it. Records keep `attrs`, `content`, and
+/// `marks`; an unknown `type` keeps its raw JSON. Anything the AST cannot hold (non-object
+/// elements, unknown keys, non-array `content`, non-string `text`) is one `UNPRESERVED_JSON`
+/// warning: writing it back drops it. Stateless and thread-safe; each parse keeps its own report.
 public final class AdfAstParser {
 
   private static final Logger log = LoggerFactory.getLogger(AdfAstParser.class);
@@ -116,7 +116,7 @@ public final class AdfAstParser {
     return new ParsedDocument(document, run.issues());
   }
 
-  // Per-parse traversal, so the report never crosses documents or threads.
+  // Per-parse traversal: the report never crosses documents or threads.
   private final class Run {
 
     private final @Nullable JsonNode root;
@@ -387,12 +387,12 @@ public final class AdfAstParser {
     return node.isNull() || (node.isContainer() && node.isEmpty());
   }
 
-  // Attributes drops nulls, so these write back with no attrs.
+  // Attributes drops nulls: these write back with no attrs.
   private static boolean hasOnlyNulls(JsonNode attrs) {
     return attrs.isObject() && attrs.valueStream().allMatch(JsonNode::isNull);
   }
 
-  // Nulls drop out of objects but stay in arrays, to keep indices.
+  // Nulls drop out of objects and stay in arrays, preserving indices.
   private static LinkedHashMap<String, Object> plainObject(JsonNode object) {
     var map = LinkedHashMap.<String, Object>newLinkedHashMap(object.size());
     for (var entry : object.properties()) {

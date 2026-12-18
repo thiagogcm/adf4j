@@ -2,8 +2,8 @@ package dev.nthings.adf4j.ast;
 
 import java.util.List;
 
-/// A paragraph of inline `content`. Block-level `marks` (e.g. `alignment`, `indentation`) apply to
-/// the whole paragraph; inline marks sit on each {@link Text}.
+/// Paragraph of inline `content`. Block marks such as `alignment` and `indentation` apply to the
+/// whole paragraph. Inline marks sit on each {@link Text}.
 public record Paragraph(Attributes attrs, List<AdfInline> content, List<AdfMark> marks)
     implements AdfBlock,
         BlockTaskItemContent,
@@ -28,9 +28,8 @@ public record Paragraph(Attributes attrs, List<AdfInline> content, List<AdfMark>
     return "paragraph";
   }
 
-  /// This paragraph with `marks` in place of any it has. Most containers refuse alignment and
-  /// indentation, which can't combine; only a blockquote refuses `small`. See {@link
-  /// ParagraphMark}.
+  /// Replaces this paragraph's `marks`. Alignment and indentation exclude each other, and most
+  /// containers refuse both. Only a blockquote refuses `small`. See {@link ParagraphMark}.
   public Paragraph withMarks(ParagraphMark... marks) {
     return new Paragraph(attrs, content, List.<AdfMark>of(marks));
   }

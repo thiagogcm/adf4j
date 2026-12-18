@@ -21,9 +21,8 @@ public final class AdfParsingService {
 
   private static final Logger log = LoggerFactory.getLogger(AdfParsingService.class);
 
-  // Caps nesting so a deep payload fails as INVALID_JSON rather than overflowing the stack:
-  // every phase recurses per level. ~2 JSON levels per ADF block, so 100 admits ~50 nested
-  // blocks.
+  // Caps nesting: a deep payload fails as INVALID_JSON instead of overflowing the stack.
+  // Every phase recurses per level. ~2 JSON levels per ADF block: 100 admits ~50 nested blocks.
   private static final int MAX_NESTING_DEPTH = 100;
 
   private final JsonMapper mapper;
@@ -40,7 +39,7 @@ public final class AdfParsingService {
             .streamReadConstraints(
                 StreamReadConstraints.builder().maxNestingDepth(MAX_NESTING_DEPTH).build())
             .build();
-    // BigDecimal keeps every float digit; a double would round or overflow.
+    // BigDecimal keeps every float digit; a double rounds or overflows.
     var mapper =
         JsonMapper.builder(factory)
             .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)

@@ -20,7 +20,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
-/// Verifies that `AdfPipeline` and `AdfJson.writeResult` work with non-Markdown renderer backends.
+/// `AdfPipeline` and `AdfJson.writeResult` accept non-Markdown renderer backends.
 class AdfPipelineTests {
 
   private record CustomResult(

@@ -13,8 +13,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.FieldSource;
 
-/// `AdfJson.parse`: when a payload yields a document, and how it says why not. Malformed content
-/// inside a valid root is covered case by case in the golden corpus.
+/// `AdfJson.parse` yields a document or reports why the payload does not. Malformed content
+/// inside a valid root belongs to the golden corpus.
 class ParseTests {
 
   private static final String HI =
@@ -126,8 +126,7 @@ class ParseTests {
         .containsExactly(Code.UNSUPPORTED_VERSION);
   }
 
-  // The nesting cap protects the recursive parse and render from stack overflow, and must not
-  // reject realistic depth.
+  // The nesting cap stops stack overflow in parse and render, and realistic depth converts.
   @Test
   void nesting_past_the_cap_degrades_to_invalid_json_while_realistic_depth_converts() {
     var converter = AdfToMarkdown.create();

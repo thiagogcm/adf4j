@@ -4,9 +4,8 @@ import dev.nthings.adf4j.result.MarkdownResult;
 import java.util.ArrayList;
 import java.util.List;
 
-/// Everything a conversion reports, as one readable block, so a test can pin the whole outcome:
-/// an unexpected extra diagnostic, effect or unresolved dependency fails it. Messages are left to
-/// the goldens; this pins codes, severities, kinds and paths.
+/// The full conversion report as one block. An extra diagnostic, effect, or unresolved dependency
+/// fails the test. Messages stay in the goldens; this pins codes, severities, kinds, and paths.
 ///
 /// ```
 /// <body>
