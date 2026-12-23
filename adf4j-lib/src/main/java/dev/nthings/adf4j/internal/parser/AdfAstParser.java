@@ -81,9 +81,6 @@ import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -93,7 +90,6 @@ import tools.jackson.databind.json.JsonMapper;
 /// warning: writing it back drops it. Stateless and thread-safe; each parse keeps its own report.
 public final class AdfAstParser {
 
-  private static final Logger log = LoggerFactory.getLogger(AdfAstParser.class);
   private static final Set<String> NODE_FIELDS = Set.of("attrs", "content", "marks");
   private static final Set<String> ROOT_KEYS = Set.of("type", "version", "content");
   private static final Set<String> LEAF_KEYS = Set.of("type", "attrs", "marks");
@@ -425,11 +421,6 @@ public final class AdfAstParser {
   }
 
   private String rawJson(JsonNode node) {
-    try {
-      return mapper.writeValueAsString(node);
-    } catch (JacksonException exception) {
-      log.warn("Failed to re-serialise unsupported node to raw JSON: {}", exception.getMessage());
-      return "{}";
-    }
+    return mapper.writeValueAsString(node);
   }
 }

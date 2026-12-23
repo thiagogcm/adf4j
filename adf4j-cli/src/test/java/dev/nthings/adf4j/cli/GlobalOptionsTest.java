@@ -84,19 +84,17 @@ class GlobalOptionsTest {
   }
 
   @Test
-  void libraryLogsStayOffByDefaultAndReappearUnderVerbose() throws Exception {
-    var doc = CliTestSupport.UNKNOWN_NODE_DOC; // the renderer logs a WARN for it
+  void verboseAddsNoLogsInARealProcess() throws Exception {
+    var converted = runProcess(CliTestSupport.UNKNOWN_NODE_DOC, "convert", "-v");
+    assertThat(converted.exitCode()).isZero();
+    assertThat(converted.err()).isEqualToIgnoringNewLines("adf4j: 1 warning(s), 0 error(s)");
 
-    var byDefault = runProcess(doc, "convert");
-    assertThat(byDefault.exitCode()).isZero();
-    assertThat(byDefault.err()).doesNotContain("WARN").doesNotContain("InlineRenderer");
-
-    var verbose = runProcess(doc, "convert", "-v");
-    assertThat(verbose.exitCode()).isZero();
-    assertThat(verbose.err()).contains("WARN").contains("bogusBlock");
+    var validated = runProcess(SIMPLE_DOC, "validate", "-v");
+    assertThat(validated.exitCode()).isZero();
+    assertThat(validated.err()).isEmpty();
   }
 
-  // slf4j-simple reads its level once per JVM, so logging needs a fresh process.
+  // SLF4J reports a missing binding once per JVM, so stderr needs a fresh process.
   private static CliTestSupport.Result runProcess(String stdin, String... args) throws Exception {
     var command = new ArrayList<String>();
     command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
