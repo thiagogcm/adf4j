@@ -19,7 +19,7 @@
     <dependencies>
         <dependency>
             <groupId>dev.nthings</groupId>
-            <artifactId>adf4j</artifactId>
+            <artifactId>adf4j-markdown</artifactId>
         </dependency>
         <dependency>
             <groupId>org.graalvm.sdk</groupId>

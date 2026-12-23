@@ -4,17 +4,19 @@
 
 One full release publishes:
 
-| Artifact                                         | Destination           |
-| ------------------------------------------------ | --------------------- |
-| `dev.nthings:adf4j` jar, sources, javadocs, SBOM | Maven Central         |
-| `adf4j-cli-<version>-linux-x86_64.tar.gz`        | GitHub release asset  |
-| `adf4j-cli-<version>-osx-aarch64.tar.gz`         | GitHub release asset  |
-| `adf4j-cli-<version>-windows-x86_64.zip`         | GitHub release asset  |
-| `adf4j-wasm-<version>.zip`                       | GitHub release asset  |
-| `@nthings.dev/adf4j-wasm`                        | npm registry          |
-| Checksums and `.asc` signatures                  | GitHub release assets |
+| Artifact                                                    | Destination           |
+| ----------------------------------------------------------- | --------------------- |
+| `dev.nthings:adf4j-core` jar, sources, javadocs, SBOM       | Maven Central         |
+| `dev.nthings:adf4j-markdown` jar, sources, javadocs, SBOM   | Maven Central         |
+| `dev.nthings:adf4j-validation` jar, sources, javadocs, SBOM | Maven Central         |
+| `adf4j-cli-<version>-linux-x86_64.tar.gz`                   | GitHub release asset  |
+| `adf4j-cli-<version>-osx-aarch64.tar.gz`                    | GitHub release asset  |
+| `adf4j-cli-<version>-windows-x86_64.zip`                    | GitHub release asset  |
+| `adf4j-wasm-<version>.zip`                                  | GitHub release asset  |
+| `@nthings.dev/adf4j-wasm`                                   | npm registry          |
+| Checksums and `.asc` signatures                             | GitHub release assets |
 
-Only the Java library is published to Maven Central. The native CLI is distributed from GitHub Releases. The WASM bundle is distributed from GitHub Releases and npm.
+Only the three Java library artifacts are published to Maven Central. The native CLI is distributed from GitHub Releases. The WASM bundle is distributed from GitHub Releases and npm.
 
 ## Release model
 
@@ -29,7 +31,7 @@ JReleaser creates the tag and GitHub release. The workflow commits the release-v
 
 Treat these as release-significant surfaces:
 
-- exported Java API in `dev.nthings.adf4j`;
+- exported Java API of `adf4j-core`, `adf4j-markdown`, and `adf4j-validation`;
 - ADF-to-Markdown conversion behavior, diagnostics, metadata, and unresolved references;
 - CLI commands, options, exit codes, stdout/stderr contracts, and output formats;
 - WASM bridge API, loader behavior, and packaged examples;
@@ -53,8 +55,8 @@ The Release workflow pushes version commits with `GITHUB_TOKEN`, so branch prote
 Relevant files:
 
 - [`justfile`](justfile) - build, test, and release recipes shared by local runs and CI.
-- [`pom.xml`](pom.xml) - version and reactor.
-- [`adf4j-lib/pom.xml`](adf4j-lib/pom.xml) - Central `publication` staging.
+- [`pom.xml`](pom.xml) - version, reactor, and Central `publication` staging.
+- [`adf4j-core/pom.xml`](adf4j-core/pom.xml), [`adf4j-markdown/pom.xml`](adf4j-markdown/pom.xml), and [`adf4j-validation/pom.xml`](adf4j-validation/pom.xml) - published library artifacts.
 - [`adf4j-cli/pom.xml`](adf4j-cli/pom.xml) - native CLI build.
 - [`adf4j-wasm/pom.xml`](adf4j-wasm/pom.xml) - WASM build.
 - [`adf4j-wasm/src/npm`](adf4j-wasm/src/npm) - npm package metadata and loader.
@@ -129,7 +131,7 @@ Check:
 - `main` has the release commit and the next snapshot commit.
 - `https://github.com/thiagogcm/adf4j/releases/tag/v<version>` exists.
 - release notes, native CLI archives, WASM zip, checksums, and signatures are present.
-- `dev.nthings:adf4j:<version>` appears in Maven Central Portal.
+- `adf4j-core`, `adf4j-markdown`, and `adf4j-validation` appear in Maven Central Portal at `<version>`.
 - `@nthings.dev/adf4j-wasm@<version>` appears in npm with the expected dist-tag (`latest` for stable releases, `next` for pre-releases).
 - GitHub artifact attestations exist for jars, release archives, and the npm tarball.
 
@@ -137,7 +139,7 @@ Maven Central releases are immutable. Fix bad releases with a new patch version.
 
 ## Snapshots
 
-The **Publish snapshot** workflow publishes only `dev.nthings:adf4j` snapshots. It does not publish npm snapshots. It runs on relevant pushes to `main` and manually, self-skips unless the version ends in `-SNAPSHOT`, stages with `-Ppublication`, and runs:
+The **Publish snapshot** workflow publishes snapshots of the three library artifacts only. It does not publish npm snapshots. It runs on relevant pushes to `main` and manually, self-skips unless the version ends in `-SNAPSHOT`, stages with `-Ppublication`, and runs:
 
 ```bash
 jreleaser deploy

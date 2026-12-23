@@ -8,7 +8,9 @@ on:
   push:
     branches: ["main"]
     paths:
-      - "adf4j-lib/**"
+      - "adf4j-core/**"
+      - "adf4j-markdown/**"
+      - "adf4j-validation/**"
       - "pom.xml"
       - ".github/workflows/snapshot.yml"
       - "jreleaser.yml"
