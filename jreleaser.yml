@@ -17,8 +17,9 @@ project:
   languages:
     java:
       groupId: dev.nthings
-      artifactId: adf4j
+      artifactId: adf4j-markdown
       version: "25"
+      multiProject: true
 
 release:
   github:
@@ -46,7 +47,7 @@ signing:
 
 deploy:
   maven:
-    # Release versions -> Central Portal. Staged by `mvn -Ppublication deploy` (see adf4j-lib/pom.xml).
+    # Release versions -> Central Portal. Staged by `mvn -Ppublication deploy` (see pom.xml), one directory per library artifact.
     mavenCentral:
       sonatype:
         active: RELEASE

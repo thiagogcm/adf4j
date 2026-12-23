@@ -91,7 +91,7 @@ jobs:
           just set-version "$REL"
           # Tolerate a no-op (recovery re-run already at $REL): commit fails on an empty commit.
           git diff --quiet || {
-            git add pom.xml adf4j-lib/pom.xml adf4j-cli/pom.xml adf4j-wasm/pom.xml adf4j-wasm/src/npm/package.json
+            git add pom.xml adf4j-core/pom.xml adf4j-markdown/pom.xml adf4j-validation/pom.xml adf4j-cli/pom.xml adf4j-wasm/pom.xml adf4j-wasm/src/npm/package.json
             git commit -m "chore(release): $REL"
           }
           git push origin HEAD:main
@@ -340,7 +340,7 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
-            target/staging-deploy/dev/nthings/adf4j/**/adf4j-*.jar
+            target/staging-deploy/dev/nthings/adf4j-*/**/adf4j-*.jar
             dist/adf4j-cli-*
             dist/adf4j-wasm-*.zip
             dist/adf4j-wasm-npm-*.tgz
@@ -407,7 +407,7 @@ jobs:
           just set-version "$NEXT"
           # Tolerate a no-op (re-run already at $NEXT): commit fails on an empty commit.
           git diff --quiet || {
-            git add pom.xml adf4j-lib/pom.xml adf4j-cli/pom.xml adf4j-wasm/pom.xml adf4j-wasm/src/npm/package.json
+            git add pom.xml adf4j-core/pom.xml adf4j-markdown/pom.xml adf4j-validation/pom.xml adf4j-cli/pom.xml adf4j-wasm/pom.xml adf4j-wasm/src/npm/package.json
             git commit -m "chore(release): prepare for next development iteration $NEXT"
           }
           git push origin HEAD:main

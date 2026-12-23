@@ -87,7 +87,7 @@ wasm-npm version="":
     set -euo pipefail
     version="{{version}}"
     if [[ -z "$version" ]]; then
-        version="$({{mvn}} -q -pl adf4j-lib help:evaluate -Dexpression=project.version -DforceStdout)"
+        version="$({{mvn}} -q -pl adf4j-core help:evaluate -Dexpression=project.version -DforceStdout)"
     fi
     node adf4j-wasm/scripts/prepare-npm-package.mjs "$version" dist/npm/adf4j-wasm
     node adf4j-wasm/scripts/verify-npm-package.mjs dist/npm/adf4j-wasm
@@ -110,7 +110,7 @@ chrome-ext-from-dist:
 # Print the current Maven project version (consumed by CI and the recipes above).
 [group('release')]
 version:
-    @{{mvn}} -q -pl adf4j-lib help:evaluate -Dexpression=project.version -DforceStdout
+    @{{mvn}} -q -pl adf4j-core help:evaluate -Dexpression=project.version -DforceStdout
 
 # Set the Maven (all modules) and npm package versions in place. Does not commit.
 [group('release')]
@@ -118,10 +118,10 @@ set-version version:
     {{mvn}} versions:set -DnewVersion={{version}} -DprocessAllModules -DgenerateBackupPoms=false
     npm version {{version}} --prefix adf4j-wasm/src/npm --no-git-tag-version --allow-same-version
 
-# Stage the library to target/staging-deploy for Maven Central (JReleaser uploads it).
+# Stage the library artifacts to target/staging-deploy for Maven Central (JReleaser uploads it).
 [group('release')]
 stage:
-    {{mvn}} -Ppublication -pl adf4j-lib -DskipTests clean deploy
+    {{mvn}} -Ppublication -pl adf4j-core,adf4j-markdown,adf4j-validation -DskipTests clean deploy
 
 # Trigger the GitHub Release workflow (publishes to Maven Central + npm; blank next = minor bump; `--yes` skips the prompt).
 [confirm("Trigger the Release workflow? This publishes to Maven Central (immutable) and npm.")]

@@ -32,13 +32,24 @@ The host application owns Confluence access, CDN URLs, page hierarchy, and macro
 
 ## Module and package structure
 
-| Artifact | Module | Role |
-| --- | --- | --- |
-| `dev.nthings:adf4j` | `adf4j-lib` | JPMS library module `dev.nthings.adf4j`. |
-| `dev.nthings:adf4j-cli` | `adf4j-cli` | Command-line wrapper over the library. |
-| `adf4j-wasm` | `adf4j-wasm` | Optional WebAssembly packaging under the `wasm` profile. |
+```mermaid
+flowchart BT
+    markdown["adf4j-markdown"] --> core["adf4j-core"]
+    validation["adf4j-validation"] --> core
+    cli["adf4j-cli"] --> markdown
+    cli --> validation
+    wasm["adf4j-wasm"] --> markdown
+```
 
-Exported packages:
+| Artifact | JPMS module | Role |
+| --- | --- | --- |
+| `adf4j-core` | `dev.nthings.adf4j.core` | AST, parser, writer, and renderer-neutral analysis. |
+| `adf4j-markdown` | `dev.nthings.adf4j.markdown` | Markdown renderer and its options. |
+| `adf4j-validation` | `dev.nthings.adf4j.validation` | Validation against the bundled ADF schema. |
+| `adf4j-cli` | None | Command-line wrapper over the library, shipped as native executables. |
+| `adf4j-wasm` | None | Optional WebAssembly packaging under the `wasm` profile. |
+
+Only the three library artifacts are published to Maven Central. `adf4j-markdown` and `adf4j-validation` require `adf4j-core` transitively, and each exports the one package named after it. `adf4j-core` exports the rest.
 
 | Package | Contains |
 | --- | --- |
@@ -50,7 +61,7 @@ Exported packages:
 | `dev.nthings.adf4j.metadata` | `ContentMetadata` and reference records, including `AttachmentReference`. |
 | `dev.nthings.adf4j.validation` | `AdfValidation` and the bundled ADF schema. |
 
-Packages named `internal` are implementation detail. JPMS enforces that boundary. Integrators should use `AdfToMarkdown`, `AdfJson` and `AdfValidation` plus the public option, result, metadata, and AST types.
+Packages named `internal` are implementation detail. JPMS enforces that boundary: `adf4j-core` exports the internal packages its two siblings need to those modules only. Integrators should use `AdfToMarkdown`, `AdfJson` and `AdfValidation` plus the public option, result, metadata, and AST types.
 
 ## The conversion pipeline
 
@@ -265,13 +276,13 @@ Recommended lifecycle:
 
 The library targets JDK 25 and uses:
 
-| Dependency | Purpose |
-| --- | --- |
-| Jackson | JSON tree reading and writing. |
-| CommonMark plus GFM extensions | Markdown parsing and HTML conversion for table fallback (`markdown.internal`). |
-| jsoup | HTML table construction and serialization. |
-| json-schema-validator | Schema validation in `AdfValidation`. It logs through SLF4J, so the CLI binds the no-op provider. |
-| JSpecify | Nullness annotations. |
+| Dependency | Used by | Purpose |
+| --- | --- | --- |
+| Jackson | All three | JSON tree reading and writing. |
+| CommonMark plus GFM extensions | `adf4j-markdown` | Markdown parsing and HTML conversion for table fallback (`markdown.internal`). |
+| jsoup | `adf4j-markdown` | HTML table construction and serialization. |
+| json-schema-validator | `adf4j-validation` | Schema validation in `AdfValidation`. It logs through SLF4J, so the CLI binds the no-op provider. |
+| JSpecify | All three | Nullness annotations. |
 
 `adf4j-cli` is a thin wrapper built on [aesh](https://aeshell.github.io/). Commands are annotated classes; the aesh annotation processor generates command metadata and field accessors at compile time (plus the matching `META-INF/native-image` configs), so command parsing stays reflection-free in the native image. Jackson runs in tree mode. Release artifacts are native executables plus the optional WASM build. The CLI jar is not a fat jar.
 

@@ -2,7 +2,10 @@
 
 Java tools for Atlassian Document Format (ADF). adf4j converts Confluence and Jira rich-text JSON to GitHub-Flavored Markdown, extracts document metadata, validates ADF structure, and builds ADF documents in code.
 
-- **Library:** `dev.nthings:adf4j`, published to Maven Central.
+- **Library:** three artifacts on Maven Central. Depend on the one you need; each brings in `adf4j-core`.
+  - `dev.nthings:adf4j-markdown` converts ADF to Markdown and extracts metadata.
+  - `dev.nthings:adf4j-validation` validates documents against the ADF schema.
+  - `dev.nthings:adf4j-core` parses, builds, and writes ADF.
 - **CLI:** native executables for Linux, macOS, and Windows, attached to each [GitHub release](https://github.com/thiagogcm/adf4j/releases).
 - **WASM:** `@nthings.dev/adf4j-wasm`, published to npm and attached to each GitHub release.
 
@@ -17,7 +20,7 @@ adf4j is immutable, thread-safe, dependency-light, and I/O-free. It never calls 
 ```xml
 <dependency>
     <groupId>dev.nthings</groupId>
-    <artifactId>adf4j</artifactId>
+    <artifactId>adf4j-markdown</artifactId>
     <version>2.0.0</version>
 </dependency>
 ```
