@@ -399,7 +399,7 @@ paragraph("x").withMarks(strong());             // strong isn't a paragraph mark
 Factories reject invalid heading/indentation levels, border sizes, and incompatible code marks. For contextual rules, validate the complete document:
 
 ```java
-import dev.nthings.adf4j.AdfValidation;
+import dev.nthings.adf4j.validation.AdfValidation;
 AdfValidation.requireValid(document);
 ```
 

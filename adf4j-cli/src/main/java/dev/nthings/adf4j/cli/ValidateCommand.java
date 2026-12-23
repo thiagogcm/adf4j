@@ -1,8 +1,8 @@
 package dev.nthings.adf4j.cli;
 
 import dev.nthings.adf4j.AdfJson;
-import dev.nthings.adf4j.AdfValidation;
 import dev.nthings.adf4j.result.OperationResult;
+import dev.nthings.adf4j.validation.AdfValidation;
 import org.aesh.command.CommandDefinition;
 import org.aesh.command.option.Option;
 

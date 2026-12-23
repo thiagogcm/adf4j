@@ -22,9 +22,9 @@
 
 ```java
 import dev.nthings.adf4j.AdfJson;
-import dev.nthings.adf4j.AdfValidation;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
+import dev.nthings.adf4j.validation.AdfValidation;
 
 var options = ConversionOptions.defaults()
     .withDocumentTitle("Report")

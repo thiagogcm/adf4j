@@ -1,5 +1,4 @@
-/// Entry points: {@link AdfJson} reads and writes ADF JSON; {@link AdfValidation} checks it against
-/// the ADF schema.
+/// Reads and writes ADF JSON. {@link AdfJson} is the entry point.
 ///
 /// Types are non-null unless annotated `Nullable`.
 @NullMarked

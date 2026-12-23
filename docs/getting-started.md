@@ -20,7 +20,7 @@ If your application uses modules:
 requires dev.nthings.adf4j;
 ```
 
-The supported API is in `dev.nthings.adf4j` plus `.ast`, `.markdown`, `.metadata`, `.options`, and `.result`. Packages named `internal` are not API.
+The supported API is in `dev.nthings.adf4j` plus `.ast`, `.markdown`, `.metadata`, `.options`, `.result`, and `.validation`. Packages named `internal` are not API.
 
 Confluence Cloud exposes ADF at `body.atlas_doc_format.value` when the REST API request uses `body-format=atlas_doc_format`. Jira rich-text fields also use ADF. Confluence Server and Data Center use storage-format XHTML instead.
 

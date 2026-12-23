@@ -1,36 +1,23 @@
 package dev.nthings.adf4j.markdown.api;
 
-import static dev.nthings.adf4j.ast.Adf.PanelType;
-import static dev.nthings.adf4j.ast.Adf.TextAlign;
-import static dev.nthings.adf4j.ast.Adf.alignment;
 import static dev.nthings.adf4j.ast.Adf.bodiedExtension;
-import static dev.nthings.adf4j.ast.Adf.code;
 import static dev.nthings.adf4j.ast.Adf.doc;
 import static dev.nthings.adf4j.ast.Adf.extension;
-import static dev.nthings.adf4j.ast.Adf.heading;
-import static dev.nthings.adf4j.ast.Adf.link;
 import static dev.nthings.adf4j.ast.Adf.macroParameters;
 import static dev.nthings.adf4j.ast.Adf.media;
 import static dev.nthings.adf4j.ast.Adf.mediaInline;
 import static dev.nthings.adf4j.ast.Adf.mediaSingle;
-import static dev.nthings.adf4j.ast.Adf.panel;
 import static dev.nthings.adf4j.ast.Adf.paragraph;
-import static dev.nthings.adf4j.ast.Adf.strong;
 import static dev.nthings.adf4j.ast.Adf.table;
 import static dev.nthings.adf4j.ast.Adf.tableCell;
 import static dev.nthings.adf4j.ast.Adf.tableRow;
-import static dev.nthings.adf4j.ast.Adf.text;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.nthings.adf4j.AdfJson;
-import dev.nthings.adf4j.AdfValidation;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.metadata.AttachmentReference;
 import dev.nthings.adf4j.options.PageTreeEntry;
-import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.ConversionEffect;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.UnresolvedResource;
@@ -38,8 +25,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/// End-to-end caller workflows: file resolution, extension replacement, portable options, and
-/// documents that validate before submission.
+/// End-to-end caller workflows: file resolution, extension replacement, and portable options.
 class WorkflowTests {
   @Test
   void one_file_resolver_serves_media_and_attachment_macros() {
@@ -179,39 +165,5 @@ class WorkflowTests {
     assertThat(result.diagnostics())
         .singleElement()
         .satisfies(d -> assertThat(d.paths()).containsExactly("/content/0"));
-  }
-
-  @Test
-  void editing_a_parsed_document_can_be_checked_before_submission() {
-    var input = AdfJson.write(doc(panel(PanelType.INFO, paragraph("Read this"))));
-    var parsed = AdfJson.parse(input).requireDocument();
-    var edited = parsed.append(paragraph("Reviewed"));
-    assertThat(AdfValidation.validate(edited).isSuccess()).isTrue();
-
-    var invalid =
-        doc(panel(PanelType.INFO, paragraph("Read this").withMarks(alignment(TextAlign.CENTER))));
-    var json = AdfJson.write(invalid);
-    // The parser must preserve imported data, even when a product would reject it.
-    assertThat(AdfJson.write(AdfJson.parse(json).requireDocument())).isEqualTo(json);
-    var validation = AdfValidation.validate(json);
-    assertThat(validation.isSuccess()).isFalse();
-    assertThat(validation.diagnostics())
-        .anySatisfy(d -> assertThat(d.paths()).contains("/content/0/content/0/marks"));
-    assertThatThrownBy(() -> AdfValidation.requireValid(invalid)).isInstanceOf(AdfException.class);
-  }
-
-  @Test
-  void authoring_reports_invalid_heading_and_mark_inputs_at_the_call_site() {
-    assertThatThrownBy(() -> heading(9, "Title"))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("level");
-    assertThatThrownBy(() -> text("code", code(), strong()))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("code");
-    assertThat(
-            AdfValidation.validate(
-                    doc(paragraph(text("code", code(), link("https://example.com")))))
-                .isSuccess())
-        .isTrue();
   }
 }

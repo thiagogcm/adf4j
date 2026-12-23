@@ -42,12 +42,13 @@ Exported packages:
 
 | Package | Contains |
 | --- | --- |
-| `dev.nthings.adf4j` | `AdfJson` and `AdfValidation`. |
+| `dev.nthings.adf4j` | `AdfJson`. |
 | `dev.nthings.adf4j.ast` | Public AST records. |
 | `dev.nthings.adf4j.markdown` | `AdfToMarkdown`, `ConversionOptions`, `MarkdownOptions`, `MarkdownResult`, `TableFallback`, and the Markdown-valued hooks `ExcerptResolver` and `ExtensionRenderer`. |
 | `dev.nthings.adf4j.options` | Renderer-neutral `UnknownNodePolicy`, `DocumentContext`, `ResourceResolvers`, and the resolver hooks. |
 | `dev.nthings.adf4j.result` | `ConversionResult`, `ParseResult`, `Diagnostic`, `UnresolvedResource`, `AnalysisResult`, `ValidationResult`, `ConversionEffect`, `AdfException`. |
 | `dev.nthings.adf4j.metadata` | `ContentMetadata` and reference records, including `AttachmentReference`. |
+| `dev.nthings.adf4j.validation` | `AdfValidation` and the bundled ADF schema. |
 
 Packages named `internal` are implementation detail. JPMS enforces that boundary. Integrators should use `AdfToMarkdown`, `AdfJson` and `AdfValidation` plus the public option, result, metadata, and AST types.
 
