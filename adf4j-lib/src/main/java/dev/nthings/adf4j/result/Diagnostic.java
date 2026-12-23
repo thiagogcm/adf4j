@@ -1,11 +1,12 @@
 package dev.nthings.adf4j.result;
 
+import dev.nthings.adf4j.internal.OrderedMaps;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/// A machine-readable issue. `paths` are JSON Pointers. `cause` is Java-only, omitted from
+/// A machine-readable issue. `paths` are JSON Pointers. `cause` is Java-only and omitted from
 /// portable JSON.
 public record Diagnostic(
     Code code,
@@ -14,7 +15,8 @@ public record Diagnostic(
     List<String> paths,
     Map<String, String> details) {
 
-  /// ERROR fails the operation; WARNING flags an issue in a completed one; INFO is context only.
+  /// `ERROR` fails the operation. `WARNING` flags an issue in a completed operation. `INFO` is
+  /// context only.
   public enum Severity {
     INFO,
     WARNING,
@@ -40,7 +42,7 @@ public record Diagnostic(
     INVALID_CONTENT(Severity.ERROR),
     /// The root `version` is not `1`; parsing continues best effort.
     UNSUPPORTED_VERSION(Severity.WARNING),
-    /// Malformed JSON has no place in the AST and would be lost on write.
+    /// Malformed JSON that the AST cannot hold is lost on write.
     UNPRESERVED_JSON(Severity.WARNING),
     UNKNOWN_NODE_PLACEHOLDER(Severity.WARNING),
     UNKNOWN_NODE_SKIPPED(Severity.WARNING),
@@ -62,7 +64,7 @@ public record Diagnostic(
   public Diagnostic {
     Objects.requireNonNull(code, "code");
     paths = List.copyOf(paths);
-    details = Map.copyOf(details);
+    details = OrderedMaps.copy(details);
   }
 
   public Diagnostic(Code code, String message, @Nullable Throwable cause) {
@@ -73,7 +75,7 @@ public record Diagnostic(
     return at(List.of(path));
   }
 
-  /// Copy located at each JSON Pointer in `paths`, one per occurrence.
+  /// A copy located at the JSON Pointers in `paths`, one pointer per occurrence.
   public Diagnostic at(List<String> paths) {
     return new Diagnostic(code, message, cause, paths, details);
   }

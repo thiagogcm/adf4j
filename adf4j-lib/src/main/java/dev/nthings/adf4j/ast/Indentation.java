@@ -1,7 +1,7 @@
 package dev.nthings.adf4j.ast;
 
-/// Indentation mark. `level` (default `0`) is clamped to 0..6 on render; each level is four leading
-/// spaces.
+/// Indentation mark. `level` defaults to `0` and clamps to 0..6 on render.
+/// Each level is four leading spaces.
 public record Indentation(Attributes attrs) implements ParagraphMark, HeadingMark {
 
   @Override

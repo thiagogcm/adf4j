@@ -7,10 +7,9 @@ import dev.nthings.adf4j.options.ConversionOptions;
 import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 
-/// Independent structural oracle: each case parses the converter's Markdown with `commonmark`
-/// (production's extension list), renders HTML, and asserts structural invariants. This catches
-/// output that looks plausible but parses into the wrong tree, such as a stray heading, a list
-/// escaping a paragraph, or a leaked HTML tag.
+/// Each case parses the converter's Markdown with `commonmark`, using production's extension
+/// list, and checks the HTML tree. A stray heading, a list escaping its paragraph, or a leaked
+/// HTML tag fails.
 class CommonMarkOracleTests {
 
   private static final AdfToMarkdown CONVERTER = AdfToMarkdown.create();
@@ -342,8 +341,8 @@ class CommonMarkOracleTests {
 
   @Test
   void toc_referenced_heading_emits_an_anchor_that_matches_its_toc_link() {
-    // Duplicate heading slugs ("dup", "dup-1"): each injected <a id> must match its toc link
-    // target, so links resolve in any consumer, not just commonmark-slugging ones.
+    // Duplicate slugs ("dup", "dup-1"): each injected <a id> equals its toc link target, so the
+    // link resolves without a consumer-side slugger.
     var adf =
         """
         {
@@ -371,8 +370,8 @@ class CommonMarkOracleTests {
 
   @Test
   void header_column_table_keeps_the_header_cells_in_the_left_column_of_both_rows() {
-    // A header COLUMN (first cell of each row is tableHeader) must not become a GFM header row:
-    // the fallback routes to raw HTML, keeping the <th> in the left column.
+    // A header column (first cell of each row is tableHeader) stays raw HTML: <th> remains in the
+    // left column and does not become a GFM header row.
     var adf =
         """
         {
@@ -595,8 +594,7 @@ class CommonMarkOracleTests {
 
   @Test
   void aligned_block_wraps_in_a_div_whose_markdown_still_renders() {
-    // Under htmlVisualMarks, the <div align> must not swallow the heading and bold text
-    // as raw HTML.
+    // Under htmlVisualMarks, the heading and the bold text parse inside the <div align> wrapper.
     var adf =
         """
         {

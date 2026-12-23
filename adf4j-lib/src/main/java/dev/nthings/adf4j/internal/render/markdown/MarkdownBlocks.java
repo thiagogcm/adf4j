@@ -9,7 +9,7 @@ final class MarkdownBlocks {
 
   static final String LIST_INDENT = "  ";
 
-  /// Invisible comment keeping adjacent same-kind lists apart (a blank line would merge them).
+  /// Invisible comment that keeps adjacent same-kind lists apart; a blank line merges them.
   static final String LIST_SEPARATOR = "<!-- -->";
 
   private static final Pattern ORDERED_MARKER = Pattern.compile("\\d+\\.(?: |$)");
@@ -30,8 +30,8 @@ final class MarkdownBlocks {
 
   private MarkdownBlocks() {}
 
-  /// Non-blank blocks, right-trimmed, blank-line separated; a {@link #LIST_SEPARATOR} sits
-  /// between same-kind lists that would otherwise merge.
+  /// Non-blank blocks, right-trimmed and separated by a blank line. A {@link #LIST_SEPARATOR}
+  /// sits between same-kind lists that a blank line merges.
   static String join(List<String> source) {
     var blocks = new ArrayList<String>();
     @Nullable String previous = null;
@@ -56,8 +56,8 @@ final class MarkdownBlocks {
         source.stream().map(String::stripTrailing).filter(block -> !block.isEmpty()).toList());
   }
 
-  /// Whether two blocks joined by a blank line would merge into one list. Reads the Markdown, so it
-  /// sees through transparent containers and list-producing macros.
+  /// Whether a blank line between two blocks merges them into one list. Reads the Markdown, so it
+  /// sees through a transparent container or a list-producing macro.
   static boolean needsListSeparator(String previous, String next) {
     var newline = next.indexOf('\n');
     var kind = ListKind.ofLine(newline < 0 ? next : next.substring(0, newline));

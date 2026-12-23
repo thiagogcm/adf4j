@@ -26,9 +26,8 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 
-/// Turns the rendering and resolver flags of `convert` into a {@link ConversionOptions}. Resolvers
-/// keep the library's decline-vs-answer contract: an absent key declines; a present entry answers,
-/// even with an empty value.
+/// Builds a {@link ConversionOptions} from the rendering and resolver flags of `convert`. An
+/// absent resolver key declines. A present entry answers, including an empty value.
 final class RenderConfig {
 
   private static final Set<String> MEDIA_PLACEHOLDERS = Set.of("id", "collection", "localId");
@@ -85,8 +84,8 @@ final class RenderConfig {
     return options;
   }
 
-  // Takes constants, not the Class, to stay reflection-free. The parser already checked
-  // allowedValues, so a miss means an option's allowedValues drifted from its enum.
+  // Takes the constant array so the lookup stays reflection-free. The parser already checked
+  // allowedValues. A miss means an option's allowedValues drifted from its enum.
   private static <E extends Enum<E>> E enumOption(E[] constants, String value) {
     for (var constant : constants) {
       if (CliJson.kebabCase(constant).equals(value)) {
@@ -146,8 +145,8 @@ final class RenderConfig {
       return map.isEmpty() && template == null;
     }
 
-    // Map wins on a non-blank hit, else the template expands. No key declines, so an id-less node
-    // keeps the library placeholder instead of an empty URL segment.
+    // A non-blank map hit wins; otherwise the template expands. A missing or blank key declines.
+    // An id-less node keeps the library placeholder, with no empty URL segment.
     @Nullable String resolve(@Nullable String key, Map<String, String> values) {
       if (key == null || key.isBlank()) {
         return null;

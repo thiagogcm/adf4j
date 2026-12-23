@@ -13,8 +13,8 @@ public final class CallbackTracker {
 
   private final List<Diagnostic> failures = new ArrayList<>();
 
-  /// Runs `callback`, turning a thrown runtime exception into a `CALLBACK_FAILED` diagnostic.
-  /// A failure returns `null`, so the caller falls through to its next source.
+  /// Runs `callback`. A thrown runtime exception becomes a `CALLBACK_FAILED` diagnostic; the
+  /// call returns `null` and the caller tries its next source.
   public <T> @Nullable T call(String hook, String path, Supplier<@Nullable T> callback) {
     try {
       return callback.get();

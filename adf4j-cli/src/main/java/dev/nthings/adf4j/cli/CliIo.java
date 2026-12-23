@@ -11,8 +11,8 @@ import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/// The CLI's read and write path for all input and file output. File output goes through a temp
-/// file and atomic rename, so a crash can't leave a truncated file.
+/// Reads and writes all CLI input and file output. File output uses a temp file and an atomic
+/// rename, so a crash leaves no truncated target.
 final class CliIo {
 
   private CliIo() {}
@@ -50,7 +50,7 @@ final class CliIo {
       var target = existing ? requested.toRealPath() : requested;
       temp = createTemp(target, existing);
       Files.writeString(temp, content, StandardCharsets.UTF_8);
-      // After the write: a read-only target's mode would have refused it.
+      // Copy the mode after the write. A read-only target mode refuses the write itself.
       if (existing && target.getFileSystem().supportedFileAttributeViews().contains("posix")) {
         Files.setPosixFilePermissions(temp, Files.getPosixFilePermissions(target));
       }
@@ -68,8 +68,8 @@ final class CliIo {
     }
   }
 
-  // Replacing keeps createTempFile's private 0600 until the content is complete. A new file takes
-  // the umask default.
+  // Replacing an existing file keeps createTempFile's private 0600 until the content is complete.
+  // A new file takes the umask default.
   private static Path createTemp(Path target, boolean existing) throws IOException {
     var absolute = target.toAbsolutePath();
     return existing
@@ -84,7 +84,7 @@ final class CliIo {
     try {
       Files.deleteIfExists(path);
     } catch (IOException ignored) {
-      // best effort: the rename or the write already settled the outcome
+      // A failed delete leaves the outcome unchanged. The rename or the write already settled it.
     }
   }
 }

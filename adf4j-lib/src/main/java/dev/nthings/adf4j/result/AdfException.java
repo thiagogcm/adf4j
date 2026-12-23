@@ -2,7 +2,7 @@ package dev.nthings.adf4j.result;
 
 import java.util.List;
 
-/// Raised by the explicitly throwing conveniences when an operation failed.
+/// Thrown by the throwing convenience methods when an operation fails.
 public final class AdfException extends IllegalArgumentException {
   private final List<Diagnostic> diagnostics;
 

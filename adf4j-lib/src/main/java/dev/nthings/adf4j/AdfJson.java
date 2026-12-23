@@ -12,10 +12,12 @@ import org.jspecify.annotations.Nullable;
 
 /// Reads and writes ADF JSON. Thread-safe.
 ///
-/// A parsed document writes back to the same JSON, ignoring key order, null-valued keys, empty
-/// `attrs`, `content` or `marks`, and number formatting. Malformed JSON the AST cannot hold, such
-/// as a non-object element in `content`, is reported by {@link #parse(String)} as an
-/// `UNPRESERVED_JSON` warning and dropped on write. Duplicate keys keep the last value silently.
+/// A parsed document writes back to the same JSON. Write ignores key order, null-valued keys,
+/// empty `attrs`, `content`, or `marks`, and number formatting. JSON that the AST cannot hold,
+/// such as a non-object element in `content`, is an `UNPRESERVED_JSON` warning from
+/// {@link #parse(String)} and is dropped on write.
+///
+/// Duplicate keys keep the last value, with no diagnostic.
 public final class AdfJson {
 
   /// Keys of a result's `metadata` object, in {@link #writeResult} output order.
@@ -27,7 +29,7 @@ public final class AdfJson {
 
   private AdfJson() {}
 
-  /// Parses ADF JSON with diagnostics. Never throws on bad input; blank or invalid JSON yields no
+  /// Parses ADF JSON with diagnostics. Bad input never throws. Blank or invalid JSON yields no
   /// document.
   public static ParseResult parse(@Nullable String adfJson) {
     return PARSER.parse(adfJson);
@@ -38,8 +40,7 @@ public final class AdfJson {
     return writeResult(result, false);
   }
 
-  /// Writes a result as portable CLI/WASM JSON. `pretty` indents by two spaces, with `\n` newlines
-  /// on every platform.
+  /// Writes portable CLI/WASM JSON. `pretty` indents by two spaces and uses `\n` on every platform.
   public static String writeResult(OperationResult result, boolean pretty) {
     return ResultJson.write(Objects.requireNonNull(result, "result"), pretty);
   }

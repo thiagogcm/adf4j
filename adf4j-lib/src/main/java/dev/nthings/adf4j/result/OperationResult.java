@@ -2,7 +2,7 @@ package dev.nthings.adf4j.result;
 
 import java.util.List;
 
-/// An operation's outcome. Expected input failures are diagnostics; programming errors still throw.
+/// An operation's outcome. Expected input failures are diagnostics. Programming errors still throw.
 public sealed interface OperationResult
     permits AnalysisResult, ConversionResult, ParseResult, ValidationResult {
   List<Diagnostic> diagnostics();
@@ -19,7 +19,7 @@ public sealed interface OperationResult
     return diagnostics().stream().anyMatch(d -> d.severity() == Diagnostic.Severity.WARNING);
   }
 
-  /// The first error's message, or a generic one; what {@link #requireSuccess} throws with.
+  /// The first error's message, or a generic one. {@link #requireSuccess} throws this message.
   default String errorMessage() {
     return AdfException.firstErrorMessage(diagnostics());
   }

@@ -35,7 +35,7 @@ public final class ConfluenceSupport {
   }
 
   /// Page node id a link points at, or `null` for a non-page link. The URL id wins over metadata.
-  /// Shared with `PageLinkResolver` so both agree on which links are pages.
+  /// Shared with `PageLinkResolver`: both treat the same links as pages.
   public static @Nullable String pageNodeId(String url, ConfluenceMetadata metadata) {
     var normalizedUrl = url.strip();
     if (normalizedUrl.isEmpty() || "#".equals(normalizedUrl)) {

@@ -20,8 +20,8 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;
 
-/// Block marks on a list item's first paragraph, and the separator between adjacent lists: it
-/// depends on what rendered at the join, not on which AST nodes are siblings.
+/// Block marks on a list item's first paragraph, and the separator between adjacent lists, follow
+/// the rendered join. AST sibling structure does not decide them.
 class ListJoinOracleTests {
 
   private static final String SEPARATOR = "<!-- -->";

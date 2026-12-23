@@ -32,16 +32,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import tools.jackson.databind.json.JsonMapper;
 
-/// The golden layer: every fixture under `adf/spec` and every off-spec case in
-// `adf/golden/corpus.tsv`,
-/// converted under an option matrix, with everything observable pinned: body, diagnostics with
-// paths
-/// and details, effects, unresolved dependencies, metadata, excerpts, and whether the written
-/// document conforms to the ADF schema. A fixture's sibling `.md` holds its default body in
-// readable
-/// form. Every result must also serialize to JSON that conforms to `operation-result.schema.json`.
+/// Every fixture under `adf/spec` and every off-spec case in `adf/golden/corpus.tsv` converts
+/// under an option matrix. The golden pins the body, diagnostics with paths and details, effects,
+/// unresolved dependencies, metadata, excerpts, and ADF schema conformance of the written
+/// document. A fixture's sibling `.md` holds the default body in readable form. Every result
+/// serializes to JSON that conforms to `operation-result.schema.json`.
 ///
-/// To accept an intended change, run with `-Dadf4j.updateGoldens=true` and review the diff.
+/// Accept an intended change with `-Dadf4j.updateGoldens=true` and review the diff.
 class ConversionGoldenTests {
 
   private static final String GOLDEN = "adf/golden/";
@@ -49,7 +46,7 @@ class ConversionGoldenTests {
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final boolean UPDATE = Boolean.getBoolean("adf4j.updateGoldens");
 
-  // Non-default presets store only the cases that differ from `defaults`, which keeps them small.
+  // Non-default presets store only the cases that differ from `defaults`.
   private static final Map<String, ConversionOptions> PRESETS = presets();
 
   private static Map<String, ConversionOptions> presets() {
@@ -240,7 +237,7 @@ class ConversionGoldenTests {
     return SchemaRegistry.withDefaultDialect(version).getSchema(Files.readString(Path.of(path)));
   }
 
-  // What an extension renderer reads, kept apart from `attrs` so the dump pins the accessors.
+  // An extension renderer reads these fields, kept off `attrs` so the dump pins the accessors.
   private record ExtensionView(
       String extensionType,
       String extensionKey,

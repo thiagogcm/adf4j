@@ -3,9 +3,9 @@ package dev.nthings.adf4j.ast;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/// A single media item laid out alone: wraps exactly one {@link Media} and an optional {@link
-/// Caption}. `layout` and `width`/`widthType` are editor hints not reflected in Markdown. `marks`
-/// decorate the whole embed, e.g. a {@link Link} making it clickable.
+/// Wraps exactly one {@link Media} and an optional {@link Caption}, laid out alone.
+/// `layout`, `width` and `widthType` are editor hints Markdown ignores. `marks` decorate the whole
+/// embed; a {@link Link} makes it clickable.
 public record MediaSingle(Attributes attrs, List<AdfBlock> content, List<AdfMark> marks)
     implements AdfBlock,
         BlockquoteContent,

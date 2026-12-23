@@ -61,12 +61,12 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
-        <aesh.version>3.19.2</aesh.version>
+        <aesh.version>3.19.4</aesh.version>
         <assertj-core.version>3.27.7</assertj-core.version>
         <commonmark.version>0.33.0</commonmark.version>
         <cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
         <errorprone.version>2.53.0</errorprone.version>
-        <flatten-maven-plugin.version>1.10.0</flatten-maven-plugin.version>
+        <flatten-maven-plugin.version>1.10.1</flatten-maven-plugin.version>
         <google-java-format.version>1.32.0</google-java-format.version>
         <jackson.version>3.3.0</jackson.version>
         <json-schema-validator.version>3.0.9</json-schema-validator.version>
@@ -83,13 +83,13 @@
         <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
         <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
         <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
-        <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
-        <native-maven-plugin.version>1.1.20</native-maven-plugin.version>
+        <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
+        <native-maven-plugin.version>1.1.21</native-maven-plugin.version>
         <nullaway.version>0.14.4</nullaway.version>
         <slf4j.version>2.0.20</slf4j.version>
         <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
-        <checkstyle.version>14.4.0</checkstyle.version>
+        <checkstyle.version>14.5.0</checkstyle.version>
     </properties>
 
     <dependencyManagement>

@@ -4,8 +4,8 @@ import java.util.Arrays;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/// A cell: `tableHeader` when `header` is set, otherwise `tableCell`. `colspan`/`rowspan` are
-/// clamped to at least 1. `background` is a colour such as `#rrggbb`, or `null` when unset.
+/// A cell: `tableHeader` when `header` is set, otherwise `tableCell`. `colspan` and `rowspan`
+/// clamp to at least 1. `background` is a colour such as `#rrggbb`, or `null` when unset.
 public record TableCell(
     boolean header, Attributes attrs, List<AdfBlock> content, List<AdfMark> marks)
     implements AdfBlock {

@@ -3,9 +3,9 @@ package dev.nthings.adf4j.ast;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/// A `codeBlock`. `language` is the source language hint (e.g. `java`, `json`) used for the fence
-/// info string, or `null` when none was declared. `text` is the verbatim code, normalized to `""`
-/// when absent.
+/// A `codeBlock`. `language` is the source-language hint used as the fence info string (e.g.
+/// `java`, `json`), or `null` when none was declared. `text` is the verbatim code, normalized to
+/// `""` when absent.
 public record CodeBlock(Attributes attrs, List<AdfInline> content, List<AdfMark> marks)
     implements AdfBlock,
         BlockquoteContent,

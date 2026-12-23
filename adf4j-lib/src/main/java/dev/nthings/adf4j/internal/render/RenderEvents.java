@@ -89,8 +89,8 @@ public final class RenderEvents {
     effects.add(new ConversionEffect(kind, path, message));
   }
 
-  /// Runs `lookup`; a `null` answer records the dependency as unresolved, with the reason the
-  /// lookup's callbacks imply, and returns `null` so the caller renders `fallback`.
+  /// Runs `lookup`. A `null` answer records an unresolved dependency, with the reason from the
+  /// lookup's callbacks, and returns `null`; the caller renders `fallback`.
   public <T> @Nullable T resolve(
       Supplier<@Nullable T> lookup,
       UnresolvedResource.Kind kind,

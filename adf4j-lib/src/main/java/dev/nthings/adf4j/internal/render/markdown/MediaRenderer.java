@@ -69,7 +69,7 @@ final class MediaRenderer {
                 "Media URL unresolved");
     var destination = resolvedSource != null ? resolvedSource : placeholder;
 
-    // Non-images (PDF, video, archive, …) become links; an image embed would break.
+    // Non-images (PDF, video, archive, …) become links; an image embed breaks.
     if (!isImage(media, attachment, resolvedSource)) {
       // Inventory title first: a downloadUrl's last segment may be "download".
       var destinationFileName =
@@ -106,7 +106,7 @@ final class MediaRenderer {
     return title == null || title.isBlank() ? alt : title;
   }
 
-  // Type missing from the node (as in Confluence): fall back to the inventory or the extension.
+  // A type missing from the node (as in Confluence) falls back to the inventory or the extension.
   private boolean isImage(
       AdfMedia media, @Nullable AttachmentReference attachment, @Nullable String resolvedSource) {
     var mimeOrType = Strings.firstNonBlank(media.fileMimeType(), media.mediaType());
