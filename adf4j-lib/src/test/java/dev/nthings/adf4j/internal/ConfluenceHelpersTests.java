@@ -82,8 +82,14 @@ class ConfluenceHelpersTests {
           argumentSet("tiff long extension", new MediaTypeCase("scan.tiff", "image/tiff")),
           argumentSet("jfif image", new MediaTypeCase("scan.jfif", "image/jpeg")),
           argumentSet(
-              "office document is not guessed from the JVM",
-              new MediaTypeCase("report.docx", null)));
+              "office document",
+              new MediaTypeCase(
+                  "report.docx",
+                  "application/vnd.openxmlformats-officedocument.wordprocessingml.document")),
+          argumentSet("video", new MediaTypeCase("demo.mp4", "video/mp4")),
+          argumentSet("archive", new MediaTypeCase("backup.7z", "application/x-7z-compressed")),
+          argumentSet(
+              "type known only to the JVM is not guessed", new MediaTypeCase("module.wasm", null)));
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
