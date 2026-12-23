@@ -20,14 +20,14 @@ If your application uses modules:
 requires dev.nthings.adf4j;
 ```
 
-The supported API is in `dev.nthings.adf4j` plus `.options`, `.result`, `.metadata`, and `.ast`. Packages under `.internal` are not API.
+The supported API is in `dev.nthings.adf4j` plus `.ast`, `.markdown`, `.metadata`, `.options`, and `.result`. Packages named `internal` are not API.
 
 Confluence Cloud exposes ADF at `body.atlas_doc_format.value` when the REST API request uses `body-format=atlas_doc_format`. Jira rich-text fields also use ADF. Confluence Server and Data Center use storage-format XHTML instead.
 
 ## Convert a document
 
 ```java
-import dev.nthings.adf4j.AdfToMarkdown;
+import dev.nthings.adf4j.markdown.AdfToMarkdown;
 
 AdfToMarkdown converter = AdfToMarkdown.create();
 String markdown = converter.toMarkdown(adfJson);
@@ -128,8 +128,8 @@ The warning panel becomes a GFM alert, the link renders inline, and the code mar
 `toMarkdown(...)` returns only the body string. Use `convert(...)` when you need diagnostics, metadata, or unresolved references:
 
 ```java
+import dev.nthings.adf4j.markdown.MarkdownResult;
 import dev.nthings.adf4j.result.Diagnostic;
-import dev.nthings.adf4j.result.MarkdownResult;
 
 MarkdownResult result = converter.convert(adfJson);
 String body = result.body();

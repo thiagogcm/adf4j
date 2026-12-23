@@ -1,4 +1,4 @@
-/// Internal AST-to-Markdown rendering.
+/// Internal contracts between the pipeline and a renderer backend.
 @NullMarked
 package dev.nthings.adf4j.internal.render;
 

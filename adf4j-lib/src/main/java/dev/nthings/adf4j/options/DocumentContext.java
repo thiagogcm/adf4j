@@ -14,12 +14,4 @@ public record DocumentContext(
   public static DocumentContext defaults() {
     return new DocumentContext(null, null);
   }
-
-  DocumentContext withAttachments(@Nullable List<AttachmentReference> value) {
-    return new DocumentContext(value, title);
-  }
-
-  DocumentContext withTitle(@Nullable String value) {
-    return new DocumentContext(attachments, value);
-  }
 }

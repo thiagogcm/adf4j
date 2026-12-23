@@ -1,7 +1,7 @@
 package dev.nthings.adf4j.cli;
 
 import dev.nthings.adf4j.AdfJson;
-import dev.nthings.adf4j.AdfToMarkdown;
+import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.List;
 import org.aesh.command.CommandDefinition;
