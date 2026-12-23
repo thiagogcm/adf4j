@@ -27,6 +27,6 @@ final class CommonOptions {
       shortName = 'v',
       name = "verbose",
       hasValue = false,
-      description = "Show library logs, and stack traces on error")
+      description = "Show stack traces on error")
   boolean verbose;
 }

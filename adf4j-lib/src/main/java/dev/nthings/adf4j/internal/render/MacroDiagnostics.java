@@ -15,11 +15,10 @@ final class MacroDiagnostics {
   private final List<String> paths = new ArrayList<>();
   private final Set<String> unsupportedMacros = new LinkedHashSet<>();
 
-  /// Records one unsupported macro; true if its label is new to this render.
-  boolean recordUnsupported(
+  void recordUnsupported(
       @Nullable String extensionType, @Nullable String extensionKey, String path) {
     paths.add(path);
-    return unsupportedMacros.add(AdfText.extensionLabel(extensionType, extensionKey));
+    unsupportedMacros.add(AdfText.extensionLabel(extensionType, extensionKey));
   }
 
   List<Diagnostic> build() {

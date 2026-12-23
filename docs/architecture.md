@@ -268,8 +268,8 @@ The library targets JDK 25 and uses:
 | Jackson | JSON tree reading and writing. |
 | CommonMark plus GFM extensions | Markdown parsing and HTML conversion for table fallback (`internal.render.markdown`). |
 | jsoup | HTML table construction and serialization. |
+| json-schema-validator | Schema validation in `AdfValidation`. It logs through SLF4J, so the CLI binds the no-op provider. |
 | JSpecify | Nullness annotations. |
-| SLF4J | Logging, especially callback failures. The CLI turns it off unless `-v` is set. |
 
 `adf4j-cli` is a thin wrapper built on [aesh](https://aeshell.github.io/). Commands are annotated classes; the aesh annotation processor generates command metadata and field accessors at compile time (plus the matching `META-INF/native-image` configs), so command parsing stays reflection-free in the native image. Jackson runs in tree mode. Release artifacts are native executables plus the optional WASM build. The CLI jar is not a fat jar.
 

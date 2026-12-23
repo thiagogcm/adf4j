@@ -36,12 +36,6 @@
             <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
-        <!-- A no-op SLF4J binding keeps the WASM image quiet at runtime. -->
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-nop</artifactId>
-            <scope>runtime</scope>
-        </dependency>
     </dependencies>
 
     <build>

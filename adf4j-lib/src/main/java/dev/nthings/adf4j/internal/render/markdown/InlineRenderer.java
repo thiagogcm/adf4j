@@ -24,13 +24,9 @@ import dev.nthings.adf4j.result.Diagnostic;
 import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /// Renders inline nodes to one string, tracking line starts and spacing images in headings.
 final class InlineRenderer {
-
-  private static final Logger log = LoggerFactory.getLogger(InlineRenderer.class);
 
   private final TextMarkRenderer markRenderer;
   private final MediaRenderer mediaRenderer;
@@ -158,7 +154,6 @@ final class InlineRenderer {
   // Block and inline unknowns share one policy; only wording and raw form differ.
   String renderUnknown(AdfUnknown node, RenderContext context) {
     var isBlock = node instanceof UnknownBlock;
-    var kind = isBlock ? "block" : "inline";
     var nodeType = node.type();
     var label = nodeType.isBlank() ? "<empty>" : nodeType;
     var events = context.session().events();
@@ -168,7 +163,6 @@ final class InlineRenderer {
     }
     return switch (policy) {
       case SKIP -> {
-        log.warn("Skipping unsupported ADF {} node type: {}", kind, label);
         events.effect(
             ConversionEffect.Kind.CONTENT_DROPPED, context.path(), "Unknown node dropped");
         yield "";
@@ -179,7 +173,6 @@ final class InlineRenderer {
                   new Diagnostic(Diagnostic.Code.UNKNOWN_NODE_REJECTED, "Unknown node: " + label)
                       .at(context.path())));
       case PRESERVE_RAW -> {
-        log.warn("Preserving raw JSON for unsupported ADF {} node type: {}", kind, label);
         var rawJson = node.rawJson();
         if (rawJson.isBlank()) {
           yield "";
@@ -189,7 +182,6 @@ final class InlineRenderer {
             : MarkdownText.inlineCodeSpan(rawJson);
       }
       case PLACEHOLDER -> {
-        log.warn("Rendering placeholder for unsupported ADF {} node type: {}", kind, label);
         events.effect(
             ConversionEffect.Kind.PLACEHOLDER,
             context.path(),

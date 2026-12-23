@@ -6,8 +6,6 @@ import dev.nthings.adf4j.result.ParseResult;
 import java.util.List;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.StreamReadConstraints;
 import tools.jackson.core.json.JsonFactory;
@@ -18,8 +16,6 @@ import tools.jackson.databind.json.JsonMapper;
 /// Reads and validates ADF JSON, then maps it to an {@link AdfDocument}. Owns the JSON
 /// hardening behind {@link #createDefault()}.
 public final class AdfParsingService {
-
-  private static final Logger log = LoggerFactory.getLogger(AdfParsingService.class);
 
   // Caps nesting: a deep payload fails as INVALID_JSON instead of overflowing the stack.
   // Every phase recurses per level. ~2 JSON levels per ADF block: 100 admits ~50 nested blocks.
@@ -53,17 +49,13 @@ public final class AdfParsingService {
   /// Reads and root-validates a payload without building the AST.
   public Tree readTree(@Nullable String rawAdf) {
     if (rawAdf == null || rawAdf.isBlank()) {
-      log.debug("parse called with null or blank input – returning empty result");
       return new Tree(
           null, List.of(new Diagnostic(Diagnostic.Code.EMPTY_INPUT, "ADF input is blank.")));
     }
 
-    log.debug("Parsing ADF payload ({} chars)", rawAdf.length());
     try {
       var jsonRoot = mapper.readTree(rawAdf);
       var issues = RootValidator.validate(jsonRoot);
-      issues.forEach(
-          issue -> log.debug("ADF validation issue [{}]: {}", issue.code(), issue.message()));
       var fatal = issues.stream().anyMatch(issue -> issue.severity() == Severity.ERROR);
       return new Tree(fatal ? null : jsonRoot, issues);
     } catch (JacksonException | NumberFormatException exception) {
@@ -89,7 +81,6 @@ public final class AdfParsingService {
 
   // A number beyond what the reader can hold surfaces as NumberFormatException.
   private static List<Diagnostic> invalidJson(RuntimeException exception) {
-    log.debug("Failed to parse ADF JSON payload: {}", exception.getMessage());
     return List.of(
         new Diagnostic(
             Diagnostic.Code.INVALID_JSON, "Failed to parse ADF JSON payload.", exception));

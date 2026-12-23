@@ -78,11 +78,11 @@ public final class RenderEvents {
     return callbacks;
   }
 
-  /// Records an extension rendered as a placeholder; true if its label is new to this render.
-  public boolean unsupportedExtension(AdfExtension node, String path) {
+  /// Records an extension rendered as a placeholder.
+  public void unsupportedExtension(AdfExtension node, String path) {
     effect(
         ConversionEffect.Kind.PLACEHOLDER, path, "Unsupported extension: " + node.extensionKey());
-    return macros.recordUnsupported(node.extensionType(), node.extensionKey(), path);
+    macros.recordUnsupported(node.extensionType(), node.extensionKey(), path);
   }
 
   public void effect(ConversionEffect.Kind kind, String path, String message) {

@@ -49,6 +49,6 @@ boolean warnings = result.hasWarnings();
 - **Build:** Maven multi-module project.
 - **Module:** JPMS module `dev.nthings.adf4j`.
 - **Artifacts:** `adf4j-lib`, `adf4j-cli`, and optional `adf4j-wasm`.
-- **Dependencies:** Jackson, CommonMark with GFM extensions, jsoup, JSpecify, and SLF4J.
+- **Dependencies:** Jackson, CommonMark with GFM extensions, jsoup, json-schema-validator, and JSpecify.
 
 adf4j is a focused converter for Markdown-based workflows that need control over Confluence and Jira IDs, links, attachments, and macros.

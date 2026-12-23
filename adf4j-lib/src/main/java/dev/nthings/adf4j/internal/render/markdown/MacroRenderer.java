@@ -38,12 +38,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 final class MacroRenderer {
-
-  private static final Logger log = LoggerFactory.getLogger(MacroRenderer.class);
 
   private final MediaRenderer mediaRenderer;
   private final BlockRenderer blockRenderer;
@@ -127,8 +123,8 @@ final class MacroRenderer {
       // Attribute text escapes like literal text.
       return context.session().writer().text(text, atLineStart);
     }
-    var firstInRender = context.session().events().unsupportedExtension(node, context.path());
-    return renderExtensionPlaceholder(node, firstInRender, context);
+    context.session().events().unsupportedExtension(node, context.path());
+    return context.session().writer().label(AdfText.extensionPlaceholder(node));
   }
 
   String renderSyncBlock(SyncBlock node, RenderContext context) {
@@ -384,20 +380,5 @@ final class MacroRenderer {
   private static String chartLabel(@Nullable String title) {
     var oneLine = title == null ? "" : Strings.collapseLineBreaks(title).strip();
     return oneLine.isEmpty() ? "Chart" : "Chart: " + oneLine;
-  }
-
-  // One WARN per extension type/key per render; repeats log at DEBUG.
-  private String renderExtensionPlaceholder(
-      AdfExtension node, boolean firstInRender, RenderContext context) {
-    var label = AdfText.extensionLabel(node.extensionType(), node.extensionKey());
-    if (firstInRender) {
-      log.warn(
-          "Rendering placeholder for unsupported extension: {} (logged once per render; "
-              + "further occurrences log at DEBUG, per-document detail is on diagnostics)",
-          label);
-    } else {
-      log.debug("Rendering placeholder for unsupported extension: {}", label);
-    }
-    return context.session().writer().label(AdfText.extensionPlaceholder(node));
   }
 }

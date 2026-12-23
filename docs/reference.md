@@ -186,7 +186,7 @@ Flags shared by every command:
 | Flag | Effect |
 | --- | --- |
 | `-h, --help` | Show the command's help. |
-| `-v, --verbose` | Show library logs, and stack traces on error. Library logging is off without this flag. |
+| `-v, --verbose` | Show stack traces on error. |
 | `-q, --quiet` | Suppress stderr diagnostics, the summary line, and warnings. `error:` lines for failures that abort the command still print. |
 | `-o, --output FILE` | Write output to `FILE` instead of stdout. |
 | `--compact` | Single-line JSON instead of pretty. |

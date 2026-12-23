@@ -11,7 +11,6 @@ import org.aesh.command.invocation.CommandInvocation;
 import org.aesh.command.option.Argument;
 import org.aesh.command.option.Mixin;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.simple.SimpleLogger;
 
 /// Base of every subcommand: shared options, the input argument, and the exit-code contract.
 /// A {@link CliException} prints `error:` on stderr. Any other exception is a bug and prints
@@ -29,7 +28,6 @@ abstract class Adf4jSubcommand implements Command<CommandInvocation> {
 
   @Override
   public final CommandResult execute(CommandInvocation invocation) {
-    configureLogging();
     try {
       return CommandResult.valueOf(run());
     } catch (CliException exception) {
@@ -45,13 +43,6 @@ abstract class Adf4jSubcommand implements Command<CommandInvocation> {
       }
       return CommandResult.valueOf(ExitCodes.INTERNAL);
     }
-  }
-
-  // slf4j-simple prints library warnings on stderr regardless of --quiet. It reads this property
-  // once, at first logger creation, before any library call. Native-image loggers initialize at
-  // run time.
-  private void configureLogging() {
-    System.setProperty(SimpleLogger.DEFAULT_LOG_LEVEL_KEY, common.verbose ? "debug" : "off");
   }
 
   /// Parses the input. Invalid content stays in the result; the command writes stdout, then exits
