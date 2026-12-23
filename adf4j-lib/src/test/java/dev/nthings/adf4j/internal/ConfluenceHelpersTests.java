@@ -77,7 +77,19 @@ class ConfluenceHelpersTests {
               new MediaTypeCase("https://cdn.example.com/media/abc123?token=x.pdf", null)),
           argumentSet(
               "url without an extension",
-              new MediaTypeCase("https://cdn.example.com/v1.2/photo", null)));
+              new MediaTypeCase("https://cdn.example.com/v1.2/photo", null)),
+          argumentSet("tiff image", new MediaTypeCase("scan.tif", "image/tiff")),
+          argumentSet("tiff long extension", new MediaTypeCase("scan.tiff", "image/tiff")),
+          argumentSet("jfif image", new MediaTypeCase("scan.jfif", "image/jpeg")),
+          argumentSet(
+              "office document",
+              new MediaTypeCase(
+                  "report.docx",
+                  "application/vnd.openxmlformats-officedocument.wordprocessingml.document")),
+          argumentSet("video", new MediaTypeCase("demo.mp4", "video/mp4")),
+          argumentSet("archive", new MediaTypeCase("backup.7z", "application/x-7z-compressed")),
+          argumentSet(
+              "type known only to the JVM is not guessed", new MediaTypeCase("module.wasm", null)));
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
