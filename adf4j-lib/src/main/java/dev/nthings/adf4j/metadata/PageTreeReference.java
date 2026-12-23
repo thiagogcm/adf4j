@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.metadata;
 
+import dev.nthings.adf4j.internal.OrderedMaps;
 import java.util.Map;
 import java.util.OptionalInt;
 import org.jspecify.annotations.Nullable;
@@ -14,7 +15,7 @@ public record PageTreeReference(
     PageTreeMacro macro, @Nullable String root, Map<String, String> parameters) {
 
   public PageTreeReference {
-    parameters = parameters == null ? Map.of() : Map.copyOf(parameters);
+    parameters = parameters == null ? Map.of() : OrderedMaps.copy(parameters);
   }
 
   /// The `depth` parameter as a positive count. Empty when absent, blank, non-numeric, or not
