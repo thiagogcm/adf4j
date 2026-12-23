@@ -1,4 +1,4 @@
-package dev.nthings.adf4j;
+package dev.nthings.adf4j.validation;
 
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
@@ -6,6 +6,8 @@ import com.networknt.schema.SpecificationVersion;
 import com.networknt.schema.path.NodePath;
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.internal.Strings;
+import dev.nthings.adf4j.internal.parser.AdfParsingService;
+import dev.nthings.adf4j.internal.writer.AdfJsonWriter;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.ValidationResult;
 import java.io.IOException;
@@ -18,18 +20,20 @@ import tools.jackson.databind.JsonNode;
 /// {@link #validate(AdfDocument)} checks the document's serialized form.
 public final class AdfValidation {
   private static final Schema SCHEMA = schema();
+  private static final AdfParsingService PARSER = AdfParsingService.createDefault();
+  private static final AdfJsonWriter WRITER = AdfJsonWriter.createDefault();
 
   private AdfValidation() {}
 
   /// Returns parse errors when the JSON or root is unusable, and schema violations otherwise.
   public static ValidationResult validate(String json) {
-    var tree = AdfJson.PARSER.readTree(json);
+    var tree = PARSER.readTree(json);
     var root = tree.root();
     return root == null ? new ValidationResult(tree.diagnostics()) : schemaViolations(root);
   }
 
   public static ValidationResult validate(AdfDocument document) {
-    return schemaViolations(AdfJson.WRITER.tree(Objects.requireNonNull(document, "document")));
+    return schemaViolations(WRITER.tree(Objects.requireNonNull(document, "document")));
   }
 
   private static ValidationResult schemaViolations(JsonNode root) {

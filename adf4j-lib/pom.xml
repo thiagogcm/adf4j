@@ -94,7 +94,7 @@
                 <includes>
                     <include>adf-schema.json</include>
                 </includes>
-                <targetPath>dev/nthings/adf4j</targetPath>
+                <targetPath>dev/nthings/adf4j/validation</targetPath>
             </resource>
         </resources>
         <plugins>

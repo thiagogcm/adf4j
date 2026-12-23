@@ -436,4 +436,14 @@ class AdfTests {
     assertThat(AdfJson.write(doc(paragraph(status("Done", StatusColor.GREEN)))))
         .contains("\"attrs\":{\"text\":\"Done\",\"color\":\"green\"}");
   }
+
+  @Test
+  void invalid_heading_levels_and_mark_combinations_fail_at_the_call_site() {
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> heading(9, "Title"))
+        .withMessageContaining("level");
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> text("code", code(), strong()))
+        .withMessageContaining("code");
+  }
 }

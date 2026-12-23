@@ -1,0 +1,64 @@
+package dev.nthings.adf4j.validation;
+
+import static dev.nthings.adf4j.ast.Adf.PanelType;
+import static dev.nthings.adf4j.ast.Adf.TextAlign;
+import static dev.nthings.adf4j.ast.Adf.alignment;
+import static dev.nthings.adf4j.ast.Adf.code;
+import static dev.nthings.adf4j.ast.Adf.doc;
+import static dev.nthings.adf4j.ast.Adf.link;
+import static dev.nthings.adf4j.ast.Adf.panel;
+import static dev.nthings.adf4j.ast.Adf.paragraph;
+import static dev.nthings.adf4j.ast.Adf.text;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import dev.nthings.adf4j.AdfJson;
+import dev.nthings.adf4j.result.AdfException;
+import dev.nthings.adf4j.result.Diagnostic;
+import org.junit.jupiter.api.Test;
+
+/// Documents validate before submission, and unreadable input reports the parser's errors.
+class AdfValidationTests {
+
+  @Test
+  void editing_a_parsed_document_can_be_checked_before_submission() {
+    var input = AdfJson.write(doc(panel(PanelType.INFO, paragraph("Read this"))));
+    var parsed = AdfJson.parse(input).requireDocument();
+    var edited = parsed.append(paragraph("Reviewed"));
+    assertThat(AdfValidation.validate(edited).isSuccess()).isTrue();
+
+    var invalid =
+        doc(panel(PanelType.INFO, paragraph("Read this").withMarks(alignment(TextAlign.CENTER))));
+    var json = AdfJson.write(invalid);
+    // The parser must preserve imported data, even when a product would reject it.
+    assertThat(AdfJson.write(AdfJson.parse(json).requireDocument())).isEqualTo(json);
+    var validation = AdfValidation.validate(json);
+    assertThat(validation.isSuccess()).isFalse();
+    assertThat(validation.diagnostics())
+        .anySatisfy(d -> assertThat(d.paths()).contains("/content/0/content/0/marks"));
+    assertThatThrownBy(() -> AdfValidation.requireValid(invalid)).isInstanceOf(AdfException.class);
+  }
+
+  @Test
+  void a_code_mark_may_combine_with_a_link() {
+    var document = doc(paragraph(text("code", code(), link("https://example.com"))));
+
+    assertThat(AdfValidation.validate(document).isSuccess()).isTrue();
+    assertThat(AdfValidation.requireValid(document)).isSameAs(document);
+  }
+
+  @Test
+  void unreadable_input_reports_the_parse_errors() {
+    assertThat(AdfValidation.validate("").diagnostics())
+        .extracting(Diagnostic::code)
+        .containsExactly(Diagnostic.Code.EMPTY_INPUT);
+    assertThat(AdfValidation.validate("{ not json").diagnostics())
+        .extracting(Diagnostic::code)
+        .containsExactly(Diagnostic.Code.INVALID_JSON);
+    assertThat(
+            AdfValidation.validate("{\"type\":\"paragraph\",\"version\":1,\"content\":[]}")
+                .diagnostics())
+        .extracting(Diagnostic::code)
+        .containsExactly(Diagnostic.Code.INVALID_ROOT_NODE);
+  }
+}
