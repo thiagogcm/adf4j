@@ -1,0 +1,4 @@
+# LF on every platform: golden files are compared byte for byte.
+* text=auto eol=lf
+# Keep the bytes as committed: cmd.exe needs CRLF.
+*.cmd -text
