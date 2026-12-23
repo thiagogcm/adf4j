@@ -42,13 +42,14 @@ Exported packages:
 
 | Package | Contains |
 | --- | --- |
-| `dev.nthings.adf4j` | `AdfToMarkdown` and `AdfJson`. |
+| `dev.nthings.adf4j` | `AdfJson` and `AdfValidation`. |
 | `dev.nthings.adf4j.ast` | Public AST records. |
-| `dev.nthings.adf4j.options` | `ConversionOptions`, `ResourceResolvers`, resolver hooks, renderer hooks, enums. |
-| `dev.nthings.adf4j.result` | `ConversionResult`, `MarkdownResult`, `ParseResult`, `Diagnostic`, `UnresolvedResource`, `AnalysisResult`, `ValidationResult`, `ConversionEffect`, `AdfException`. |
+| `dev.nthings.adf4j.markdown` | `AdfToMarkdown`, `ConversionOptions`, `MarkdownOptions`, `MarkdownResult`, `TableFallback`, and the Markdown-valued hooks `ExcerptResolver` and `ExtensionRenderer`. |
+| `dev.nthings.adf4j.options` | Renderer-neutral `UnknownNodePolicy`, `DocumentContext`, `ResourceResolvers`, and the resolver hooks. |
+| `dev.nthings.adf4j.result` | `ConversionResult`, `ParseResult`, `Diagnostic`, `UnresolvedResource`, `AnalysisResult`, `ValidationResult`, `ConversionEffect`, `AdfException`. |
 | `dev.nthings.adf4j.metadata` | `ContentMetadata` and reference records, including `AttachmentReference`. |
 
-Everything under `internal.*` is implementation detail. JPMS enforces that boundary. Integrators should use `AdfToMarkdown` and `AdfJson` plus the public option, result, metadata, and AST types.
+Packages named `internal` are implementation detail. JPMS enforces that boundary. Integrators should use `AdfToMarkdown`, `AdfJson` and `AdfValidation` plus the public option, result, metadata, and AST types.
 
 ## The conversion pipeline
 
@@ -181,7 +182,7 @@ The AST stays product-neutral. Page links are decided in one place, `ConfluenceS
 
 ## Phase 3: Rendering
 
-Shared rendering contracts live in `internal.render` (`AdfDocumentRenderer`, `RenderEnvironment`, `RenderEvents`, `MacroDiagnostics`); a backend returns only its body, and the pipeline reads diagnostics, unresolved lookups, and effects from `RenderEvents`, while the Markdown backend lives in `internal.render.markdown`. `MarkdownAdfRenderer` walks the AST with the precomputed heading outline and active `ConversionOptions`. It is stateless, and each call gets a fresh `RenderSession`.
+Shared rendering contracts live in `internal.render` (`AdfDocumentRenderer`, `RenderEnvironment`, `RenderEvents`, `MacroDiagnostics`); a backend returns only its body, and the pipeline reads diagnostics, unresolved lookups, and effects from `RenderEvents`, while the Markdown backend lives in `markdown.internal`. `MarkdownAdfRenderer` walks the AST with the precomputed heading outline and active `ConversionOptions`. It is stateless, and each call gets a fresh `RenderSession`.
 
 Key state:
 
@@ -266,7 +267,7 @@ The library targets JDK 25 and uses:
 | Dependency | Purpose |
 | --- | --- |
 | Jackson | JSON tree reading and writing. |
-| CommonMark plus GFM extensions | Markdown parsing and HTML conversion for table fallback (`internal.render.markdown`). |
+| CommonMark plus GFM extensions | Markdown parsing and HTML conversion for table fallback (`markdown.internal`). |
 | jsoup | HTML table construction and serialization. |
 | json-schema-validator | Schema validation in `AdfValidation`. It logs through SLF4J, so the CLI binds the no-op provider. |
 | JSpecify | Nullness annotations. |

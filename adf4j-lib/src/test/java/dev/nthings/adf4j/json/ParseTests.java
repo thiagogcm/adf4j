@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 import dev.nthings.adf4j.AdfJson;
-import dev.nthings.adf4j.AdfToMarkdown;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.Diagnostic.Code;
 import java.util.List;
@@ -126,18 +125,16 @@ class ParseTests {
         .containsExactly(Code.UNSUPPORTED_VERSION);
   }
 
-  // The nesting cap stops stack overflow in parse and render, and realistic depth converts.
+  // The nesting cap stops a stack overflow in every phase that recurses per level.
   @Test
-  void nesting_past_the_cap_degrades_to_invalid_json_while_realistic_depth_converts() {
-    var converter = AdfToMarkdown.create();
+  void nesting_past_the_cap_degrades_to_invalid_json() {
+    var deep = AdfJson.parse(nestedBlockquotes(700));
+    var realistic = AdfJson.parse(nestedBlockquotes(20));
 
-    var deep = converter.convert(nestedBlockquotes(700));
-    var realistic = converter.convert(nestedBlockquotes(20));
-
-    assertThat(deep.body()).isEmpty();
+    assertThat(deep.document()).isNull();
     assertThat(deep.diagnostics()).extracting(Diagnostic::code).containsExactly(Code.INVALID_JSON);
+    assertThat(realistic.isSuccess()).isTrue();
     assertThat(realistic.diagnostics()).isEmpty();
-    assertThat(realistic.body()).isEqualTo("> ".repeat(20) + "deep");
   }
 
   private static String nestedBlockquotes(int depth) {

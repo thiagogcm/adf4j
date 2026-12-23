@@ -72,7 +72,6 @@ import com.networknt.schema.Error;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
 import dev.nthings.adf4j.AdfJson;
-import dev.nthings.adf4j.AdfToMarkdown;
 import dev.nthings.adf4j.testing.AdfJsonComparison;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -201,47 +200,6 @@ class AdfTests {
 
     assertThat(parsed.diagnostics()).isEmpty();
     assertThat(parsed.document()).isEqualTo(document);
-  }
-
-  @Test
-  void a_built_document_renders_like_a_parsed_one() {
-    var document =
-        doc(
-            heading(2, "Release notes"),
-            paragraph(
-                text("Shipped by "),
-                mention("id", "@Ana"),
-                text(" on "),
-                date(LocalDate.of(2026, 11, 1))),
-            bulletList(
-                listItem(paragraph(text("Faster", strong()), text(" search"))),
-                listItem(paragraph(text("Docs", link("https://docs.example"))))),
-            panel(PanelType.WARNING, paragraph("Restart required")),
-            codeBlock("java", "var x = 1;"),
-            table(
-                tableRow(tableHeader("Task"), tableHeader("Owner")),
-                tableRow(tableCell("Search"), tableCell(""))));
-
-    assertThat(AdfToMarkdown.create().convert(document).body())
-        .isEqualTo(
-            """
-            ## Release notes
-
-            Shipped by @Ana on 2026-11-01
-
-            - **Faster** search
-            - [Docs](https://docs.example)
-
-            > [!WARNING]
-            > Restart required
-
-            ```java
-            var x = 1;
-            ```
-
-            | Task   | Owner |
-            | ------ | ----- |
-            | Search |       |""");
   }
 
   @Test

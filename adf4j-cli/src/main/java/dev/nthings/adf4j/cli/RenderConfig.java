@@ -2,17 +2,17 @@ package dev.nthings.adf4j.cli;
 
 import static java.util.Objects.requireNonNullElse;
 
+import dev.nthings.adf4j.markdown.ConversionOptions;
+import dev.nthings.adf4j.markdown.ExcerptResolver;
+import dev.nthings.adf4j.markdown.ExtensionOutput;
+import dev.nthings.adf4j.markdown.ExtensionRenderer;
+import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.metadata.PageTreeMacro;
 import dev.nthings.adf4j.options.AttachmentResolver;
-import dev.nthings.adf4j.options.ConversionOptions;
-import dev.nthings.adf4j.options.ExcerptResolver;
-import dev.nthings.adf4j.options.ExtensionOutput;
-import dev.nthings.adf4j.options.ExtensionRenderer;
 import dev.nthings.adf4j.options.MediaResolver;
 import dev.nthings.adf4j.options.PageLinkResolver;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.PageTreeResolver;
-import dev.nthings.adf4j.options.TableFallback;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.AdfException;
 import java.nio.file.Path;

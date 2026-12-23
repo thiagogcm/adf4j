@@ -6,6 +6,7 @@
 
 | Previous API or behavior | 2.0 API or behavior |
 | --- | --- |
+| `AdfToMarkdown` in `dev.nthings.adf4j`, with its options, hooks, and result in `.options` and `.result` | Package `dev.nthings.adf4j.markdown` holds all of them. Renderer-neutral types stay in `.options` and `.result`. |
 | `ParseResult.isValid()` | `isSuccess()` means parsing produced a document; `requireDocument()` returns it or throws `AdfException`. |
 | `MarkdownOptions` containing every conversion setting | `ConversionOptions` groups `MarkdownOptions`, `DocumentContext`, and `ResolverHooks`; set any option with its `ConversionOptions.withX(...)`. |
 | `wasLossy()` | `isSuccess()`, `hasWarnings()`, `effects()`, and `unresolved()` answer separate questions. |
@@ -21,9 +22,9 @@
 
 ```java
 import dev.nthings.adf4j.AdfJson;
-import dev.nthings.adf4j.AdfToMarkdown;
 import dev.nthings.adf4j.AdfValidation;
-import dev.nthings.adf4j.options.ConversionOptions;
+import dev.nthings.adf4j.markdown.AdfToMarkdown;
+import dev.nthings.adf4j.markdown.ConversionOptions;
 
 var options = ConversionOptions.defaults()
     .withDocumentTitle("Report")

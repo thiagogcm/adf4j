@@ -2,7 +2,7 @@
 
 Use this guide for integration work: choosing an entry point, reading results, supplying resolvers, rendering macros, reusing the AST, and building documents. For exhaustive tables, see the [reference](./reference.md). For internal design, see the [architecture](./architecture.md).
 
-Conversion examples use the public entry point `dev.nthings.adf4j.AdfToMarkdown`.
+Conversion examples use the public entry point `dev.nthings.adf4j.markdown.AdfToMarkdown`.
 
 ## How the conversion works
 
@@ -26,7 +26,7 @@ Analysis runs before rendering because rendering may need information from the w
 Create a converter with `create()` for the defaults, or `with(options)` to bind options:
 
 ```java
-import dev.nthings.adf4j.AdfToMarkdown;
+import dev.nthings.adf4j.markdown.AdfToMarkdown;
 
 AdfToMarkdown converter = AdfToMarkdown.create();
 String markdown = converter.toMarkdown(adfJson);
@@ -47,8 +47,8 @@ When rendering the same document with different options, parse once:
 
 ```java
 import dev.nthings.adf4j.AdfJson;
+import dev.nthings.adf4j.markdown.MarkdownResult;
 import dev.nthings.adf4j.result.ParseResult;
-import dev.nthings.adf4j.result.MarkdownResult;
 
 ParseResult parsed = AdfJson.parse(adfJson);
 MarkdownResult asOfJanuary = AdfToMarkdown.with(januaryOptions).convert(parsed);
@@ -121,8 +121,8 @@ Extension renderers return `ExtensionOutput.defer()` to let another handler run,
 `ConversionOptions` is immutable. Start from `defaults()` and chain `withX(...)`, each of which returns a new instance:
 
 ```java
-import dev.nthings.adf4j.options.ConversionOptions;
-import dev.nthings.adf4j.options.TableFallback;
+import dev.nthings.adf4j.markdown.ConversionOptions;
+import dev.nthings.adf4j.markdown.TableFallback;
 
 ConversionOptions options = ConversionOptions.defaults()
     .withHtmlVisualMarks(true)
@@ -256,8 +256,8 @@ An empty list is authoritative and renders nothing. A `null` inventory, the defa
 Register `ExtensionRenderer`s to render unsupported macros or override built-ins. Renderers run in order before the built-in Confluence macro handlers. The first result other than `ExtensionOutput.defer()` wins.
 
 ```java
-import dev.nthings.adf4j.options.ExtensionRenderer;
-import dev.nthings.adf4j.options.ExtensionOutput;
+import dev.nthings.adf4j.markdown.ExtensionOutput;
+import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import java.util.List;
 
 ExtensionRenderer infoPanel = extension -> {

@@ -38,7 +38,7 @@ Each recipe wraps the Maven wrapper, so `./mvnw verify` and friends still work d
 ## Convert ADF
 
 ```java
-import dev.nthings.adf4j.AdfToMarkdown;
+import dev.nthings.adf4j.markdown.AdfToMarkdown;
 
 String markdown = AdfToMarkdown.create().toMarkdown(adfJson);
 ```
