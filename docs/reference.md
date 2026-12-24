@@ -129,7 +129,7 @@ A media node is an image when its `__fileMimeType` or `mediaType` attribute says
 | ADF construct | Rendered as |
 | --- | --- |
 | `text` | Escaped Markdown text. Parentheses escape only when `escapeParentheses` is enabled. |
-| `strong` / `em` / `strike` / `code` | `**bold**`, `*italic*`, `~~strike~~`, or backtick code. |
+| `strong` / `em` / `strike` / `code` | `**bold**`, `*italic*`, `~~strike~~`, or backtick code. Where CommonMark would leave the delimiters literal, as in `**Note:**text`, the HTML `<strong>`, `<em>`, or `<del>`. |
 | `underline` / `subsup` | HTML `<u>`, `<sub>`, or `<sup>`. |
 | `link` | `[text](url)` with URL scheme sanitization. |
 | Visual marks | Dropped by default. With `htmlVisualMarks`, one combined `<span style>`, or `<div align>` for `alignment`. |

@@ -43,11 +43,48 @@ final class MarkdownText {
     return startedAtLineStart;
   }
 
-  /// Link `[label](url "title")` with an already-rendered label, a sanitized destination, and a
+  /// What CommonMark calls Unicode whitespace. Unlike {@link Character#isWhitespace(int)}, it
+  /// includes the no-break spaces.
+  static boolean isWhitespace(int codePoint) {
+    return switch (codePoint) {
+      case '\t', '\n', '\f', '\r' -> true;
+      default -> Character.getType(codePoint) == Character.SPACE_SEPARATOR;
+    };
+  }
+
+  /// Punctuation in every version of CommonMark: Unicode punctuation, and the ASCII symbols.
+  static boolean isPunctuation(int codePoint) {
+    return switch (Character.getType(codePoint)) {
+      case Character.CONNECTOR_PUNCTUATION,
+          Character.DASH_PUNCTUATION,
+          Character.START_PUNCTUATION,
+          Character.END_PUNCTUATION,
+          Character.INITIAL_QUOTE_PUNCTUATION,
+          Character.FINAL_QUOTE_PUNCTUATION,
+          Character.OTHER_PUNCTUATION ->
+          true;
+      default -> codePoint < 0x80 && isSymbol(codePoint);
+    };
+  }
+
+  /// A Unicode symbol, such as `→` or an emoji. It is punctuation only since CommonMark 0.31, and
+  /// GitHub reads an older version.
+  static boolean isSymbol(int codePoint) {
+    return switch (Character.getType(codePoint)) {
+      case Character.MATH_SYMBOL,
+          Character.CURRENCY_SYMBOL,
+          Character.MODIFIER_SYMBOL,
+          Character.OTHER_SYMBOL ->
+          true;
+      default -> false;
+    };
+  }
+
+  /// The `](url "title")` that ends a link after its label, with a sanitized destination and a
   /// one-line title, if any.
-  static String link(String label, String url, @Nullable String title) {
+  static String linkEnd(String url, @Nullable String title) {
     var suffix = title == null ? "" : " \"" + escapeLinkTitle(title) + "\"";
-    return "[" + label + "](" + escapeUrlDestination(url) + suffix + ")";
+    return "](" + escapeUrlDestination(url) + suffix + ")";
   }
 
   // A newline in the title breaks the link parse.

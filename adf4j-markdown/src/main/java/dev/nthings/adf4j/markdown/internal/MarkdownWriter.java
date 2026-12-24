@@ -50,7 +50,7 @@ record MarkdownWriter(boolean escapeParentheses) {
 
   /// A Markdown inline link `[label](url)`; a null label is empty.
   String link(@Nullable String label, String url) {
-    return MarkdownText.link(label == null ? "" : oneLine(label), url, null);
+    return "[" + (label == null ? "" : oneLine(label)) + MarkdownText.linkEnd(url, null);
   }
 
   /// Image alt text.
