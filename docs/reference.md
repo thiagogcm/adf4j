@@ -114,7 +114,7 @@ A media node is an image when its `__fileMimeType` or `mediaType` attribute says
 
 ## Diagnostics
 
-A `Diagnostic` reports one occurrence of an issue. `MarkdownResult.diagnostics()` holds parse diagnostics first, then what rendering met, in rendering order. Content that rendering never visits reports nothing. `diagnosticsByCode()` groups them by cause, in the order each cause first occurred.
+A `Diagnostic` reports one occurrence of an issue. `MarkdownResult.diagnostics()` holds parse diagnostics first, then what rendering met, in rendering order. Content that rendering never visits reports nothing. `AnalysisResult.diagnostics()` holds only the parse diagnostics. `diagnosticsByCode()` groups them by cause, in the order each cause first occurred.
 
 | Accessor | Value |
 | --- | --- |
@@ -166,6 +166,8 @@ These describe the input, so their impact is always `NONE`.
 Any parse `ERROR` means no document: `ParseResult.isSuccess()` is false and the body is empty.
 
 ### Conversion codes
+
+Only a conversion reports these.
 
 | Code | Severity | Impact | Raised when | Details |
 | --- | --- | --- | --- | --- |
@@ -278,7 +280,7 @@ The CLI is built on [aesh](https://aeshell.github.io/), which also provides shel
 | `--select SECTIONS` | Comma-separated subset of `pages`, `links`, `mentions`, `attachments`, `referencedFileIds`, `pageTrees`, `excerptIncludes`, `excerpts`, `headings`. Defaults to every section. |
 | `--attachments FILE` | Supplies the attachment inventory, so attachment macros can contribute file IDs. |
 
-`analyze` takes no rendering or resolver flags. It extracts metadata without rendering, so the inventory is its only input besides the document.
+`analyze` takes no rendering or resolver flags. It extracts metadata without rendering, so the inventory is its only input besides the document, and its diagnostics are those of the parse. To see what a conversion loses, use `convert -f json`.
 
 ### validate
 

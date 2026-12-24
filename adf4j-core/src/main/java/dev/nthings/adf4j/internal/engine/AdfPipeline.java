@@ -1,6 +1,5 @@
 package dev.nthings.adf4j.internal.engine;
 
-import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.internal.AttachmentInventory;
 import dev.nthings.adf4j.internal.Results;
 import dev.nthings.adf4j.internal.analyze.AdfDocumentAnalyzer;
@@ -50,16 +49,9 @@ public final class AdfPipeline {
     if (document == null) {
       return Results.Analyzed.failed(parsed.diagnostics());
     }
-    var result = analyze(document, context, unknownNodePolicy);
-    return new Results.Analyzed(
-        result.metadata(), mergeDiagnostics(parsed.diagnostics(), result.diagnostics()));
-  }
-
-  public AnalysisResult analyze(
-      AdfDocument document, DocumentContext context, UnknownNodePolicy unknownNodePolicy) {
     var attachments = AttachmentInventory.from(context.attachments());
-    var result = analyzer.analyze(document, unknownNodePolicy, attachments);
-    return new Results.Analyzed(result.facts().metadata(), result.diagnostics());
+    var facts = analyzer.analyze(document, unknownNodePolicy, attachments);
+    return new Results.Analyzed(facts.metadata(), parsed.diagnostics());
   }
 
   public <R> R render(
@@ -76,7 +68,7 @@ public final class AdfPipeline {
       return failed(factory, ContentMetadata.empty(), diagnostics);
     }
     var attachments = AttachmentInventory.from(context.attachments());
-    var facts = analyzer.facts(document, unknownNodePolicy, attachments);
+    var facts = analyzer.analyze(document, unknownNodePolicy, attachments);
     var events = new RenderEvents();
     var resources = new ResourceResolver(resolvers, attachments, events.callbacks());
     var environment =

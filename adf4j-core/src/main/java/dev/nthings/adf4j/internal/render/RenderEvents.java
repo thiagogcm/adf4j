@@ -4,12 +4,17 @@ import dev.nthings.adf4j.ast.AdfExtension;
 import dev.nthings.adf4j.ast.AdfMark;
 import dev.nthings.adf4j.ast.AdfNode;
 import dev.nthings.adf4j.ast.AdfUnknown;
+import dev.nthings.adf4j.ast.Heading;
+import dev.nthings.adf4j.ast.Media;
+import dev.nthings.adf4j.ast.MediaInline;
+import dev.nthings.adf4j.ast.MediaSingle;
+import dev.nthings.adf4j.ast.Paragraph;
+import dev.nthings.adf4j.ast.Text;
 import dev.nthings.adf4j.ast.UnknownMark;
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.internal.Located;
 import dev.nthings.adf4j.internal.Strings;
-import dev.nthings.adf4j.internal.analyze.AdfLossinessCollector;
 import dev.nthings.adf4j.internal.resource.CallbackTracker;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.Diagnostic;
@@ -35,13 +40,13 @@ public final class RenderEvents {
   /// marks the backend's `omitsVisualMark` drops. Called once per rendered node, before its
   /// content renders; nodes whose marks rendering ignores record nothing.
   public void observeMarks(AdfNode node, String path, Predicate<AdfMark> omitsVisualMark) {
-    if (!AdfLossinessCollector.rendersMarks(node)) {
+    if (!rendersMarks(node)) {
       return;
     }
     for (var i = 0; i < node.marks().size(); i++) {
       var mark = node.marks().get(i);
       if (mark instanceof UnknownMark unknown) {
-        diagnostics.add(AdfLossinessCollector.unknownMark(unknown, Located.mark(path, i)));
+        diagnostics.add(unknownMark(unknown, Located.mark(path, i)));
       } else if (omitsVisualMark.test(mark)) {
         diagnostics.add(
             DiagnosticRecord.of(
@@ -56,7 +61,7 @@ public final class RenderEvents {
 
   /// Records an unknown node that `policy` renders. Under `FAIL`, stops the rendering instead.
   public void unknownNode(AdfUnknown node, String path, UnknownNodePolicy policy) {
-    var diagnostic = AdfLossinessCollector.unknownNode(node, path, policy);
+    var diagnostic = describe(node, path, policy);
     if (policy == UnknownNodePolicy.FAIL) {
       throw new RenderRejected(diagnostic);
     }
@@ -128,6 +133,41 @@ public final class RenderEvents {
     unresolved.add(resource);
     diagnostics.add(
         describe(resource).withImpact(impact).withDetail("reason", resource.reason().name()));
+  }
+
+  // Marks on other nodes are ignored by design.
+  private static boolean rendersMarks(AdfNode node) {
+    return switch (node) {
+      case Paragraph _, Heading _, MediaSingle _, Media _, Text _, MediaInline _ -> true;
+      default -> false;
+    };
+  }
+
+  private static Diagnostic describe(AdfUnknown node, String path, UnknownNodePolicy policy) {
+    return switch (policy) {
+      case PLACEHOLDER ->
+          unknown("node", node, Code.UNKNOWN_NODE_PLACEHOLDER, path, "rendered as a placeholder.")
+              .withImpact(Impact.PLACEHOLDER);
+      case SKIP ->
+          unknown("node", node, Code.UNKNOWN_NODE_SKIPPED, path, "dropped from the output.")
+              .withImpact(Impact.CONTENT_DROPPED);
+      case PRESERVE_RAW ->
+          unknown("node", node, Code.UNKNOWN_NODE_PRESERVED, path, "preserved as raw JSON.");
+      case FAIL -> unknown("node", node, Code.UNKNOWN_NODE_REJECTED, path, "rejected.");
+    };
+  }
+
+  // Every policy drops an unknown mark.
+  private static Diagnostic unknownMark(UnknownMark mark, String path) {
+    return unknown("mark", mark, Code.UNKNOWN_MARK_DROPPED, path, "dropped from the output.")
+        .withImpact(Impact.CONTENT_DROPPED);
+  }
+
+  private static DiagnosticRecord unknown(
+      String what, AdfUnknown unknown, Code code, String path, String outcome) {
+    var type = unknown.type();
+    var subject = type.isBlank() ? "Untyped " + what : "Unknown " + what + " '" + type + "'";
+    return DiagnosticRecord.of(code, path, subject + " " + outcome).withDetail("type", type);
   }
 
   private static DiagnosticRecord describe(UnresolvedResource resource) {

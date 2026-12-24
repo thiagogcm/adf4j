@@ -205,21 +205,20 @@ class AnalyzeCommandTest {
   @Test
   void repeatedCausesPrintOnceWithTheirCount() {
     var result =
-        run(
-            """
-            {"type":"doc","version":1,"content":[
-              {"type":"bogusBlock"},{"type":"otherBlock"},{"type":"bogusBlock"}]}
-            """,
-            "analyze");
+        run("{\"type\":\"doc\",\"version\":1,\"content\":[1,{\"type\":\"rule\"},2]}", "analyze");
     assertThat(result.err().lines())
-        .containsExactly(
-            "[WARNING] UNKNOWN_NODE_PLACEHOLDER: Unknown node 'bogusBlock' rendered as a"
-                + " placeholder. (first of 3)");
-    assertThat(JSON.readTree(result.out()).path("diagnostics")).hasSize(3);
+        .singleElement()
+        .asString()
+        .startsWith("[WARNING] UNPRESERVED_JSON: ")
+        .endsWith(" (first of 2)");
+    assertThat(JSON.readTree(result.out()).path("diagnostics")).hasSize(2);
   }
 
   @Test
-  void unknownNodesDoNotAbort() {
-    assertThat(run(UNKNOWN_NODE_DOC, "analyze").exitCode()).isZero();
+  void unknownNodesAreNoFinding() {
+    var result = run(UNKNOWN_NODE_DOC, "analyze");
+    assertThat(result.exitCode()).isZero();
+    assertThat(result.err()).isEmpty();
+    assertThat(JSON.readTree(result.out()).path("diagnostics")).isEmpty();
   }
 }
