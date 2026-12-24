@@ -1,8 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "adf4j operation outcome",
+  "$id": "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json",
+  "title": "adf4j operation result",
   "type": "object",
   "properties": {
+    "$schema": {
+      "const": "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json"
+    },
     "ok": {
       "type": "boolean"
     },
@@ -320,6 +324,7 @@
     }
   },
   "required": [
+    "$schema",
     "ok",
     "hasWarnings",
     "diagnostics"
@@ -398,8 +403,8 @@
       "properties": {
         "macro": {
           "enum": [
-            "pagetree",
-            "children"
+            "PAGETREE",
+            "CHILDREN"
           ]
         },
         "root": {

@@ -57,7 +57,7 @@ Only the three library artifacts are published to Maven Central. `adf4j-markdown
 | `dev.nthings.adf4j.ast` | Public AST records. |
 | `dev.nthings.adf4j.markdown` | `AdfToMarkdown` and its builder, `MarkdownOptions`, `MarkdownResult`, `TableFallback`, the portable `ConversionOptions`, and the Markdown-valued hook `ExtensionRenderer` with its `ExtensionContext`. |
 | `dev.nthings.adf4j.options` | Renderer-neutral `UnknownNodePolicy`, `DocumentContext`, and the resolver hooks. |
-| `dev.nthings.adf4j.result` | `ConversionResult`, `ParseResult`, `Diagnostic`, `UnresolvedResource`, `AnalysisResult`, `ValidationResult`, `AdfException`. |
+| `dev.nthings.adf4j.result` | `ResultJson`, `ConversionResult`, `ParseResult`, `Diagnostic`, `UnresolvedResource`, `AnalysisResult`, `ValidationResult`, `AdfException`. |
 | `dev.nthings.adf4j.metadata` | `ContentMetadata` and the values it lists, such as `AttachmentReference` and `OutlineHeading`. |
 | `dev.nthings.adf4j.validation` | `AdfValidation` and the bundled ADF schema. |
 
@@ -265,6 +265,19 @@ The [reference](./reference.md#diagnostics) defines every code, severity, and im
 Every type here is a sealed interface over a record in an `internal` package. Callers cannot build one in a state that the library never produces, and new facts can join it without breaking them. `ConversionResult` stays open, so that another renderer can define its own result. `CallbackTracker` reports failures into the same list as the renderers, so a failure precedes the unresolved dependency it caused. `UnknownNodePolicy.FAIL` returns a failed result: `RenderEvents` stops the rendering with the internal `RenderRejected`, and the pipeline turns it into diagnostics.
 
 `AdfException` is the only exception that adf4j throws for bad data. It extends `RuntimeException`. `IllegalArgumentException` and `NullPointerException` mean that the calling code misused the API.
+
+## Portable JSON
+
+The CLI and the WASM build share two documents. Each has one public class and one schema in `docs/schemas/v2`, which the npm package also ships.
+
+| Document | Class | Artifact |
+| --- | --- | --- |
+| Result of any operation | `ResultJson` writes it | `adf4j-core` |
+| Configuration of a conversion | `ConversionOptions` reads it | `adf4j-markdown` |
+
+They are apart because a configuration names Markdown options, while a result can come from an analysis or a validation that has no renderer. Keys and enum values are the names of the Java API. The golden tests check every result against its schema, and the tests of `ConversionOptions` check that the reader and the schema agree. A change that breaks a consumer gets a new version folder, and so a new `$schema` value.
+
+`OptionsReader` walks the configuration with `OptionValue`, which knows where each value is. That is how an error names the full key and points to the value.
 
 ## Concurrency and lifecycle
 

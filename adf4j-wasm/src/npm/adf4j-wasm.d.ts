@@ -6,21 +6,26 @@ export interface Adf4jAttachmentEntry {
   downloadUrl?: string | null;
 }
 
-/** Portable conversion configuration: unknown-node policy, Markdown options, and document context. */
+/**
+ * Portable configuration: unknown-node policy, Markdown options, and document context. `null` counts
+ * as an absent key.
+ */
 export interface Adf4jConfig {
-  unknownNodePolicy?: 'placeholder' | 'skip' | 'preserve-raw' | 'fail';
+  /** The URL or path of `conversion-options.schema.json`, for editors. */
+  $schema?: string | null;
+  unknownNodes?: 'PLACEHOLDER' | 'SKIP' | 'PRESERVE_RAW' | 'FAIL' | null;
   markdown?: {
-    tableFallback?: 'gfm-empty-header' | 'gfm-promote-first-row' | 'html';
-    imageSizeAttributes?: boolean;
-    htmlVisualMarks?: boolean;
-    collapseHardBreaks?: boolean;
-    escapeParentheses?: boolean;
-  };
+    tableFallback?: 'GFM_EMPTY_HEADER' | 'GFM_PROMOTE_FIRST_ROW' | 'HTML' | null;
+    imageSizeAttributes?: boolean | null;
+    htmlVisualMarks?: boolean | null;
+    collapseHardBreaks?: boolean | null;
+    escapeParentheses?: boolean | null;
+  } | null;
   context?: {
     title?: string | null;
     /** Absent means unknown; an empty array is an authoritative empty inventory. */
-    attachments?: Adf4jAttachmentEntry[];
-  };
+    attachments?: Adf4jAttachmentEntry[] | null;
+  } | null;
 }
 
 /** One occurrence of an issue. Only a conversion reports what its output loses. */
@@ -45,7 +50,7 @@ export interface Adf4jAttachmentReference {
 
 /** A page-tree macro (`pagetree` or `children`) found in the document. */
 export interface Adf4jPageTreeReference {
-  macro: 'pagetree' | 'children';
+  macro: 'PAGETREE' | 'CHILDREN';
   root: string | null;
   depth?: number;
   all: boolean;
@@ -96,6 +101,8 @@ export type Adf4jUnresolvedResource = {
 );
 
 interface Outcome {
+  /** The URL of `operation-result.schema.json`. */
+  $schema: string;
   hasWarnings: boolean;
   diagnostics: Adf4jDiagnostic[];
 }

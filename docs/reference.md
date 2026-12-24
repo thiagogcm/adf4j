@@ -8,7 +8,7 @@ Lookup tables for options, ADF to Markdown rendering, diagnostics, URL safety, C
 
 ### Converter options
 
-Set `unknownNodes` on `AdfToMarkdown.builder()`, and the others in its `markdown` section. The portable JSON has the same `markdown` object, and its top-level `unknownNodePolicy` stands for `unknownNodes`.
+Set `unknownNodes` on `AdfToMarkdown.builder()`, and the others in its `markdown` section. The [portable configuration](#portable-configuration) has the same names and the same shape.
 
 | Option | Default | Effect |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ A `RuntimeException` from a resolver or renderer records `CALLBACK_FAILED` and u
 
 ### Document context
 
-Pass a `DocumentContext` with each document. The portable JSON has the same fields in its `context` object.
+Pass a `DocumentContext` with each document. The portable configuration has the same fields in its `context` object.
 
 | Field | Default | Effect |
 | --- | --- | --- |
@@ -44,7 +44,24 @@ Pass a `DocumentContext` with each document. The portable JSON has the same fiel
 
 ### Portable configuration
 
-`ConversionOptions.fromJson(json)` reads the `{ unknownNodePolicy, markdown, context }` configuration that the CLI and WASM share. Null or blank input is the defaults, and invalid input throws `AdfException` with one `INVALID_OPTIONS` diagnostic. Its [schema](schemas/conversion-options.schema.json) lists every key.
+`ConversionOptions.fromJson(json)` reads the configuration that the CLI and WASM share:
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/conversion-options.schema.json",
+  "unknownNodes": "PLACEHOLDER",
+  "markdown": { "tableFallback": "GFM_EMPTY_HEADER", "htmlVisualMarks": true },
+  "context": {
+    "title": "Report",
+    "attachments": [{ "fileId": "file-1", "title": "guide.pdf", "downloadUrl": "files/guide.pdf" }]
+  }
+}
+```
+
+- Every key is optional, and `null` counts as an absent key. Blank input is the defaults.
+- Keys and enum values have the names of the Java API.
+- `$schema` is for editors. Its value is the `$id` of the [schema](schemas/v2/conversion-options.schema.json), which lists every key.
+- Invalid input throws `AdfException` with one `INVALID_OPTIONS` diagnostic.
 
 ## ADF to Markdown mapping
 
@@ -161,7 +178,7 @@ These describe the input, so their impact is always `NONE`.
 | `UNSUPPORTED_VERSION` | `WARNING` | Root `version` is not `1`; parsing continues best effort. | `version` |
 | `UNPRESERVED_JSON` | `WARNING` | Malformed JSON has no place in the AST and would be lost on write; rendering is unaffected. A `version` that isn't the integer it reads as, such as `"1"` or `1.5`, is one case. | `type`, `field` |
 | `SCHEMA_VIOLATION` | `ERROR` | `AdfValidation` found content that the ADF schema rejects. The schema often allows several forms of a node, and only the errors of the closest one are reported. | `keyword` |
-| `INVALID_OPTIONS` | `ERROR` | The portable configuration is malformed. | |
+| `INVALID_OPTIONS` | `ERROR` | The [portable configuration](#portable-configuration) is malformed. `path()` points into the configuration, not into the document. | |
 
 Any parse `ERROR` means no document: `ParseResult.isSuccess()` is false and the body is empty.
 
@@ -342,11 +359,13 @@ The CLI warns on stderr when `--excerpt-map` or `--extension-map` is used becaus
 
 ### JSON output
 
+`ResultJson.write(...)` gives the same JSON in Java. Its [schema](schemas/v2/operation-result.schema.json) covers every command, and `$schema` holds the `$id` of that schema, which changes when the format does. Keys and enum values have the names of the Java API.
+
 | Command | Top-level keys |
 | --- | --- |
-| `convert -f json` | `ok`, `body`, `hasWarnings`, `diagnostics`, `metadata`, `unresolved`, `error?` |
-| `analyze` | `ok`, `hasWarnings`, `diagnostics`, `metadata`, `error?`; `--select` filters metadata sections. |
-| `validate -f json` | `ok`, `hasWarnings`, `diagnostics`, `error?` |
+| `convert -f json` | `$schema`, `ok`, `body`, `hasWarnings`, `diagnostics`, `metadata`, `unresolved`, `error?` |
+| `analyze` | `$schema`, `ok`, `hasWarnings`, `diagnostics`, `metadata`, `error?`; `--select` filters metadata sections. |
+| `validate -f json` | `$schema`, `ok`, `hasWarnings`, `diagnostics`, `error?` |
 
 | Key | Value |
 | --- | --- |
@@ -354,7 +373,7 @@ The CLI warns on stderr when `--excerpt-map` or `--extension-map` is used becaus
 | `pages`, `links`, `referencedFileIds` | Arrays of strings: page node ids, URLs, and file ids. |
 | `mentions[]` | `{ id, text }`. `text` is `null` when the mention states none. |
 | `attachments[]` | `{ fileId, title, mediaType, downloadUrl }` |
-| `pageTrees[]` | `{ macro, root, depth, all, parameters }`. `macro` is `pagetree` or `children`. `depth` appears only when the macro sets one. |
+| `pageTrees[]` | `{ macro, root, depth, all, parameters }`. `macro` is `PAGETREE` or `CHILDREN`. `depth` appears only when the macro sets one. |
 | `excerptIncludes[]` | `{ page, excerptName, parameters }`. `page` is the macro's unnamed parameter; `parameters` holds the named ones. |
 | `excerpts[]` | `{ name }` describing source excerpts. |
 | `headings[]` | `{ level, text, anchor }` |
@@ -391,4 +410,4 @@ Releases include GraalVM native executables for Linux, macOS, and Windows, plus 
 
 The CLI jar is not a standalone fat jar. To run it on the JVM, put adf4j and its dependencies on the class or module path.
 
-The WASM build exposes `convert(json, config?)`, `analyze(json, config?)`, and `version()`. Configuration has `markdown` and `context` sections; callbacks remain Java-only. `analyze` reads only `context.attachments` from it. CLI and WASM share their result projection. See the [2.0 migration guide](migration-2.md) for examples, quality gates, and the portable JSON Schemas.
+The WASM build exposes `convert(json, config?)`, `analyze(json, config?)`, and `version()`. Configuration has `markdown` and `context` sections; callbacks remain Java-only. `analyze` reads only `context.attachments` from it. The CLI and the WASM build share the [portable configuration](#portable-configuration) and the [JSON output](#json-output).

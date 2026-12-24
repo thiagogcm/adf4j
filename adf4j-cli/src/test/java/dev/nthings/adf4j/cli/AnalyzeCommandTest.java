@@ -7,7 +7,7 @@ import static dev.nthings.adf4j.cli.CliTestSupport.run;
 import static dev.nthings.adf4j.cli.CliTestSupport.write;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.nthings.adf4j.AdfJson;
+import dev.nthings.adf4j.result.ResultJson;
 import java.nio.file.Path;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -46,11 +46,12 @@ class AnalyzeCommandTest {
     var result = run(SIMPLE_DOC, "analyze");
     assertThat(result.exitCode()).isZero();
     assertThat(JSON.readTree(result.out()).path("metadata").propertyNames())
-        .containsExactlyElementsOf(AdfJson.METADATA_SECTIONS);
+        .containsExactlyElementsOf(ResultJson.METADATA_SECTIONS);
     assertThat(result.out())
         .isEqualTo(
             """
             {
+              "$schema" : "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json",
               "ok" : true,
               "hasWarnings" : false,
               "diagnostics" : [ ],
@@ -99,6 +100,7 @@ class AnalyzeCommandTest {
         .isEqualTo(
             """
             {
+              "$schema" : "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json",
               "ok" : true,
               "hasWarnings" : false,
               "diagnostics" : [ ],
@@ -159,7 +161,7 @@ class AnalyzeCommandTest {
     assertThat(text)
         .contains("id=u1 text=@Ann")
         .contains("fileId=f1 title=null mediaType=null downloadUrl=null")
-        .contains("macro=pagetree root=Docs depth=2 all=false parameters={")
+        .contains("macro=PAGETREE root=Docs depth=2 all=false parameters={")
         .contains("page=Source excerptName=intro parameters={")
         .contains("name=null");
   }
@@ -175,7 +177,7 @@ class AnalyzeCommandTest {
     var result = run("{\"version\":1,\"type\":\"paragraph\"}", "analyze");
     assertThat(result.exitCode()).isEqualTo(ExitCodes.CONTENT_FAILURE);
     assertThat(JSON.readTree(result.out()).path("metadata").propertyNames())
-        .containsExactlyElementsOf(AdfJson.METADATA_SECTIONS);
+        .containsExactlyElementsOf(ResultJson.METADATA_SECTIONS);
     assertThat(result.err()).contains("[ERROR] INVALID_ROOT_NODE at /type:");
   }
 

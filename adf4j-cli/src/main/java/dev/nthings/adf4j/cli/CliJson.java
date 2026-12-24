@@ -1,7 +1,7 @@
 package dev.nthings.adf4j.cli;
 
-import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.result.OperationResult;
+import dev.nthings.adf4j.result.ResultJson;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +48,7 @@ final class CliJson {
   }
 
   ObjectNode result(OperationResult result) {
-    return (ObjectNode) mapper.readTree(AdfJson.writeResult(result));
+    return (ObjectNode) mapper.readTree(ResultJson.write(result));
   }
 
   /// The CLI spelling of a library enum constant, in option values and JSON output alike.

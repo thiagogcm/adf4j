@@ -2,6 +2,7 @@ package dev.nthings.adf4j.cli;
 
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.result.OperationResult;
+import dev.nthings.adf4j.result.ResultJson;
 import dev.nthings.adf4j.validation.AdfValidation;
 import org.aesh.command.CommandDefinition;
 import org.aesh.command.option.Option;
@@ -40,7 +41,7 @@ public class ValidateCommand extends Adf4jSubcommand {
 
     String output;
     if (format.equals("json")) {
-      output = AdfJson.writeResult(result, !common.compact) + "\n";
+      output = ResultJson.write(result, !common.compact) + "\n";
     } else {
       output = validateText(result);
     }

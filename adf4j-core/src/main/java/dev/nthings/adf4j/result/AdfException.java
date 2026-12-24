@@ -11,7 +11,11 @@ import java.util.List;
 public final class AdfException extends RuntimeException {
   private final List<Diagnostic> diagnostics;
 
+  /// Throws `IllegalArgumentException` when no diagnostic is an `ERROR`.
   public AdfException(List<Diagnostic> diagnostics) {
+    if (diagnostics.stream().noneMatch(d -> d.severity() == Diagnostic.Severity.ERROR)) {
+      throw new IllegalArgumentException("An AdfException needs an ERROR diagnostic");
+    }
     super(firstErrorMessage(diagnostics));
     this.diagnostics = List.copyOf(diagnostics);
   }

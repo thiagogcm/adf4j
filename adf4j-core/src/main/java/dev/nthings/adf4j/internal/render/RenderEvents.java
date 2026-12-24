@@ -218,7 +218,7 @@ public final class RenderEvents {
       case UnresolvedResource.PageTree missing ->
           unresolved(
                   Code.PAGE_TREE_UNRESOLVED, path, "Page tree", "root", missing.reference().root())
-              .withDetail("macro", Strings.kebabCase(missing.reference().macro()));
+              .withDetail("macro", missing.reference().macro().name());
       case UnresolvedResource.Excerpt missing ->
           unresolved(Code.EXCERPT_UNRESOLVED, path, "Excerpt", "page", missing.reference().page())
               .withDetail("excerptName", missing.reference().excerptName());

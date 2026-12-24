@@ -1,44 +1,72 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "adf4j portable conversion configuration",
+  "$id": "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/conversion-options.schema.json",
+  "title": "adf4j portable configuration",
+  "description": "A null value counts as an absent key.",
   "type": "object",
   "properties": {
-    "unknownNodePolicy": {
+    "$schema": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The URL or path of this schema, for editors."
+    },
+    "unknownNodes": {
       "enum": [
-        "placeholder",
-        "skip",
-        "preserve-raw",
-        "fail"
+        "PLACEHOLDER",
+        "SKIP",
+        "PRESERVE_RAW",
+        "FAIL",
+        null
       ]
     },
     "markdown": {
-      "type": "object",
+      "type": [
+        "object",
+        "null"
+      ],
       "properties": {
         "tableFallback": {
           "enum": [
-            "gfm-empty-header",
-            "gfm-promote-first-row",
-            "html"
+            "GFM_EMPTY_HEADER",
+            "GFM_PROMOTE_FIRST_ROW",
+            "HTML",
+            null
           ]
         },
         "imageSizeAttributes": {
-          "type": "boolean"
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "htmlVisualMarks": {
-          "type": "boolean"
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "collapseHardBreaks": {
-          "type": "boolean"
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "escapeParentheses": {
-          "type": "boolean"
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       },
-      "required": [],
       "additionalProperties": false
     },
     "context": {
-      "type": "object",
+      "type": [
+        "object",
+        "null"
+      ],
       "properties": {
         "title": {
           "type": [
@@ -47,13 +75,15 @@
           ]
         },
         "attachments": {
-          "type": "array",
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
             "type": "object",
             "properties": {
               "fileId": {
                 "type": "string",
-                "minLength": 1,
                 "pattern": "\\S"
               },
               "title": {
@@ -79,13 +109,12 @@
               "fileId"
             ],
             "additionalProperties": false
-          }
+          },
+          "description": "Absent means unknown. An empty array means that the page has no attachments."
         }
       },
-      "required": [],
       "additionalProperties": false
     }
   },
-  "required": [],
   "additionalProperties": false
 }

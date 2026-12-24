@@ -174,7 +174,7 @@ class WorkflowTests {
     var options =
         ConversionOptions.fromJson(
             """
-    {"markdown":{"tableFallback":"gfm-empty-header"},"context":{"title":"Report"}}
+    {"markdown":{"tableFallback":"GFM_EMPTY_HEADER"},"context":{"title":"Report"}}
     """);
     var doc = doc(table(tableRow(tableCell("first")), tableRow(tableCell("second"))));
     var result = options.toBuilder().build().convert(doc, options.context());

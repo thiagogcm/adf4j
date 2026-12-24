@@ -37,7 +37,7 @@ Method details:
 
 - `AdfJson.parse(String)` returns a `ParseResult` with an `AdfDocument` and parse diagnostics. `isSuccess()` tells whether it produced a document. It never throws on bad input.
 - `AdfJson.write(AdfDocument)` returns the document as ADF JSON.
-- `AdfJson.writeResult(result, pretty)` writes any result in the portable JSON contract the CLI and WASM emit. `AdfJson.METADATA_SECTIONS` lists the keys of its `metadata` object in output order.
+- `ResultJson.write(result, pretty)` writes any result as the [portable JSON](reference.md#json-output) that the CLI and WASM emit. `ResultJson.METADATA_SECTIONS` lists the keys of its `metadata` object in output order.
 - `AdfAnalysis.analyze(String|ParseResult|AdfDocument)` returns `AnalysisResult` with metadata and parse diagnostics. It needs only the `adf4j-core` artifact. Check `isSuccess()` before using the metadata. To learn what a conversion loses, call `convert` and read its diagnostics.
 - `convert(String|ParseResult|AdfDocument|ExcerptDefinition)` returns `MarkdownResult`.
 - Every `analyze` and `convert` also takes a `DocumentContext` as its second argument.
@@ -224,6 +224,8 @@ AdfToMarkdown converter = options.toBuilder()
     .build();
 MarkdownResult result = converter.convert(adfJson, options.context());
 ```
+
+Invalid JSON throws `AdfException`. Its message names the full key, such as `context.attachments[0].fileId`, and the `path()` of its diagnostic points into the configuration. To report the failure like any other result, as the WASM build does, pass the exception to `MarkdownResult.failed(...)` or `AnalysisResult.failed(...)`.
 
 ## Resolving media and attachments
 

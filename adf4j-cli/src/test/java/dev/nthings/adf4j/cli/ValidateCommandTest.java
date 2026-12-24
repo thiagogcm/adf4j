@@ -54,6 +54,7 @@ class ValidateCommandTest {
         .isEqualTo(
             """
             {
+              "$schema" : "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json",
               "ok" : true,
               "hasWarnings" : false,
               "diagnostics" : [ ]
