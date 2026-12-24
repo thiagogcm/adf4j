@@ -16,10 +16,11 @@ import dev.nthings.adf4j.ast.Attributes;
 import dev.nthings.adf4j.ast.Media;
 import dev.nthings.adf4j.ast.MediaGroup;
 import dev.nthings.adf4j.ast.MediaSingle;
+import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.metadata.AttachmentReference;
 import dev.nthings.adf4j.metadata.ContentMetadata;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import java.util.List;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
@@ -52,7 +53,7 @@ class MediaAndMacroMetadataTests {
             doc(mediaSingle(link("https://l.example"), external("https://i.example/a.png"))));
 
     assertThat(result.body()).isEqualTo("[![media](https://i.example/a.png)](https://l.example)");
-    assertThat(result.metadata().externalUrls())
+    assertThat(result.metadata().links())
         .containsExactly("https://l.example", "https://i.example/a.png");
   }
 
@@ -60,7 +61,7 @@ class MediaAndMacroMetadataTests {
   void a_page_link_mark_on_a_media_single_is_a_page_reference() {
     var page = "https://x.atlassian.net/wiki/spaces/S/pages/123/T";
 
-    assertThat(metadata(doc(mediaSingle(link(page), external("https://i/a.png")))).pageIds())
+    assertThat(metadata(doc(mediaSingle(link(page), external("https://i/a.png")))).pages())
         .containsExactly("123");
   }
 
@@ -69,7 +70,7 @@ class MediaAndMacroMetadataTests {
     var document = doc(mediaSingle(link("https://l.example"), paragraph(text("stray"))));
 
     assertThat(CONVERTER.toMarkdown(document)).isEmpty();
-    assertThat(metadata(document).externalUrls()).isEmpty();
+    assertThat(metadata(document).links()).isEmpty();
   }
 
   @Test
@@ -79,7 +80,7 @@ class MediaAndMacroMetadataTests {
             doc(paragraph(text("x", link("https://first.example"), link("https://last.example")))));
 
     assertThat(result.body()).isEqualTo("[x](https://last.example)");
-    assertThat(result.metadata().externalUrls()).containsExactly("https://last.example");
+    assertThat(result.metadata().links()).containsExactly("https://last.example");
   }
 
   @Test
@@ -89,7 +90,7 @@ class MediaAndMacroMetadataTests {
             doc(paragraph(text("x", link("https://first.example"), mark("link", "{}")))));
 
     assertThat(result.body()).isEqualTo("x");
-    assertThat(result.metadata().externalUrls()).isEmpty();
+    assertThat(result.metadata().links()).isEmpty();
   }
 
   @Test
@@ -114,7 +115,7 @@ class MediaAndMacroMetadataTests {
                     doc(
                         node("mediaGroup", "{}", external("https://a/1.png")),
                         mediaSingle("", external("https://b/2.png"), caption)))
-                .externalUrls())
+                .links())
         .containsExactly("https://a/1.png", "https://b/2.png", "https://caption.example");
   }
 
@@ -154,7 +155,7 @@ class MediaAndMacroMetadataTests {
                     node("caption", "{}", text("second", link("https://caption.example"))))));
 
     assertThat(result.body()).contains("first").contains("second");
-    assertThat(result.metadata().externalUrls()).contains("https://caption.example");
+    assertThat(result.metadata().links()).contains("https://caption.example");
   }
 
   @Test
@@ -165,17 +166,17 @@ class MediaAndMacroMetadataTests {
             "media",
             "{\"type\":\"external\",\"id\":\"f2\",\"__fileName\":\"a.png\",\"url\":\"https://i/2\"}");
 
-    assertThat(metadata(doc(mediaSingle("", file), mediaSingle("", named))).attachmentRefs())
+    assertThat(metadata(doc(mediaSingle("", file), mediaSingle("", named))).attachments())
         .containsExactly(
-            new AttachmentReference("f1", null, null),
-            new AttachmentReference("f2", "a.png", "image/png"));
+            new AttachmentReferenceRecord("f1", null, null, null),
+            new AttachmentReferenceRecord("f2", "a.png", "image/png", null));
   }
 
   @Test
   void a_local_id_is_not_a_file_id() {
     var media = atom("media", "{\"type\":\"file\",\"localId\":\"editor-1\"}");
 
-    assertThat(metadata(doc(mediaSingle("", media))).attachmentRefs()).isEmpty();
+    assertThat(metadata(doc(mediaSingle("", media))).attachments()).isEmpty();
   }
 
   @Test
@@ -195,7 +196,9 @@ class MediaAndMacroMetadataTests {
   void bodied_macros_that_render_a_placeholder_record_nothing() {
     var inventory =
         ConversionOptions.defaults()
-            .withAttachments(List.of(new AttachmentReference("1", "a.pdf", "application/pdf")));
+            .withAttachments(
+                List.of(
+                    AttachmentEntry.of("1").withTitle("a.pdf").withMediaType("application/pdf")));
     var body = paragraph(text("b"));
     var pdf = "{\"name\":{\"value\":\"a.pdf\"}}";
     var page = "{\"\":{\"value\":\"Page\"}}";
@@ -212,9 +215,9 @@ class MediaAndMacroMetadataTests {
       var result = AdfToMarkdown.with(inventory).convert(document);
 
       assertThat(result.body()).contains("Extension");
-      assertThat(result.metadata().pageTreeRefs()).isEmpty();
-      assertThat(result.metadata().excerptRefs()).isEmpty();
-      assertThat(result.metadata().attachmentRefs()).isEmpty();
+      assertThat(result.metadata().pageTrees()).isEmpty();
+      assertThat(result.metadata().excerptIncludes()).isEmpty();
+      assertThat(result.metadata().attachments()).isEmpty();
     }
   }
 
@@ -222,7 +225,9 @@ class MediaAndMacroMetadataTests {
   void the_same_macros_without_a_body_keep_recording() {
     var inventory =
         ConversionOptions.defaults()
-            .withAttachments(List.of(new AttachmentReference("1", "a.pdf", "application/pdf")));
+            .withAttachments(
+                List.of(
+                    AttachmentEntry.of("1").withTitle("a.pdf").withMediaType("application/pdf")));
     var metadata =
         AdfToMarkdown.with(inventory)
             .convert(
@@ -232,9 +237,9 @@ class MediaAndMacroMetadataTests {
                     macro("extension", "attachments", "{}")))
             .metadata();
 
-    assertThat(metadata.pageTreeRefs()).hasSize(1);
-    assertThat(metadata.excerptRefs()).hasSize(1);
-    assertThat(metadata.attachmentRefs()).hasSize(1);
+    assertThat(metadata.pageTrees()).hasSize(1);
+    assertThat(metadata.excerptIncludes()).hasSize(1);
+    assertThat(metadata.attachments()).hasSize(1);
   }
 
   @Test
@@ -253,7 +258,7 @@ class MediaAndMacroMetadataTests {
                     "{\"name\":{\"value\":\"e\"}}",
                     paragraph(text("y")))));
 
-    assertThat(result.metadata().externalUrls()).containsExactly("https://in.body");
+    assertThat(result.metadata().links()).containsExactly("https://in.body");
     assertThat(result.metadata().excerpts()).hasSize(1);
   }
 

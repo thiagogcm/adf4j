@@ -1,7 +1,7 @@
 package dev.nthings.adf4j.cli;
 
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.result.AdfException;
 import java.nio.file.Path;
 import java.util.List;
@@ -19,7 +19,7 @@ final class AttachmentOptions {
   @Nullable String path;
 
   /// Inventory entries, or `null` without the flag. An empty inventory is still authoritative.
-  @Nullable List<AttachmentReference> read(CliJson json) {
+  @Nullable List<AttachmentEntry> read(CliJson json) {
     if (path == null) {
       return null;
     }

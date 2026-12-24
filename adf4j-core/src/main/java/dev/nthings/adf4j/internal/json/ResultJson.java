@@ -6,8 +6,8 @@ import dev.nthings.adf4j.metadata.AttachmentReference;
 import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
-import dev.nthings.adf4j.metadata.HeadingReference;
 import dev.nthings.adf4j.metadata.MentionReference;
+import dev.nthings.adf4j.metadata.OutlineHeading;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.result.AnalysisResult;
 import dev.nthings.adf4j.result.ConversionResult;
@@ -67,16 +67,16 @@ public final class ResultJson {
 
   private static final List<Section> SECTIONS =
       List.of(
-          new Section("pageIds", metadata -> strings(metadata.pageIds())),
-          new Section("externalUrls", metadata -> strings(metadata.externalUrls())),
-          new Section("mentionRefs", metadata -> nodes(metadata.mentionRefs(), ResultJson::node)),
-          new Section(
-              "attachmentRefs", metadata -> nodes(metadata.attachmentRefs(), ResultJson::node)),
+          new Section("pages", metadata -> strings(metadata.pages())),
+          new Section("links", metadata -> strings(metadata.links())),
+          new Section("mentions", metadata -> nodes(metadata.mentions(), ResultJson::node)),
+          new Section("attachments", metadata -> nodes(metadata.attachments(), ResultJson::node)),
           new Section("referencedFileIds", metadata -> strings(metadata.referencedFileIds())),
-          new Section("pageTreeRefs", metadata -> nodes(metadata.pageTreeRefs(), ResultJson::node)),
-          new Section("excerptRefs", metadata -> nodes(metadata.excerptRefs(), ResultJson::node)),
+          new Section("pageTrees", metadata -> nodes(metadata.pageTrees(), ResultJson::node)),
+          new Section(
+              "excerptIncludes", metadata -> nodes(metadata.excerptIncludes(), ResultJson::node)),
           new Section("excerpts", metadata -> nodes(metadata.excerpts(), ResultJson::node)),
-          new Section("outline", metadata -> nodes(metadata.outline(), ResultJson::node)));
+          new Section("headings", metadata -> nodes(metadata.headings(), ResultJson::node)));
 
   /// Keys of the `metadata` object, in output order.
   public static final List<String> SECTION_NAMES = SECTIONS.stream().map(Section::name).toList();
@@ -177,7 +177,7 @@ public final class ResultJson {
     return item;
   }
 
-  private static ObjectNode node(HeadingReference heading) {
+  private static ObjectNode node(OutlineHeading heading) {
     var item = JSON.createObjectNode();
     item.put("level", heading.level());
     item.put("text", heading.text());

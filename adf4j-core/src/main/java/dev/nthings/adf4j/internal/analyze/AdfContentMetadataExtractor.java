@@ -17,9 +17,11 @@ import dev.nthings.adf4j.ast.Mention;
 import dev.nthings.adf4j.ast.Text;
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.AttachmentInventory;
+import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
 import dev.nthings.adf4j.internal.AttachmentReferences;
 import dev.nthings.adf4j.internal.ConfluenceMetadata;
 import dev.nthings.adf4j.internal.ConfluenceSupport;
+import dev.nthings.adf4j.internal.ContentMetadataRecord;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.Attachments;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.Excerpt;
@@ -31,9 +33,10 @@ import dev.nthings.adf4j.metadata.AttachmentReference;
 import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
-import dev.nthings.adf4j.metadata.HeadingReference;
 import dev.nthings.adf4j.metadata.MentionReference;
+import dev.nthings.adf4j.metadata.OutlineHeading;
 import dev.nthings.adf4j.metadata.PageTreeReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -44,13 +47,13 @@ import org.jspecify.annotations.Nullable;
 /// instance per document.
 final class AdfContentMetadataExtractor implements NodeVisitor {
 
-  private final LinkedHashSet<String> pageIds = new LinkedHashSet<>();
-  private final LinkedHashSet<String> externalUrls = new LinkedHashSet<>();
-  private final LinkedHashSet<MentionReference> mentionRefs = new LinkedHashSet<>();
-  private final LinkedHashMap<String, AttachmentFacts> attachmentRefs = new LinkedHashMap<>();
+  private final LinkedHashSet<String> pages = new LinkedHashSet<>();
+  private final LinkedHashSet<String> links = new LinkedHashSet<>();
+  private final LinkedHashSet<MentionReference> mentions = new LinkedHashSet<>();
+  private final LinkedHashMap<String, AttachmentFacts> attachments = new LinkedHashMap<>();
   // Occurrences, not sets: repeated tree and excerpt macros are themselves a signal.
-  private final ArrayList<PageTreeReference> pageTreeRefs = new ArrayList<>();
-  private final ArrayList<ExcerptIncludeReference> excerptRefs = new ArrayList<>();
+  private final ArrayList<PageTreeReference> pageTrees = new ArrayList<>();
+  private final ArrayList<ExcerptIncludeReference> excerptIncludes = new ArrayList<>();
   private final ArrayList<ExcerptDefinition> excerpts = new ArrayList<>();
   private final AttachmentInventory inventory;
 
@@ -84,24 +87,24 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
     }
   }
 
-  ContentMetadata build(List<HeadingReference> outline) {
-    var attachments = new ArrayList<AttachmentReference>(attachmentRefs.size());
-    attachmentRefs.forEach(
-        (fileId, facts) -> attachments.add(facts.reference(fileId, inventory.byFileId(fileId))));
-    return new ContentMetadata(
-        List.copyOf(pageIds),
-        List.copyOf(externalUrls),
-        List.copyOf(mentionRefs),
-        attachments,
-        List.copyOf(pageTreeRefs),
-        List.copyOf(excerptRefs),
-        List.copyOf(excerpts),
-        List.copyOf(outline));
+  ContentMetadata build(List<OutlineHeading> headings) {
+    var references = new ArrayList<AttachmentReference>(attachments.size());
+    attachments.forEach(
+        (fileId, facts) -> references.add(facts.reference(fileId, inventory.byFileId(fileId))));
+    return new ContentMetadataRecord(
+        List.copyOf(pages),
+        List.copyOf(links),
+        List.copyOf(mentions),
+        references,
+        pageTrees,
+        excerptIncludes,
+        excerpts,
+        headings);
   }
 
   private void collectMention(Mention mention) {
     var id = Strings.firstNonBlankStripped(mention.id(), mention.localId());
-    mentionRefs.add(new MentionReference(id, mention.text()));
+    mentions.add(new MentionReference(id, mention.text()));
   }
 
   private void collectLinkMarks(List<AdfMark> marks) {
@@ -118,25 +121,25 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
     }
     var pageNodeId = ConfluenceSupport.pageNodeId(normalized, ConfluenceMetadata.from(attrs));
     if (pageNodeId != null) {
-      pageIds.add(pageNodeId);
+      pages.add(pageNodeId);
       return;
     }
-    externalUrls.add(normalized);
+    links.add(normalized);
   }
 
   private void collectMedia(AdfMedia media) {
     collectLinkMarks(media.marks());
-    upsertAttachmentRef(media);
+    collectAttachment(media);
 
     if ("external".equalsIgnoreCase(Strings.trimToNull(media.sourceType()))) {
       var url = Strings.trimToNull(media.url());
       if (url != null) {
-        externalUrls.add(url);
+        links.add(url);
       }
     }
   }
 
-  private void upsertAttachmentRef(AdfMedia media) {
+  private void collectAttachment(AdfMedia media) {
     var fileId = Strings.trimToNull(media.id());
     if (fileId == null) {
       return;
@@ -147,21 +150,24 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
     var entry = inventory.byFileId(fileId);
     var titleForGuess = title != null || entry == null ? title : entry.title();
     var guessedMediaType = AttachmentReferences.inferMediaType(titleForGuess);
-    mergeAttachmentRef(fileId, new AttachmentFacts(title, mediaType, guessedMediaType));
+    mergeAttachment(fileId, new AttachmentFacts(title, mediaType, guessedMediaType));
   }
 
   private void collectExtension(AdfExtension extension) {
     switch (ConfluenceMacro.of(extension)) {
       // A media node in disguise: its file id is referenced like any media id.
       case InlineMediaImage(var media) -> collectMedia(media);
-      case PageTree(var reference) -> pageTreeRefs.add(reference);
-      case ExcerptInclude(var reference) -> excerptRefs.add(reference);
+      case PageTree(var reference) -> pageTrees.add(reference);
+      case ExcerptInclude(var reference) -> excerptIncludes.add(reference);
       // Expands to the inventory: each entry counts. With none, it adds nothing (as viewpdf).
-      case Attachments _ -> inventory.entries().forEach(this::upsertAttachmentRef);
+      case Attachments _ ->
+          inventory.entries().stream()
+              .map(AttachmentReferenceRecord::of)
+              .forEach(this::collectAttachment);
       case ViewPdf _ -> {
         var reference = AttachmentReferences.resolve(extension.macroParams(), inventory);
         if (reference != null) {
-          upsertAttachmentRef(reference);
+          collectAttachment(reference);
         }
       }
       default -> {}
@@ -175,8 +181,8 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
     }
   }
 
-  private void upsertAttachmentRef(AttachmentReference attachmentReference) {
-    mergeAttachmentRef(
+  private void collectAttachment(AttachmentReference attachmentReference) {
+    mergeAttachment(
         attachmentReference.fileId(),
         new AttachmentFacts(
             Strings.firstNonBlank(attachmentReference.title()),
@@ -185,10 +191,9 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
   }
 
   // One entry per file, keyed by the inventory's spelling of the id when there is one.
-  private void mergeAttachmentRef(String fileId, AttachmentFacts facts) {
+  private void mergeAttachment(String fileId, AttachmentFacts facts) {
     var entry = inventory.byFileId(fileId);
-    attachmentRefs.merge(
-        entry == null ? fileId : entry.fileId(), facts, AttachmentFacts::updatedWith);
+    attachments.merge(entry == null ? fileId : entry.fileId(), facts, AttachmentFacts::updatedWith);
   }
 
   // Facts the document states about a file, each null or non-blank. The latest mention wins. The
@@ -203,12 +208,12 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
           Strings.firstNonBlank(newer.guessedMediaType, guessedMediaType));
     }
 
-    AttachmentReference reference(String fileId, @Nullable AttachmentReference entry) {
+    AttachmentReference reference(String fileId, @Nullable AttachmentEntry entry) {
       if (entry == null) {
-        return new AttachmentReference(
-            fileId, title, Strings.firstNonBlank(mediaType, guessedMediaType));
+        return new AttachmentReferenceRecord(
+            fileId, title, Strings.firstNonBlank(mediaType, guessedMediaType), null);
       }
-      return new AttachmentReference(
+      return new AttachmentReferenceRecord(
           fileId,
           Strings.firstNonBlank(title, entry.title()),
           Strings.firstNonBlank(mediaType, entry.mediaType(), guessedMediaType),

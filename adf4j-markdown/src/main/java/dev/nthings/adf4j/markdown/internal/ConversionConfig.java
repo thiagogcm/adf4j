@@ -4,7 +4,7 @@ import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.TableFallback;
-import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;
@@ -83,7 +83,7 @@ public final class ConversionConfig {
         if (!attachments.isArray()) {
           throw new IllegalArgumentException("attachments must be an array");
         }
-        var entries = new ArrayList<AttachmentReference>();
+        var entries = new ArrayList<AttachmentEntry>();
         for (var entry : attachments) {
           object(entry, Set.of("fileId", "title", "mediaType", "downloadUrl"));
           var id = string(entry, "fileId");
@@ -91,11 +91,10 @@ public final class ConversionConfig {
             throw new IllegalArgumentException("attachment fileId is required");
           }
           entries.add(
-              new AttachmentReference(
-                  id,
-                  string(entry, "title"),
-                  string(entry, "mediaType"),
-                  string(entry, "downloadUrl")));
+              AttachmentEntry.of(id)
+                  .withTitle(string(entry, "title"))
+                  .withMediaType(string(entry, "mediaType"))
+                  .withDownloadUrl(string(entry, "downloadUrl")));
         }
         options = options.withAttachments(entries);
       }

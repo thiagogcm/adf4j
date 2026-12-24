@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import dev.nthings.adf4j.AdfJson;
+import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
 import dev.nthings.adf4j.internal.engine.AdfPipeline;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.io.IOException;
@@ -22,7 +24,7 @@ class ContentMetadataTests {
     return metadata(adf, DocumentContext.defaults());
   }
 
-  private static ContentMetadata metadata(String adf, List<AttachmentReference> inventory) {
+  private static ContentMetadata metadata(String adf, List<AttachmentEntry> inventory) {
     return metadata(adf, new DocumentContext(inventory, null));
   }
 
@@ -39,75 +41,92 @@ class ContentMetadataTests {
       throws Exception {
     var inventory =
         List.of(
-            new AttachmentReference(
-                "file-pdf-123",
-                "Open_Finance_cadastro_diretorio_passo_a_passo.pdf",
-                "application/pdf"));
+            AttachmentEntry.of("file-pdf-123")
+                .withTitle("Open_Finance_cadastro_diretorio_passo_a_passo.pdf")
+                .withMediaType("application/pdf"));
 
     var metadata = metadata(spec("lista-participantes-viewpdf"), inventory);
 
-    assertThat(metadata.pageIds()).isEmpty();
-    assertThat(metadata.externalUrls())
+    assertThat(metadata.pages()).isEmpty();
+    assertThat(metadata.links())
         .containsExactly(
             "https://data.directory.openbankingbrasil.org.br/participants",
             "https://github.com/OpenBanking-Brasil/specs-directory/blob/main/swagger_participants.yaml",
             "https://openfinancebrasil.atlassian.net/wiki/download/attachments/7996604/Open_Finance_cadastro_diretorio_passo_a_passo.pdf?api=v2");
-    assertThat(metadata.attachmentRefs())
+    assertThat(metadata.attachments())
         .singleElement()
         .isEqualTo(
-            new AttachmentReference(
+            new AttachmentReferenceRecord(
                 "file-pdf-123",
                 "Open_Finance_cadastro_diretorio_passo_a_passo.pdf",
-                "application/pdf"));
+                "application/pdf",
+                null));
   }
 
   @Test
   void extract_deduplicates_repeated_refs_and_preserves_first_seen_encounter_order()
       throws Exception {
     var adf = spec("deduplicate-references");
-    var inventory = List.of(new AttachmentReference("file-pdf-1", "guide.pdf", "application/pdf"));
+    var inventory =
+        List.of(
+            AttachmentEntry.of("file-pdf-1")
+                .withTitle("guide.pdf")
+                .withMediaType("application/pdf"));
 
     var metadata = metadata(adf, inventory);
 
-    assertThat(metadata.pageIds()).containsExactly("12345", "67890");
-    assertThat(metadata.externalUrls())
+    assertThat(metadata.pages()).containsExactly("12345", "67890");
+    assertThat(metadata.links())
         .containsExactly(
             "https://external.example.com/docs", "https://cdn.example.com/diagram.png");
-    assertThat(metadata.attachmentRefs())
+    assertThat(metadata.attachments())
         .containsExactly(
-            new AttachmentReference("asset-22", "diagram.png", "image/png"),
-            new AttachmentReference("file-pdf-1", "guide.pdf", "application/pdf"));
+            new AttachmentReferenceRecord("asset-22", "diagram.png", "image/png", null),
+            new AttachmentReferenceRecord("file-pdf-1", "guide.pdf", "application/pdf", null));
   }
 
   @Test
   void a_media_node_in_the_inventory_is_enriched_with_what_it_lacks() {
     // A Confluence file node: the only hint at its kind is the coarse `type`.
     var inventory =
-        List.of(new AttachmentReference("f1", "plan.pdf", "application/pdf", "https://x/1"));
+        List.of(
+            AttachmentEntry.of("f1")
+                .withTitle("plan.pdf")
+                .withMediaType("application/pdf")
+                .withDownloadUrl("https://x/1"));
 
     var metadata = metadata(media("f1", ""), inventory);
 
-    assertThat(metadata.attachmentRefs())
+    assertThat(metadata.attachments())
         .containsExactly(
-            new AttachmentReference("f1", "plan.pdf", "application/pdf", "https://x/1"));
+            new AttachmentReferenceRecord("f1", "plan.pdf", "application/pdf", "https://x/1"));
   }
 
   @Test
   void a_media_node_keeps_what_it_has_over_the_inventory() {
     var inventory =
-        List.of(new AttachmentReference("f1", "plan.pdf", "application/pdf", "https://x/1"));
+        List.of(
+            AttachmentEntry.of("f1")
+                .withTitle("plan.pdf")
+                .withMediaType("application/pdf")
+                .withDownloadUrl("https://x/1"));
     var ownFields = ", \"__fileName\": \"own.png\", \"__fileMimeType\": \"image/png\"";
 
     var metadata = metadata(media("f1", ownFields), inventory);
 
-    assertThat(metadata.attachmentRefs())
-        .containsExactly(new AttachmentReference("f1", "own.png", "image/png", "https://x/1"));
+    assertThat(metadata.attachments())
+        .containsExactly(
+            new AttachmentReferenceRecord("f1", "own.png", "image/png", "https://x/1"));
   }
 
   @Test
   void a_repeated_media_node_lacking_fields_does_not_replace_the_ones_another_node_set() {
     var inventory =
-        List.of(new AttachmentReference("f1", "plan.pdf", "application/pdf", "https://x/1"));
+        List.of(
+            AttachmentEntry.of("f1")
+                .withTitle("plan.pdf")
+                .withMediaType("application/pdf")
+                .withDownloadUrl("https://x/1"));
     var repeated =
         """
         {"type": "doc", "version": 1, "content": [
@@ -120,40 +139,48 @@ class ContentMetadataTests {
 
     var metadata = metadata(repeated, inventory);
 
-    assertThat(metadata.attachmentRefs())
+    assertThat(metadata.attachments())
         .containsExactly(
-            new AttachmentReference("f1", "own.pdf", "application/pdf", "https://x/1"));
+            new AttachmentReferenceRecord("f1", "own.pdf", "application/pdf", "https://x/1"));
   }
 
   @Test
   void inventory_lookup_ignores_case_and_surrounding_whitespace_of_the_file_id() {
-    var inventory = List.of(new AttachmentReference("F1", "plan.pdf", null, "https://x/1"));
+    var inventory =
+        List.of(AttachmentEntry.of("F1").withTitle("plan.pdf").withDownloadUrl("https://x/1"));
 
     var metadata = metadata(media("f1", ""), inventory);
 
-    assertThat(metadata.attachmentRefs())
+    assertThat(metadata.attachments())
         .containsExactly(
-            new AttachmentReference("F1", "plan.pdf", "application/pdf", "https://x/1"));
+            new AttachmentReferenceRecord("F1", "plan.pdf", "application/pdf", "https://x/1"));
   }
 
   @Test
   void a_media_node_outside_the_inventory_is_left_as_it_is() {
-    var inventory = List.of(new AttachmentReference("f2", "plan.pdf", null, "https://x/2"));
+    var inventory =
+        List.of(AttachmentEntry.of("f2").withTitle("plan.pdf").withDownloadUrl("https://x/2"));
 
     var metadata = metadata(media("f1", ""), inventory);
 
-    assertThat(metadata.attachmentRefs())
-        .containsExactly(new AttachmentReference("f1", null, null));
+    assertThat(metadata.attachments())
+        .containsExactly(new AttachmentReferenceRecord("f1", null, null, null));
   }
 
   @Test
   void attachment_macros_carry_the_inventory_download_url() {
     var inventory =
-        List.of(new AttachmentReference("f1", "guide.pdf", "application/pdf", "https://x/1"));
+        List.of(
+            AttachmentEntry.of("f1")
+                .withTitle("guide.pdf")
+                .withMediaType("application/pdf")
+                .withDownloadUrl("https://x/1"));
 
     var metadata = metadata(viewPdf("guide.pdf"), inventory);
 
-    assertThat(metadata.attachmentRefs()).isEqualTo(inventory);
+    assertThat(metadata.attachments())
+        .containsExactly(
+            new AttachmentReferenceRecord("f1", "guide.pdf", "application/pdf", "https://x/1"));
   }
 
   private static String media(String id, String extraAttrs) {
@@ -246,7 +273,7 @@ class ContentMetadataTests {
                 """);
 
     // The keyword root normalizes to null, the same way PageTreeReference.root() reports it.
-    assertThat(metadata.pageTreeRefs())
+    assertThat(metadata.pageTrees())
         .containsExactly(
             new PageTreeReference(PageTreeMacro.PAGETREE, "Docs Home", Map.of("root", "Docs Home")),
             new PageTreeReference(PageTreeMacro.CHILDREN, null, Map.of("page", "@self")));
@@ -272,15 +299,15 @@ class ContentMetadataTests {
                 }
                 """);
 
-    assertThat(metadata.mentionRefs()).containsExactly(new MentionReference("user-9", "@Ada"));
+    assertThat(metadata.mentions()).containsExactly(new MentionReference("user-9", "@Ada"));
   }
 
   @Test
   void extract_populates_the_heading_outline_with_levels_text_and_anchors() throws IOException {
     var metadata = metadata(spec("anchor-macros"));
 
-    assertThat(metadata.outline())
-        .containsExactly(new HeadingReference(2, "Section A", "custom-section"));
+    assertThat(metadata.headings())
+        .containsExactly(new OutlineHeading(2, "Section A", "custom-section"));
   }
 
   @Test
@@ -299,11 +326,11 @@ class ContentMetadataTests {
                 }
                 """);
 
-    assertThat(metadata.outline())
+    assertThat(metadata.headings())
         .containsExactly(
-            new HeadingReference(2, "Section", "section"),
-            new HeadingReference(3, "Section", "section-1"),
-            new HeadingReference(3, "Section", "section-2"));
+            new OutlineHeading(2, "Section", "section"),
+            new OutlineHeading(3, "Section", "section-1"),
+            new OutlineHeading(3, "Section", "section-2"));
   }
 
   @Test
@@ -329,11 +356,11 @@ class ContentMetadataTests {
             ]}
             """);
 
-    assertThat(metadata.excerptRefs())
+    assertThat(metadata.excerptIncludes())
         .extracting(ExcerptIncludeReference::page, ExcerptIncludeReference::excerptName)
         .containsExactly(tuple("Source Page", null), tuple("Source Page", "Known Issues"));
-    // Title-based references stay out of pageIds, which carries page node ids.
-    assertThat(metadata.pageIds()).isEmpty();
+    // Title-based references stay out of pages, which carries page node ids.
+    assertThat(metadata.pages()).isEmpty();
   }
 
   @Test

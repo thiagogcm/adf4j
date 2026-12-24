@@ -27,8 +27,8 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.metadata.AttachmentReference;
 import dev.nthings.adf4j.metadata.ContentMetadata;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.time.LocalDate;
@@ -178,17 +178,19 @@ class ConverterTests {
   void the_attachment_inventory_is_bound_to_the_converter() {
     var inventory =
         List.of(
-            new AttachmentReference("asset-1", null, null, "url-a"),
-            new AttachmentReference("file-pdf-1", "guide.pdf", "application/pdf"));
+            AttachmentEntry.of("asset-1").withDownloadUrl("url-a"),
+            AttachmentEntry.of("file-pdf-1")
+                .withTitle("guide.pdf")
+                .withMediaType("application/pdf"));
     var withInventory = AdfToMarkdown.with(ConversionOptions.defaults().withAttachments(inventory));
 
     var unknown = CONVERTER.analyze(MEDIA_AND_MACRO).metadata();
     var known = withInventory.analyze(MEDIA_AND_MACRO).metadata();
 
     assertThat(unknown.referencedFileIds()).containsExactly("asset-1");
-    assertThat(unknown.attachmentRefs().getFirst().downloadUrl()).isNull();
+    assertThat(unknown.attachments().getFirst().downloadUrl()).isNull();
     assertThat(known.referencedFileIds()).containsExactly("asset-1", "file-pdf-1");
-    assertThat(known.attachmentRefs().getFirst().downloadUrl()).isEqualTo("url-a");
+    assertThat(known.attachments().getFirst().downloadUrl()).isEqualTo("url-a");
   }
 
   private static AdfToMarkdown withMediaResolver(String prefix) {

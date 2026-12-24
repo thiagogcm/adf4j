@@ -1,5 +1,5 @@
-/** An attachment known to the caller, used to resolve attachment references. */
-export interface Adf4jAttachment {
+/** One file of the page's attachment inventory, supplied by the caller. */
+export interface Adf4jAttachmentEntry {
   fileId: string;
   title?: string | null;
   mediaType?: string | null;
@@ -19,7 +19,7 @@ export interface Adf4jConfig {
   context?: {
     title?: string | null;
     /** Absent means unknown; an empty array is an authoritative empty inventory. */
-    attachments?: Adf4jAttachment[];
+    attachments?: Adf4jAttachmentEntry[];
   };
 }
 
@@ -35,6 +35,14 @@ export interface Adf4jDiagnostic {
   details: Record<string, string>;
 }
 
+/** A file that the document embeds or links, completed from the attachment inventory. */
+export interface Adf4jAttachmentReference {
+  fileId: string;
+  title: string | null;
+  mediaType: string | null;
+  downloadUrl: string | null;
+}
+
 /** A page-tree macro (`pagetree` or `children`) found in the document. */
 export interface Adf4jPageTreeReference {
   macro: 'pagetree' | 'children';
@@ -44,8 +52,8 @@ export interface Adf4jPageTreeReference {
   parameters: Record<string, string>;
 }
 
-/** An excerpt-include macro referencing another page's excerpt. */
-export interface Adf4jExcerptReference {
+/** An `excerpt-include` macro. `page` is its unnamed parameter; `parameters` holds the named ones. */
+export interface Adf4jExcerptIncludeReference {
   page: string;
   excerptName: string | null;
   parameters: Record<string, string>;
@@ -53,15 +61,18 @@ export interface Adf4jExcerptReference {
 
 /** Source metadata extracted from the document. Custom renderer output is not analyzed. */
 export interface Adf4jMetadata {
-  pageIds: string[];
-  externalUrls: string[];
+  /** Node ids of the Confluence pages that links and cards point to. */
+  pages: string[];
+  /** URLs of the other links and cards, and of external media. */
+  links: string[];
+  mentions: { id: string | null; text: string | null }[];
+  attachments: Adf4jAttachmentReference[];
+  /** The file ids of `attachments`. */
   referencedFileIds: string[];
-  mentionRefs: { id: string | null; text: string | null }[];
-  attachmentRefs: Adf4jAttachment[];
-  pageTreeRefs: Adf4jPageTreeReference[];
-  excerptRefs: Adf4jExcerptReference[];
+  pageTrees: Adf4jPageTreeReference[];
+  excerptIncludes: Adf4jExcerptIncludeReference[];
   excerpts: { name: string | null }[];
-  outline: { level: number; text: string; anchor: string }[];
+  headings: { level: number; text: string; anchor: string }[];
 }
 
 /** A dependency missing from the output. `kind` says which value identifies it. */
@@ -76,12 +87,12 @@ export type Adf4jUnresolvedResource = {
       kind: 'MEDIA';
       media: { id: string | null; collection: string | null; localId: string | null };
     }
-  | { kind: 'ATTACHMENT'; reference: Adf4jAttachment }
+  | { kind: 'ATTACHMENT'; reference: Adf4jAttachmentReference }
   | { kind: 'UNLISTED_ATTACHMENT'; name: string | null }
   | { kind: 'ATTACHMENT_INVENTORY' }
   | { kind: 'PAGE'; pageId: string }
   | { kind: 'PAGE_TREE'; reference: Adf4jPageTreeReference }
-  | { kind: 'EXCERPT'; reference: Adf4jExcerptReference }
+  | { kind: 'EXCERPT'; reference: Adf4jExcerptIncludeReference }
 );
 
 interface Outcome {

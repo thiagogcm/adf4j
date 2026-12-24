@@ -21,7 +21,7 @@ final class HeadingAnchors {
     if (explicit != null || renderedBlank) {
       return explicit;
     }
-    var reference = outline.referenceAt(path);
+    var reference = outline.headingAt(path);
     if (reference == null || !outline.isTocReferenced(heading.level())) {
       return null;
     }

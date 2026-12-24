@@ -58,7 +58,7 @@ Only the three library artifacts are published to Maven Central. `adf4j-markdown
 | `dev.nthings.adf4j.markdown` | `AdfToMarkdown`, `ConversionOptions`, `MarkdownOptions`, `MarkdownResult`, `TableFallback`, and the Markdown-valued hooks `ExcerptResolver` and `ExtensionRenderer`. |
 | `dev.nthings.adf4j.options` | Renderer-neutral `UnknownNodePolicy`, `DocumentContext`, `ResourceResolvers`, and the resolver hooks. |
 | `dev.nthings.adf4j.result` | `ConversionResult`, `ParseResult`, `Diagnostic`, `UnresolvedResource`, `AnalysisResult`, `ValidationResult`, `AdfException`. |
-| `dev.nthings.adf4j.metadata` | `ContentMetadata` and reference records, including `AttachmentReference`. |
+| `dev.nthings.adf4j.metadata` | `ContentMetadata` and the values it lists, such as `AttachmentReference` and `OutlineHeading`. |
 | `dev.nthings.adf4j.validation` | `AdfValidation` and the bundled ADF schema. |
 
 Packages named `internal` are implementation detail. JPMS enforces that boundary: `adf4j-core` exports the internal packages its two siblings need to those modules only. Integrators should use `AdfToMarkdown`, `AdfJson` and `AdfValidation` plus the public option, result, metadata, and AST types.

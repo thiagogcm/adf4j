@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.ast.MacroParams;
+import dev.nthings.adf4j.internal.ContentMetadataRecord;
 import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.internal.Results;
 import dev.nthings.adf4j.result.Diagnostic;
@@ -25,7 +26,7 @@ class StableIterationOrderTests {
     var parameters = sourceOrder();
 
     var metadata =
-        new ContentMetadata(
+        new ContentMetadataRecord(
             List.of(),
             List.of(),
             List.of(),

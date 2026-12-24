@@ -55,12 +55,12 @@ class AdfPipelineTests {
 
     assertThat(result.isSuccess()).isTrue();
     assertThat(result.requireBody()).isEqualTo("<h2 id=\"overview\">Overview</h2>");
-    assertThat(result.metadata().outline()).hasSize(1);
+    assertThat(result.metadata().headings()).hasSize(1);
 
     var json = JsonMapper.builder().build().readTree(AdfJson.writeResult(result));
     assertThat(json.get("ok").asBoolean()).isTrue();
     assertThat(json.get("body").asString()).isEqualTo("<h2 id=\"overview\">Overview</h2>");
-    assertThat(json.get("metadata").get("outline").get(0).get("anchor").asString())
+    assertThat(json.get("metadata").get("headings").get(0).get("anchor").asString())
         .isEqualTo("overview");
   }
 }

@@ -9,7 +9,7 @@ import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.AttachmentReferences;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.Unresolved;
-import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.result.Diagnostic.Impact;
 import java.util.ArrayList;
 import org.jspecify.annotations.Nullable;
@@ -95,7 +95,7 @@ final class MediaRenderer {
     return label == null ? "file" : label;
   }
 
-  private String imageAlt(AdfMedia media, @Nullable AttachmentReference attachment) {
+  private String imageAlt(AdfMedia media, @Nullable AttachmentEntry attachment) {
     var alt = AdfText.mediaAlt(media);
     if (!"media".equals(alt) || attachment == null) {
       return alt;
@@ -106,7 +106,7 @@ final class MediaRenderer {
 
   // A type missing from the node (as in Confluence) falls back to the inventory or the extension.
   private boolean isImage(
-      AdfMedia media, @Nullable AttachmentReference attachment, @Nullable String resolvedSource) {
+      AdfMedia media, @Nullable AttachmentEntry attachment, @Nullable String resolvedSource) {
     var mimeOrType = Strings.firstNonBlank(media.fileMimeType(), media.mediaType());
     if (mimeOrType == null && attachment != null) {
       mimeOrType = attachment.mediaType();

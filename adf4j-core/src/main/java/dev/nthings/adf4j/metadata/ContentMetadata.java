@@ -1,57 +1,45 @@
 package dev.nthings.adf4j.metadata;
 
-import java.util.Collections;
-import java.util.LinkedHashSet;
+import dev.nthings.adf4j.internal.ContentMetadataRecord;
 import java.util.List;
-import java.util.Set;
 
-/// Source references and outline.
+/// What a document contains and refers to, in source order. Only the library creates it.
 ///
-/// Attachment inventories enrich references by file ID or title. Custom renderer output is not
-/// analyzed, so a callback-replaced body can still list its source references. Excerpts keep their
-/// source AST.
-public record ContentMetadata(
-    List<String> pageIds,
-    List<String> externalUrls,
-    List<MentionReference> mentionRefs,
-    List<AttachmentReference> attachmentRefs,
-    List<PageTreeReference> pageTreeRefs,
-    List<ExcerptIncludeReference> excerptRefs,
-    List<ExcerptDefinition> excerpts,
-    List<HeadingReference> outline) {
+/// Custom renderer output is not analyzed, so a replaced macro still lists its source references.
+/// The JSON output uses these accessor names as keys.
+public sealed interface ContentMetadata permits ContentMetadataRecord {
 
-  private static final ContentMetadata EMPTY =
-      new ContentMetadata(
-          List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
-
-  public ContentMetadata {
-    pageIds = pageIds == null ? List.of() : List.copyOf(pageIds);
-    externalUrls = externalUrls == null ? List.of() : List.copyOf(externalUrls);
-    mentionRefs = mentionRefs == null ? List.of() : List.copyOf(mentionRefs);
-    attachmentRefs = attachmentRefs == null ? List.of() : List.copyOf(attachmentRefs);
-    pageTreeRefs = pageTreeRefs == null ? List.of() : List.copyOf(pageTreeRefs);
-    excerptRefs = excerptRefs == null ? List.of() : List.copyOf(excerptRefs);
-    excerpts = excerpts == null ? List.of() : List.copyOf(excerpts);
-    outline = outline == null ? List.of() : List.copyOf(outline);
+  /// Metadata of a document without content.
+  static ContentMetadata empty() {
+    return ContentMetadataRecord.EMPTY;
   }
 
-  public static ContentMetadata empty() {
-    return EMPTY;
+  /// Distinct node ids of the Confluence pages that links and cards point to.
+  List<String> pages();
+
+  /// Distinct URLs of the other links and cards, and of external media.
+  List<String> links();
+
+  /// Distinct user mentions.
+  List<MentionReference> mentions();
+
+  /// Distinct files that the document embeds or links, completed from the attachment inventory.
+  List<AttachmentReference> attachments();
+
+  /// The file ids of {@link #attachments}. A file absent from this list is never embedded.
+  default List<String> referencedFileIds() {
+    return attachments().stream().map(AttachmentReference::fileId).toList();
   }
 
-  /// Distinct non-blank file IDs from {@link #attachmentRefs()}, in first-seen order.
-  ///
-  /// Attachments absent from this set are never embedded. Attachment-macro IDs are passed to
-  /// `AttachmentResolver`. Media IDs are always included, even when a media node's `url` bypasses
-  /// `MediaResolver`.
-  public Set<String> referencedFileIds() {
-    var ids = new LinkedHashSet<String>();
-    for (var attachment : attachmentRefs) {
-      var fileId = attachment.fileId();
-      if (!fileId.isBlank()) {
-        ids.add(fileId);
-      }
-    }
-    return Collections.unmodifiableSet(ids);
-  }
+  /// Every `pagetree` and `children` macro.
+  List<PageTreeReference> pageTrees();
+
+  /// Every `excerpt-include` macro.
+  List<ExcerptIncludeReference> excerptIncludes();
+
+  /// The excerpts that the document defines, with their source content.
+  List<ExcerptDefinition> excerpts();
+
+  /// The heading outline.
+  List<OutlineHeading> headings();
 }

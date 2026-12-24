@@ -15,7 +15,7 @@ import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.markdown.testing.TestResources;
-import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.OperationResult;
@@ -89,7 +89,8 @@ class ConversionGoldenTests {
         .withPageTreeResolver(reference -> List.of(new PageTreeEntry(0, "Child", "1")))
         .withExcerptResolver(reference -> "excerpt:" + reference.page())
         .withExtensionRenderers(List.of(dumpingRenderer))
-        .withAttachments(List.of(new AttachmentReference("1", "a.pdf", "application/pdf")));
+        .withAttachments(
+            List.of(AttachmentEntry.of("1").withTitle("a.pdf").withMediaType("application/pdf")));
   }
 
   @Test
@@ -205,13 +206,13 @@ class ConversionGoldenTests {
       }
       line(builder, "unresolved", describe(result.unresolved()));
       var metadata = result.metadata();
-      line(builder, "pageIds", describe(metadata.pageIds()));
-      line(builder, "externalUrls", describe(metadata.externalUrls()));
-      line(builder, "mentionRefs", describe(metadata.mentionRefs()));
-      line(builder, "attachmentRefs", describe(metadata.attachmentRefs()));
-      line(builder, "pageTreeRefs", describe(metadata.pageTreeRefs()));
-      line(builder, "excerptRefs", describe(metadata.excerptRefs()));
-      line(builder, "outline", describe(metadata.outline()));
+      line(builder, "pages", describe(metadata.pages()));
+      line(builder, "links", describe(metadata.links()));
+      line(builder, "mentions", describe(metadata.mentions()));
+      line(builder, "attachments", describe(metadata.attachments()));
+      line(builder, "pageTrees", describe(metadata.pageTrees()));
+      line(builder, "excerptIncludes", describe(metadata.excerptIncludes()));
+      line(builder, "headings", describe(metadata.headings()));
       for (var excerpt : metadata.excerpts()) {
         line(builder, "excerpt", excerpt.name() + ":" + converter.convert(excerpt).body());
       }

@@ -8,7 +8,7 @@ import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.markdown.testing.TestResources;
-import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -181,10 +181,9 @@ class MacroRenderingTests {
         ConversionOptions.defaults()
             .withAttachments(
                 List.of(
-                    new AttachmentReference(
-                        "file-pdf-123",
-                        "Open_Finance_cadastro_diretorio_passo_a_passo.pdf",
-                        "application/pdf")));
+                    AttachmentEntry.of("file-pdf-123")
+                        .withTitle("Open_Finance_cadastro_diretorio_passo_a_passo.pdf")
+                        .withMediaType("application/pdf")));
 
     var result =
         AdfToMarkdown.with(options).convert(TestResources.spec("lista-participantes-viewpdf"));
@@ -192,7 +191,7 @@ class MacroRenderingTests {
     assertThat(result.body())
         .contains(
             "[PDF: Open_Finance_cadastro_diretorio_passo_a_passo.pdf](attachment:file-pdf-123)");
-    assertThat(result.metadata().attachmentRefs())
+    assertThat(result.metadata().attachments())
         .singleElement()
         .satisfies(
             ref -> {
@@ -439,7 +438,7 @@ class MacroRenderingTests {
 
     assertThat(metadata.referencedFileIds())
         .containsExactly("7e62545e-7cdc-42a6-8760-137006ae963b");
-    assertThat(metadata.attachmentRefs())
+    assertThat(metadata.attachments())
         .singleElement()
         .satisfies(reference -> assertThat(reference.mediaType()).isEqualTo("image"));
   }

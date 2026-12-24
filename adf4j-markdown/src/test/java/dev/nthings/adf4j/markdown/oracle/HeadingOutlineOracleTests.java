@@ -56,7 +56,7 @@ class HeadingOutlineOracleTests {
     var result = CONVERTER.convert(doc(heading(2, atom(type, attrs))));
 
     assertThat(result.body()).isEqualTo(expectedLine);
-    assertThat(result.metadata().outline()).extracting("text").containsExactly(expectedText);
+    assertThat(result.metadata().headings()).extracting("text").containsExactly(expectedText);
   }
 
   @Test
@@ -69,7 +69,7 @@ class HeadingOutlineOracleTests {
     var result = CONVERTER.convert(doc(heading(2, extension)));
 
     assertThat(result.body()).isEqualTo("## Fallback");
-    assertThat(result.metadata().outline()).extracting("text").containsExactly("Fallback");
+    assertThat(result.metadata().headings()).extracting("text").containsExactly("Fallback");
   }
 
   @Test
@@ -79,7 +79,7 @@ class HeadingOutlineOracleTests {
     var result = CONVERTER.convert(doc(heading(2, extension)));
 
     assertThat(result.body()).isEqualTo("## \\[Extension: x/y\\]");
-    assertThat(result.metadata().outline()).extracting("text").containsExactly("[Extension: x/y]");
+    assertThat(result.metadata().headings()).extracting("text").containsExactly("[Extension: x/y]");
   }
 
   @Test
@@ -91,7 +91,7 @@ class HeadingOutlineOracleTests {
                 + "\"extensionKey\":\"inline-media-image\","
                 + "\"parameters\":{\"id\":\"f\",\"alt\":\"Logo\"}}");
 
-    assertThat(CONVERTER.convert(doc(heading(2, image))).metadata().outline())
+    assertThat(CONVERTER.convert(doc(heading(2, image))).metadata().headings())
         .extracting("text")
         .containsExactly("Logo");
   }
@@ -101,7 +101,7 @@ class HeadingOutlineOracleTests {
     var result = CONVERTER.convert(doc(heading(2, atom("inlineCard", "{}"))));
 
     assertThat(result.body()).isEqualTo("## \\[Inline card\\]");
-    assertThat(result.metadata().outline()).extracting("text").containsExactly("[Inline card]");
+    assertThat(result.metadata().headings()).extracting("text").containsExactly("[Inline card]");
   }
 
   @Test
@@ -110,7 +110,7 @@ class HeadingOutlineOracleTests {
 
     var placeholder = CONVERTER.convert(document);
     assertThat(placeholder.body()).isEqualTo("## \\[Unsupported inline: futureInline\\]");
-    assertThat(placeholder.metadata().outline())
+    assertThat(placeholder.metadata().headings())
         .extracting("text")
         .containsExactly("[Unsupported inline: futureInline]");
 
@@ -118,14 +118,14 @@ class HeadingOutlineOracleTests {
         AdfToMarkdown.with(
                 ConversionOptions.defaults().withUnknownNodePolicy(UnknownNodePolicy.PRESERVE_RAW))
             .convert(document);
-    assertThat(raw.metadata().outline()).hasSize(1);
+    assertThat(raw.metadata().headings()).hasSize(1);
 
     var skip =
         AdfToMarkdown.with(
                 ConversionOptions.defaults().withUnknownNodePolicy(UnknownNodePolicy.SKIP))
             .convert(document);
     assertThat(skip.body()).isEmpty();
-    assertThat(skip.metadata().outline()).isEmpty();
+    assertThat(skip.metadata().headings()).isEmpty();
   }
 
   @Test
@@ -133,7 +133,7 @@ class HeadingOutlineOracleTests {
     var result = CONVERTER.convert(doc(heading(2, text(" ", link("https://e.com")))));
 
     assertThat(result.body()).isEqualTo("## [https://e.com](https://e.com)");
-    assertThat(result.metadata().outline()).extracting("text").containsExactly("https://e.com");
+    assertThat(result.metadata().headings()).extracting("text").containsExactly("https://e.com");
   }
 
   @Test
@@ -141,7 +141,7 @@ class HeadingOutlineOracleTests {
     var result = CONVERTER.convert(doc(heading(2, anchor("here"), atom("status", "{}"))));
 
     assertThat(result.body()).isEqualTo("<a id=\"here\"></a>\n## \\[status\\]");
-    assertThat(result.metadata().outline())
+    assertThat(result.metadata().headings())
         .extracting("text", "anchor")
         .containsExactly(tuple("[status]", "here"));
   }
@@ -162,14 +162,14 @@ class HeadingOutlineOracleTests {
     var result = converter.convert(doc(toc(), heading(2, anchor("here"), extension)));
 
     assertThat(result.body()).endsWith("<a id=\"here\"></a>\n## Custom");
-    assertThat(result.metadata().outline()).extracting("anchor").containsExactly("here");
+    assertThat(result.metadata().headings()).extracting("anchor").containsExactly("here");
   }
 
   @Test
   void a_line_break_in_heading_text_is_a_space_in_the_outline_and_its_slug() {
     var result = CONVERTER.convert(doc(toc(), heading(2, text("one\ntwo"))));
 
-    assertThat(result.metadata().outline())
+    assertThat(result.metadata().headings())
         .extracting("text", "anchor")
         .containsExactly(tuple("one two", "one-two"));
     assertThat(result.body()).startsWith("- [one two](#one-two)\n");
@@ -182,7 +182,7 @@ class HeadingOutlineOracleTests {
             doc(toc(), heading(2, text("Foo")), heading(2, anchor("foo"), text("Other"))));
 
     assertThat(anchorIds(result.body())).containsExactly("foo-1", "foo");
-    assertThat(result.metadata().outline())
+    assertThat(result.metadata().headings())
         .extracting("text", "anchor")
         .containsExactly(tuple("Foo", "foo-1"), tuple("Other", "foo"));
     assertThat(result.body()).startsWith("- [Foo](#foo-1)\n- [Other](#foo)\n");
@@ -245,7 +245,7 @@ class HeadingOutlineOracleTests {
     var result = CONVERTER.convert(document);
 
     assertThat(anchorIds(result.body())).containsExactly("shared", "shared-1");
-    assertThat(result.metadata().outline())
+    assertThat(result.metadata().headings())
         .extracting("text", "anchor")
         .containsExactly(tuple("Shared", "shared"), tuple("Shared", "shared-1"));
     assertThat(result.body()).startsWith("- [Shared](#shared)\n- [Shared](#shared-1)\n");
@@ -263,7 +263,7 @@ class HeadingOutlineOracleTests {
     var result = CONVERTER.convert(document);
 
     assertThat(anchorIds(result.body())).containsExactly("shared", "shared-1");
-    assertThat(result.metadata().outline())
+    assertThat(result.metadata().headings())
         .extracting("text", "anchor")
         .containsExactly(tuple("Shared", "shared"), tuple("Shared", "shared-1"));
   }
@@ -279,7 +279,7 @@ class HeadingOutlineOracleTests {
 
     assertThat(result.body()).doesNotContain("ignored stray child");
     assertThat(anchorIds(result.body())).containsExactly("shared", "shared-1");
-    assertThat(result.metadata().outline())
+    assertThat(result.metadata().headings())
         .extracting("text", "anchor")
         .containsExactly(tuple("Shared", "shared"), tuple("Shared", "shared-1"));
   }

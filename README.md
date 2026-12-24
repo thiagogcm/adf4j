@@ -74,7 +74,7 @@ Download the archive for your platform from the [latest release](https://github.
 ```bash
 adf4j convert doc.adf.json
 cat doc.adf.json | adf4j convert -t "My Page" -o out.md
-adf4j analyze --select referencedFileIds,outline doc.adf.json
+adf4j analyze --select referencedFileIds,headings doc.adf.json
 adf4j validate --fail-on-warning doc.adf.json
 ```
 

@@ -10,6 +10,7 @@ import dev.nthings.adf4j.ast.MultiBodiedExtension;
 import dev.nthings.adf4j.ast.Paragraph;
 import dev.nthings.adf4j.ast.SyncBlock;
 import dev.nthings.adf4j.internal.AdfText;
+import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
 import dev.nthings.adf4j.internal.AttachmentReferences;
 import dev.nthings.adf4j.internal.ConfluenceSupport;
 import dev.nthings.adf4j.internal.Strings;
@@ -31,7 +32,7 @@ import dev.nthings.adf4j.internal.analyze.TocLevelRange;
 import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.metadata.AttachmentReference;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
-import dev.nthings.adf4j.metadata.HeadingReference;
+import dev.nthings.adf4j.metadata.OutlineHeading;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.result.Diagnostic.Impact;
@@ -295,10 +296,11 @@ final class MacroRenderer {
     }
     var writer = context.session().writer();
     var lines = new ArrayList<String>();
-    for (var reference : attachments.entries()) {
-      var title = reference.title();
-      var label = title == null || title.isBlank() ? reference.fileId() : title;
-      lines.add("- " + writer.link(label, resolveAttachment(reference, context)));
+    for (var entry : attachments.entries()) {
+      var title = entry.title();
+      var label = title == null || title.isBlank() ? entry.fileId() : title;
+      var destination = resolveAttachment(AttachmentReferenceRecord.of(entry), context);
+      lines.add("- " + writer.link(label, destination));
     }
     return String.join("\n", lines);
   }
@@ -309,7 +311,7 @@ final class MacroRenderer {
             .filter(heading -> range.includes(heading.level()))
             .toList();
 
-    var baseLevel = filtered.stream().mapToInt(HeadingReference::level).min().orElse(1);
+    var baseLevel = filtered.stream().mapToInt(OutlineHeading::level).min().orElse(1);
     var lines = new ArrayList<String>();
     for (var heading : filtered) {
       lines.add(

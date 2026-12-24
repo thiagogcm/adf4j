@@ -2,7 +2,7 @@ package dev.nthings.adf4j.internal.analyze;
 
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.OrderedMaps;
-import dev.nthings.adf4j.metadata.HeadingReference;
+import dev.nthings.adf4j.metadata.OutlineHeading;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -14,17 +14,17 @@ public final class HeadingOutline {
 
   private static final HeadingOutline EMPTY = new HeadingOutline(List.of(), Map.of(), Set.of());
 
-  private final List<HeadingReference> headings;
-  private final Map<String, HeadingReference> referencesByPath;
+  private final List<OutlineHeading> headings;
+  private final Map<String, OutlineHeading> headingsByPath;
   // Clamped levels covered by a toc macro, independent of anchor emission policy.
   private final Set<Integer> tocReferencedLevels;
 
   private HeadingOutline(
-      List<HeadingReference> headings,
-      Map<String, HeadingReference> referencesByPath,
+      List<OutlineHeading> headings,
+      Map<String, OutlineHeading> headingsByPath,
       Set<Integer> tocReferencedLevels) {
     this.headings = List.copyOf(headings);
-    this.referencesByPath = OrderedMaps.copy(referencesByPath);
+    this.headingsByPath = OrderedMaps.copy(headingsByPath);
     this.tocReferencedLevels = Set.copyOf(tocReferencedLevels);
   }
 
@@ -33,24 +33,24 @@ public final class HeadingOutline {
   }
 
   static HeadingOutline of(
-      List<HeadingReference> headings,
-      Map<String, HeadingReference> referencesByPath,
+      List<OutlineHeading> headings,
+      Map<String, OutlineHeading> headingsByPath,
       Set<Integer> tocReferencedLevels) {
     if (headings.isEmpty()) {
       return EMPTY;
     }
-    return new HeadingOutline(headings, referencesByPath, tocReferencedLevels);
+    return new HeadingOutline(headings, headingsByPath, tocReferencedLevels);
   }
 
-  public List<HeadingReference> headings() {
+  public List<OutlineHeading> headings() {
     return headings;
   }
 
   /// The heading collected at `path`, a JSON Pointer such as `/content/1/content/0`, or `null`
   /// when that occurrence produced no outline entry. Lookup follows source occurrence: a node in
-  /// two places has one reference per path.
-  public @Nullable HeadingReference referenceAt(String path) {
-    return referencesByPath.get(path);
+  /// two places has one heading per path.
+  public @Nullable OutlineHeading headingAt(String path) {
+    return headingsByPath.get(path);
   }
 
   /// Whether a toc macro covers `level`.

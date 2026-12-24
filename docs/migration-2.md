@@ -21,6 +21,8 @@
 | Resolver exceptions visible only in logs | `CALLBACK_FAILED` diagnostic; conversion can still succeed using a fallback. |
 | Separate media and attachment lookup functions required | `withFileResolver(id -> url)` handles both. Specialized hooks take precedence. |
 | Unresolved lookups grouped into page-only collections | One `List<UnresolvedResource>` holds every missing output dependency, with its reason, source pointer, and emitted fallback. Its [kinds](guide.md#unresolved-resources) carry the value that the matching resolver receives. |
+| `new AttachmentReference(...)` in the attachment inventory | `AttachmentEntry.of(fileId)`, then `withTitle`, `withMediaType`, and `withDownloadUrl`. `AttachmentReference` is now only the file that a document refers to, and the library creates it. |
+| `ContentMetadata` constructor and accessors | Only the library creates it, under [new names](#metadata-names). |
 | Extension callback returning `String` or `null` | Return `ExtensionOutput.replace(markdown)`, `header(markdown)`, or `defer()`. |
 | Headerless tables promote the first data row | Default `GFM_EMPTY_HEADER` keeps all original rows as data. Promotion remains an explicit option. |
 
@@ -46,6 +48,22 @@ AdfValidation.requireValid(document); // Before submitting generated/edited ADF.
 `AdfValidation.validate(json)` checks the original JSON against the bundled ADF schema. `validate(document)` checks serialized AST content. `requireValid(document)` returns the document or throws. Schema conformance does not guarantee acceptance by a particular Atlassian product.
 
 Authoring factories reject out-of-range heading/indentation levels, border sizes, and incompatible code marks. Contextual constraints, such as alignment inside a panel, are checked by `AdfValidation`. Raw records and parsing remain tolerant to preserve existing content.
+
+## Metadata names
+
+Java accessors, JSON keys, and `analyze --select` sections share one set of names:
+
+| Previous name | 2.0 name |
+| --- | --- |
+| `pageIds` | `pages` |
+| `externalUrls` | `links` |
+| `mentionRefs` | `mentions` |
+| `attachmentRefs` | `attachments` |
+| `pageTreeRefs` | `pageTrees` |
+| `excerptRefs` | `excerptIncludes` |
+| `outline` | `headings`, a list of `OutlineHeading` instead of `HeadingReference` |
+
+`excerpts` and `referencedFileIds` keep their names, and `referencedFileIds()` returns a `List`. The `parameters` of an excerpt include hold only its named parameters, because `page` is the unnamed one. The guide explains [what each name holds](guide.md#planning-fetches-with-analyze-first).
 
 ## Quality and diagnostics
 
