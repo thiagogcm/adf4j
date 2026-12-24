@@ -123,8 +123,8 @@ public final class AdfToMarkdown {
     return analyze(json, DocumentContext.empty());
   }
 
-  /// Extracts metadata without invoking render callbacks. Null, blank, or invalid input yields
-  /// empty metadata and an error diagnostic.
+  /// Extracts metadata without rendering, so it calls no resolver and reports no loss. Null,
+  /// blank, or invalid input yields empty metadata and an error diagnostic.
   public AnalysisResult analyze(@Nullable String json, DocumentContext context) {
     return analyze(AdfJson.parse(json), context);
   }
@@ -146,8 +146,7 @@ public final class AdfToMarkdown {
   }
 
   public AnalysisResult analyze(AdfDocument document, DocumentContext context) {
-    return PIPELINE.analyze(
-        Objects.requireNonNull(document), Objects.requireNonNull(context), unknownNodes);
+    return analyze(new Results.Parsed(Objects.requireNonNull(document), List.of()), context);
   }
 
   /// Collects the settings of a converter. Each call changes only what it names, so sections can

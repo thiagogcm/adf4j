@@ -3,11 +3,11 @@ package dev.nthings.adf4j.internal.analyze;
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.internal.AttachmentInventory;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
-import java.util.ArrayList;
 import java.util.List;
 
 /// Stateless, thread-safe analyze phase. One {@link AdfNodeWalker} pass feeds the heading and
-/// metadata collectors.
+/// metadata collectors. It reports no diagnostics, because only a renderer knows what its output
+/// loses.
 public final class AdfDocumentAnalyzer {
 
   private AdfDocumentAnalyzer() {}
@@ -16,30 +16,11 @@ public final class AdfDocumentAnalyzer {
     return new AdfDocumentAnalyzer();
   }
 
-  /// Reference and outline facts, without Markdown lossiness diagnostics.
-  public DocumentFacts facts(
+  public DocumentFacts analyze(
       AdfDocument document, UnknownNodePolicy unknownNodePolicy, AttachmentInventory attachments) {
-    return collectFacts(document, unknownNodePolicy, attachments);
-  }
-
-  /// Facts plus the diagnostics that project Markdown's lossiness.
-  public DocumentAnalysis analyze(
-      AdfDocument document, UnknownNodePolicy unknownNodePolicy, AttachmentInventory attachments) {
-    var lossinessCollector = new AdfLossinessCollector(unknownNodePolicy);
-    var facts = collectFacts(document, unknownNodePolicy, attachments, lossinessCollector);
-    return new DocumentAnalysis(facts, lossinessCollector.build());
-  }
-
-  private static DocumentFacts collectFacts(
-      AdfDocument document,
-      UnknownNodePolicy unknownNodePolicy,
-      AttachmentInventory attachments,
-      NodeVisitor... extraVisitors) {
     var headingCollector = new AdfHeadingCollector(unknownNodePolicy);
     var metadataExtractor = new AdfContentMetadataExtractor(attachments);
-    var visitors = new ArrayList<NodeVisitor>(List.of(headingCollector, metadataExtractor));
-    visitors.addAll(List.of(extraVisitors));
-    AdfNodeWalker.walk(document, visitors);
+    AdfNodeWalker.walk(document, List.of(headingCollector, metadataExtractor));
 
     var outline = headingCollector.build();
     return new DocumentFacts(outline, metadataExtractor.build(outline.headings()));

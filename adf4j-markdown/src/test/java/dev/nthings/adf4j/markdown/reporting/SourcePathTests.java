@@ -39,8 +39,6 @@ class SourcePathTests {
         .containsExactly(
             tuple(Diagnostic.Code.UNKNOWN_NODE_PLACEHOLDER, "/content/0"),
             tuple(Diagnostic.Code.UNKNOWN_NODE_PLACEHOLDER, "/content/1"));
-    assertThat(AdfToMarkdown.create().analyze(document).diagnostics())
-        .isEqualTo(result.diagnostics());
   }
 
   @Test

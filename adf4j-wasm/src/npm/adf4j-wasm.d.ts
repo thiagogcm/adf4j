@@ -23,7 +23,7 @@ export interface Adf4jConfig {
   };
 }
 
-/** One occurrence of a conversion or analysis finding. */
+/** One occurrence of an issue. Only a conversion reports what its output loses. */
 export interface Adf4jDiagnostic {
   code: string;
   severity: 'INFO' | 'WARNING' | 'ERROR';
@@ -108,7 +108,7 @@ export type Adf4jResult = Outcome & {
   unresolved: Adf4jUnresolvedResource[];
 } & ({ ok: true; body: string; error?: never } | { ok: false; body: ''; error: string });
 
-/** Analysis result: metadata and diagnostics, without a Markdown body. */
+/** Analysis result: metadata and parse diagnostics, without a Markdown body. */
 export type Adf4jAnalysisResult = Outcome & Status & { metadata: Adf4jMetadata };
 
 export interface Adf4jWasmApi {

@@ -80,7 +80,6 @@ flowchart LR
     ast --> render
     render --> body["Markdown body"]
     parse --> merge["Merge diagnostics"]
-    analyze --> merge
     render --> merge
     merge --> result["MarkdownResult"]
     metadata --> result
@@ -92,10 +91,10 @@ Phases:
 | Phase | Component | Output |
 | --- | --- | --- |
 | Parse | `AdfParsingService` | `AdfDocument` plus parse diagnostics. |
-| Analyze | `AdfDocumentAnalyzer` | Heading outline, `ContentMetadata`, lossiness diagnostics. |
+| Analyze | `AdfDocumentAnalyzer` | Heading outline and `ContentMetadata`. |
 | Render | `AdfRenderer` | Markdown body, unresolved resources, and render diagnostics. |
 
-Analysis precedes rendering because rendering can depend on global document facts. A table-of-contents macro needs all headings, and heading anchors must be unique before the first rendered line.
+Analysis precedes rendering because rendering can depend on global document facts. A table-of-contents macro needs all headings, and heading anchors must be unique before the first rendered line. Analysis reports no diagnostics, because only a renderer knows what its output loses.
 
 Public methods expose the pipeline at different depths:
 
@@ -165,7 +164,6 @@ Analysis extracts information known before rendering:
 - Heading outline and unique anchors.
 - References to pages, external links, mentions, media, attachments, page-tree macros, and excerpt includes.
 - Excerpt definitions.
-- Unknown-node and unknown-mark diagnostics.
 
 `AdfDocumentAnalyzer` runs one `AdfNodeWalker` pass, which hands every block and inline in document order, with its JSON Pointer, to independent visitors:
 
@@ -173,7 +171,6 @@ Analysis extracts information known before rendering:
 | --- | --- |
 | `AdfHeadingCollector` | Builds heading text, anchors, and TOC level ranges. |
 | `AdfContentMetadataExtractor` | Builds `ContentMetadata` in document order. |
-| `AdfLossinessCollector` | Turns the positions of unknown nodes and marks into diagnostics. |
 
 The walker is the single home for what a node's children are, and it follows the renderer: it skips what never renders, such as a stray child of `mediaSingle` or the marks in a code block. Metadata therefore reports what renders. A macro with a body renders a placeholder over that body and never expands, so the macro itself references nothing, though its body does. The one exception is an `excerpt`, which counts as a definition. The extractor also reads the `AttachmentInventory`, so an inventoried file's reference carries its `downloadUrl`, and an `attachments` macro references every entry.
 
@@ -201,7 +198,7 @@ Key state:
 - `RenderEnvironment` is the renderer-neutral bundle built by `AdfPipeline`: heading outline, `DocumentContext`, `UnknownNodePolicy`, `AttachmentInventory`, `ResourceResolver`, and `RenderEvents`.
 - `RenderSession` wraps `RenderEnvironment` with Markdown-specific state: `MarkdownOptions`, the extension renderers, and `MarkdownWriter`.
 - `RenderContext(session, site, path)` is the immutable cursor. It holds the session, the `InlineSite` (`BODY`, `GFM_CELL`, `HTML_CELL`, or `HEADING`) that changes on descent and decides escaping and hard-break form, and the JSON Pointer of the node being rendered. The per-render `ResourceResolver` memoizes excerpt answers and cuts excerpt cycles. Renderers descend through `children` and `at`, which take each pointer from the child's index in its parent's `content`, so every report locates content by position, never by object identity.
-- `RenderEvents` collects what the render reports: one diagnostic per occurrence, in rendering order, and the unresolved dependencies among them.
+- `RenderEvents` collects what the render reports: one diagnostic per occurrence, in rendering order, and the unresolved dependencies among them. It is the only source of loss diagnostics.
 - `ExtensionCall` is one extension being rendered. It asks the custom renderers in order, serves as their `ExtensionContext`, and renders the body at most once, so a renderer that reads the body and declines reports nothing twice. A body rejected by `UnknownNodePolicy.FAIL` fails the conversion even if a renderer catches the exception. Other lookups are renderer-neutral and live in `ResourceResolver`, and renderers record what stays unresolved after every fallback.
 - `MarkdownWriter` binds the `MarkdownText` operations to the render's `escapeParentheses` value.
 
@@ -300,7 +297,7 @@ The library targets JDK 25 and uses:
 | `Adf` factories typed by sealed `*Content` and mark interfaces derived from the schema | The compiler enforces nesting and marks. | Attribute ranges and context rules, such as alignment inside a panel, stay unchecked. `List` overloads check required children at runtime. |
 | `localId`s derived per node in `doc` | Rebuilt documents write the same JSON, and an item's id ignores its state and other items. A hash of the whole document would change every id on any edit. | `doc` and `append` rebuild the tree, editing an item changes its id, and a list's id depends on its position. |
 | `withX` methods on records for optional attributes | Immutable, discoverable, and consistent with `DocumentContext` and `AttachmentEntry`. | Only common attributes have one; the rest go through `Attributes.with`. |
-| One analysis walk with visitors | Metadata, outline, and lossiness share traversal cost. | Visitors must stay independent, and the walker must track what the renderer renders. |
+| One analysis walk with visitors | Metadata and outline share traversal cost. | Visitors must stay independent, and the walker must track what the renderer renders. |
 | List separation reads rendered Markdown | It sees through transparent containers and macros that expand to lists. | It depends on the output's line shape, not the AST. |
 | Diagnostics as data | Callers can inspect quality without catching exceptions. | Callers must check `hasWarnings()` or severity. |
 | Guarded resolver callbacks | I/O and environment state stay in the host application. | Callers must implement resolvers for real URLs and page trees. |

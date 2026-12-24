@@ -38,7 +38,7 @@ Method details:
 - `AdfJson.parse(String)` returns a `ParseResult` with an `AdfDocument` and parse diagnostics. `isSuccess()` tells whether it produced a document. It never throws on bad input.
 - `AdfJson.write(AdfDocument)` returns the document as ADF JSON.
 - `AdfJson.writeResult(result, pretty)` writes any result in the portable JSON contract the CLI and WASM emit. `AdfJson.METADATA_SECTIONS` lists the keys of its `metadata` object in output order.
-- `analyze(String|ParseResult|AdfDocument)` returns `AnalysisResult` with metadata and diagnostics. Check `isSuccess()` before using the metadata.
+- `analyze(String|ParseResult|AdfDocument)` returns `AnalysisResult` with metadata and parse diagnostics. Check `isSuccess()` before using the metadata. To learn what a conversion loses, call `convert` and read its diagnostics.
 - `convert(String|ParseResult|AdfDocument|ExcerptDefinition)` returns `MarkdownResult`.
 - Every `analyze` and `convert` also takes a `DocumentContext` as its second argument.
 - `requireSuccess()` on any result returns that result, or throws `AdfException` with its diagnostics on failure.

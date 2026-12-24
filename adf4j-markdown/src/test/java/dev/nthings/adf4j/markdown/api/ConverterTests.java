@@ -191,6 +191,29 @@ class ConverterTests {
   }
 
   @Test
+  void only_convert_reports_what_the_output_loses() {
+    var json =
+        """
+        {"type": "doc", "version": 2, "content": [
+          {"type": "mysteryBlock"},
+          {"type": "paragraph", "content": [
+            {"type": "text", "text": "Hi", "marks": [{"type": "futureMark"}]}]}
+        ]}
+        """;
+
+    assertThat(CONVERTER.analyze(json).diagnostics())
+        .isEqualTo(AdfJson.parse(json).diagnostics())
+        .extracting(Diagnostic::code)
+        .containsExactly(Diagnostic.Code.UNSUPPORTED_VERSION);
+    assertThat(CONVERTER.convert(json).diagnostics())
+        .extracting(Diagnostic::code)
+        .containsExactly(
+            Diagnostic.Code.UNSUPPORTED_VERSION,
+            Diagnostic.Code.UNKNOWN_NODE_PLACEHOLDER,
+            Diagnostic.Code.UNKNOWN_MARK_DROPPED);
+  }
+
+  @Test
   void the_attachment_inventory_belongs_to_one_call() {
     var inventory =
         List.of(

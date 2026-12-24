@@ -335,7 +335,7 @@ class AdfHeadingCollectorTests {
 
   private static HeadingOutline outlineOf(AdfDocument document) {
     return AdfDocumentAnalyzer.createDefault()
-        .facts(document, UnknownNodePolicy.PLACEHOLDER, AttachmentInventory.from(null))
+        .analyze(document, UnknownNodePolicy.PLACEHOLDER, AttachmentInventory.from(null))
         .outline();
   }
 
