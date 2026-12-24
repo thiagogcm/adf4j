@@ -56,6 +56,10 @@ public record AdfDocument(int version, List<AdfBlock> content) implements AdfNod
   /// A pointer to something inside a node, such as an attribute or a mark, returns that node. So
   /// does a pointer into the raw JSON of an unknown node. The empty pointer is this document.
   /// Throws `IllegalArgumentException` when `pointer` is not a JSON Pointer.
+  ///
+  /// Positions count the nodes of this document. Where a `content` array of the source holds
+  /// something other than a node (`UNPRESERVED_JSON`), the later nodes of that array are one
+  /// position earlier here than in the source.
   public @Nullable AdfNode nodeAt(String pointer) {
     if (!pointer.isEmpty() && pointer.charAt(0) != '/') {
       throw new IllegalArgumentException("Not a JSON Pointer: " + pointer);
