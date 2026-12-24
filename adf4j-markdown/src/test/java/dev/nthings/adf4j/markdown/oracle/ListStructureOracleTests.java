@@ -266,6 +266,29 @@ class ListStructureOracleTests {
                 .containsExactly("b"));
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"{}", "{\"colspan\":2}"})
+  void text_with_leading_spaces_keeps_the_blocks_below_it_in_its_item(String cellAttrs) {
+    for (var spaces : List.of(" ", "   ", "    ")) {
+      var list =
+          orderedList(
+              1,
+              item(p(spaces + "First"), bulletList(item(p("Child"))), p("Detail")),
+              item(p("b")));
+
+      for (var adf : List.of(doc(list), doc(table(cellAttrs, list)))) {
+        assertHtml(
+            adf,
+            document -> {
+              assertThat(document.select("ol")).hasSize(1);
+              assertThat(document.select("ol > li").eachText())
+                  .containsExactly("First Child Detail", "b");
+              assertThat(document.select("ol > li > ul > li").eachText()).containsExactly("Child");
+            });
+      }
+    }
+  }
+
   private static void assertHtml(String adf, Consumer<Document> assertions) {
     assertions.accept(parsed(CONVERTER.convert(adf).body()));
   }

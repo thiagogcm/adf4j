@@ -99,6 +99,14 @@ class InlineMarkdownOracleTests {
     return list.toArray(String[]::new);
   }
 
+  @Test
+  void leading_spaces_split_across_marks_do_not_make_a_code_block() {
+    var html = parsed(render(text("  "), text("   x", STRONG)));
+
+    assertThat(html.select("pre")).isEmpty();
+    assertThat(html.select("p > strong").eachText()).containsExactly("x");
+  }
+
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
   void runs_merge_exactly_when_their_marks_render_identically(boolean visual) {
@@ -327,7 +335,7 @@ class InlineMarkdownOracleTests {
       String value, String expected) {
     var markdown = render(text(" ", EM), text(value));
 
-    assertThat(markdown).isEqualTo(" " + expected);
+    assertThat(markdown).isEqualTo(expected);
     assertThat(parsed(markdown).select("ul, ol, h1, blockquote")).isEmpty();
     assertThat(parsed(markdown).select("p")).hasSize(1);
   }
@@ -445,7 +453,7 @@ class InlineMarkdownOracleTests {
   void inline_extension_fallback_text_is_escaped_for_its_real_position() {
     assertThat(render(text("x "), inlineExtension("- mid"))).isEqualTo("x - mid");
     assertThat(render(inlineExtension("- start"))).isEqualTo("\\- start");
-    assertThat(render(text(" ", EM), inlineExtension("- ws"))).isEqualTo(" \\- ws");
+    assertThat(render(text(" ", EM), inlineExtension("- ws"))).isEqualTo("\\- ws");
     assertThat(CONVERTER.convert(doc(heading(1, inlineExtension("- h")))).body())
         .isEqualTo("# - h");
     assertThat(

@@ -41,11 +41,15 @@ import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.analyze.HeadingContent;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /// Renders blocks: dispatches each to its renderer and renders simple containers itself. All state
 /// is in the {@link RenderContext}, so renderers are static and call each other to recurse.
 final class BlockRenderer {
+
+  // Not before a line break, which would leave the paragraph with an empty first line.
+  private static final Pattern LEADING_SPACES = Pattern.compile("^ ++(?!\n)");
 
   private BlockRenderer() {}
 
@@ -119,8 +123,11 @@ final class BlockRenderer {
     if (rendered.isBlank()) {
       return rendered;
     }
+    // Markdown ignores up to three of these spaces, but after a list marker they widen the indent
+    // that the rest of the item needs. Four or more make a code block.
+    var trimmed = LEADING_SPACES.matcher(rendered).replaceFirst("");
     // The prefix follows escaping, so the nbsp indent is not neutralised.
-    var prefixed = TextMarkRenderer.indentationPrefix(paragraph.marks()) + rendered;
+    var prefixed = TextMarkRenderer.indentationPrefix(paragraph.marks()) + trimmed;
     var styled = TextMarkRenderer.applyMarks(prefixed, paragraph.marks(), context);
     return TextMarkRenderer.alignmentWrap(styled, paragraph.marks(), context);
   }
