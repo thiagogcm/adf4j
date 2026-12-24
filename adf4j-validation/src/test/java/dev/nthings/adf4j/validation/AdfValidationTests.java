@@ -1,9 +1,11 @@
 package dev.nthings.adf4j.validation;
 
 import static dev.nthings.adf4j.ast.Adf.alignment;
+import static dev.nthings.adf4j.ast.Adf.bulletList;
 import static dev.nthings.adf4j.ast.Adf.code;
 import static dev.nthings.adf4j.ast.Adf.doc;
 import static dev.nthings.adf4j.ast.Adf.link;
+import static dev.nthings.adf4j.ast.Adf.listItem;
 import static dev.nthings.adf4j.ast.Adf.panel;
 import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static dev.nthings.adf4j.ast.Adf.text;
@@ -102,6 +104,18 @@ class AdfValidationTests {
         .isNotEmpty()
         .extracting(Diagnostic::code)
         .containsOnly(Diagnostic.Code.SCHEMA_VIOLATION);
+  }
+
+  @Test
+  void a_document_nested_too_deeply_to_be_read_back_is_invalid() {
+    var list = bulletList(listItem("x"));
+    for (var i = 0; i < 30; i++) {
+      list = bulletList(listItem(list));
+    }
+
+    assertThat(AdfValidation.validate(doc(list)).diagnostics())
+        .extracting(Diagnostic::code)
+        .containsExactly(Diagnostic.Code.INVALID_JSON);
   }
 
   /// Each document has one mistake, so it gets one diagnostic: the mistake itself.

@@ -33,7 +33,8 @@ public final class AdfValidation {
     return validate(AdfParsingService.readTree(json));
   }
 
-  /// Returns the schema violations of the JSON that `document` writes.
+  /// Returns the schema violations of the JSON that `document` writes, or `INVALID_JSON` when it is
+  /// nested too deeply to be read back.
   public static ValidationResult validate(AdfDocument document) {
     return validate(AdfJson.write(document));
   }
