@@ -227,7 +227,7 @@ AdfToMarkdown converter = options.toBuilder()
 MarkdownResult result = converter.convert(adfJson, options.context());
 ```
 
-A callback that you add replaces the configured resolver of the same name. `extensions(...)` replaces the configured excerpts too, because they are Markdown and only an `ExtensionRenderer` can insert it.
+A callback that you add replaces the configured resolver of the same name and leaves the others in place.
 
 Invalid JSON throws `AdfException`. Its message names the full key, such as `context.attachments[0].fileId`, and the `path()` of its diagnostic points into the configuration. To report the failure like any other result, as the WASM build does, pass the exception to `MarkdownResult.failed(...)` or `AnalysisResult.failed(...)`.
 

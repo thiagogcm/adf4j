@@ -1,10 +1,15 @@
 package dev.nthings.adf4j.markdown.api;
 
+import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.MarkdownResult;
+import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.result.UnresolvedResource;
+import java.util.List;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -205,6 +210,40 @@ class ConfiguredResolversTests {
     var converter = options.toBuilder().resolvers(r -> r.files(_ -> "callback")).build();
 
     assertThat(converter.convert(document).body()).contains("(callback)").contains("pages/123");
+  }
+
+  @Test
+  void excerpts_and_extensions_are_replaced_apart() {
+    var options =
+        ConversionOptions.fromJson(
+            """
+            {"resolvers":{"excerpts":[{"page":"Notices","markdown":"configured excerpt"}],
+                          "extensions":[{"extensionKey":"chart","template":"configured chart"}]}}
+            """);
+    var document =
+        doc(
+            macro("excerpt-include", "\"\":{\"value\":\"Notices\"}")
+                + ","
+                + macro("chart", "\"src\":{\"value\":\"a.png\"}"));
+    var excerpt = new ExcerptDefinition(null, List.of(paragraph("callback excerpt")));
+
+    assertThat(body(options, r -> r.excerpts(_ -> excerpt), document))
+        .isEqualTo("callback excerpt\n\nconfigured chart");
+    assertThat(body(options, r -> r.excerpts(null), document))
+        .isEqualTo("\\[Excerpt include: Notices\\]\n\nconfigured chart");
+    assertThat(
+            body(
+                options,
+                r ->
+                    r.extensions(
+                        (node, _) -> "chart".equals(node.extensionKey()) ? "callback chart" : null),
+                document))
+        .isEqualTo("configured excerpt\n\ncallback chart");
+  }
+
+  private static String body(
+      ConversionOptions options, Consumer<AdfToMarkdown.Resolvers> section, String document) {
+    return options.toBuilder().resolvers(section).build().convert(document).body();
   }
 
   private static MarkdownResult convert(String resolvers, String blocks) {

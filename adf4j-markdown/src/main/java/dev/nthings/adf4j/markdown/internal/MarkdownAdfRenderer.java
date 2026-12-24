@@ -3,9 +3,7 @@ package dev.nthings.adf4j.markdown.internal;
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.render.AdfDocumentRenderer;
-import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import dev.nthings.adf4j.markdown.MarkdownOptions;
-import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /// Turns a document into a Markdown body; diagnostics and unresolved lookups go to the events.
@@ -24,10 +22,10 @@ public final class MarkdownAdfRenderer {
   }
 
   /// Returns an {@link AdfDocumentRenderer} bound to these options.
-  public AdfDocumentRenderer forOptions(
-      MarkdownOptions markdown, List<ExtensionRenderer> extensionRenderers) {
+  public AdfDocumentRenderer forOptions(MarkdownOptions markdown, ExtensionRenderers extensions) {
+    var renderers = extensions.all();
     return (document, environment) ->
-        render(document, RenderSession.from(environment, markdown, extensionRenderers));
+        render(document, RenderSession.from(environment, markdown, renderers));
   }
 
   private String render(AdfDocument document, RenderSession session) {

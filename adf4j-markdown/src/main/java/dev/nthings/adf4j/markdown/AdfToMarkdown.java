@@ -7,6 +7,7 @@ import dev.nthings.adf4j.internal.engine.AdfPipeline;
 import dev.nthings.adf4j.internal.render.AdfDocumentRenderer;
 import dev.nthings.adf4j.internal.resource.ResourceResolvers;
 import dev.nthings.adf4j.markdown.internal.ConversionOptionsRecord;
+import dev.nthings.adf4j.markdown.internal.ExtensionRenderers;
 import dev.nthings.adf4j.markdown.internal.MarkdownAdfRenderer;
 import dev.nthings.adf4j.markdown.internal.MarkdownOptionsRecord;
 import dev.nthings.adf4j.markdown.internal.MarkdownOutput;
@@ -43,7 +44,7 @@ public final class AdfToMarkdown {
   private final UnknownNodePolicy unknownNodes;
   private final MarkdownOptionsRecord markdown;
   private final ResourceResolvers resolvers;
-  private final List<ExtensionRenderer> extensions;
+  private final ExtensionRenderers extensions;
   private final AdfDocumentRenderer renderer;
 
   private AdfToMarkdown(Builder builder) {
@@ -121,13 +122,13 @@ public final class AdfToMarkdown {
     private UnknownNodePolicy unknownNodes;
     private MarkdownOptionsRecord markdown;
     private ResourceResolvers resolvers;
-    private List<ExtensionRenderer> extensions;
+    private ExtensionRenderers extensions;
 
     Builder(
         UnknownNodePolicy unknownNodes,
         MarkdownOptionsRecord markdown,
         ResourceResolvers resolvers,
-        List<ExtensionRenderer> extensions) {
+        ExtensionRenderers extensions) {
       this.unknownNodes = unknownNodes;
       this.markdown = markdown;
       this.resolvers = resolvers;
@@ -165,9 +166,9 @@ public final class AdfToMarkdown {
   /// The callbacks section of a {@link Builder}. Null removes a resolver.
   public static final class Resolvers {
     private ResourceResolvers resources;
-    private List<ExtensionRenderer> extensions;
+    private ExtensionRenderers extensions;
 
-    private Resolvers(ResourceResolvers resources, List<ExtensionRenderer> extensions) {
+    private Resolvers(ResourceResolvers resources, ExtensionRenderers extensions) {
       this.resources = resources;
       this.extensions = extensions;
     }
@@ -193,6 +194,7 @@ public final class AdfToMarkdown {
     /// Which excerpt an `excerpt-include` macro embeds.
     public Resolvers excerpts(@Nullable ExcerptResolver resolver) {
       resources = resources.withExcerptResolver(resolver);
+      extensions = extensions.withoutConfiguredExcerpts();
       return this;
     }
 
@@ -203,7 +205,7 @@ public final class AdfToMarkdown {
 
     /// Replaces the extension renderers. They are asked in order until one answers.
     public Resolvers extensions(List<ExtensionRenderer> renderers) {
-      extensions = List.copyOf(renderers);
+      extensions = extensions.withRenderers(renderers);
       return this;
     }
   }

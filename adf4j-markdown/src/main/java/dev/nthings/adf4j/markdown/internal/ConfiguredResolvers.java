@@ -7,7 +7,6 @@ import dev.nthings.adf4j.ast.BodiedExtension;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro;
 import dev.nthings.adf4j.internal.resource.ResourceResolvers;
 import dev.nthings.adf4j.markdown.ExtensionContext;
-import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import dev.nthings.adf4j.metadata.PageTreeMacro;
 import dev.nthings.adf4j.options.FileRequest;
 import dev.nthings.adf4j.options.PageLinkRequest;
@@ -55,12 +54,11 @@ public record ConfiguredResolvers(
         null);
   }
 
-  /// The excerpts are here because the section holds them as Markdown, and an `ExcerptResolver`
-  /// answers with ADF.
-  public List<ExtensionRenderer> extensionRenderers() {
-    return extensions.isEmpty() && excerpts.isEmpty()
-        ? List.of()
-        : List.of(this::extension, this::excerpt);
+  /// The callbacks that insert Markdown: the extensions, and the excerpts after them.
+  public ExtensionRenderers extensionRenderers() {
+    return new ExtensionRenderers(
+        extensions.isEmpty() ? List.of() : List.of(this::extension),
+        excerpts.isEmpty() ? null : this::excerpt);
   }
 
   private @Nullable String file(FileRequest request) {
