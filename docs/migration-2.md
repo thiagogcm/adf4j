@@ -6,7 +6,7 @@
 
 | Previous API or behavior | 2.0 API or behavior |
 | --- | --- |
-| Artifact `dev.nthings:adf4j` | `dev.nthings:adf4j-markdown` to convert, `dev.nthings:adf4j-validation` to validate, or `dev.nthings:adf4j-core` to parse, build, and write. The first two bring in `adf4j-core`. |
+| Artifact `dev.nthings:adf4j` | `dev.nthings:adf4j-markdown` to convert, `dev.nthings:adf4j-validation` to validate, or `dev.nthings:adf4j-core` to parse, build, write, and analyze. The first two bring in `adf4j-core`. |
 | `requires dev.nthings.adf4j` | `requires` the module of each artifact you use: `dev.nthings.adf4j.markdown`, `dev.nthings.adf4j.validation`, or `dev.nthings.adf4j.core`. |
 | `AdfToMarkdown` in `dev.nthings.adf4j`, with its options, hooks, and result in `.options` and `.result` | Package `dev.nthings.adf4j.markdown` holds all of them. Renderer-neutral types stay in `.options` and `.result`. |
 | `ParseResult.isValid()` | `isSuccess()` means parsing produced a document; `requireDocument()` returns it or throws `AdfException`. |
@@ -15,7 +15,7 @@
 | Constructors of `ParseResult`, `AnalysisResult`, `ValidationResult`, and `MarkdownResult` | Only the library creates results, so each one is consistent. In a test, obtain one by parsing or converting a small document. |
 | `wasLossy()` | `isSuccess()`, `hasWarnings()`, `Diagnostic.impact()`, and `unresolved()` answer [separate questions](#quality-and-diagnostics). |
 | One `Diagnostic` for all occurrences of a cause, with a `String` code | One `Diagnostic` per occurrence, with a `Diagnostic.Code`, an `impact()`, one `path()`, and `details()`. `diagnosticsByCode()` groups them. Only the library creates them. |
-| `analyze(...)` returning metadata alone | `AnalysisResult` retains the parse diagnostics; read `metadata()` after checking `isSuccess()`. JSON input is also accepted. |
+| `AdfToMarkdown.analyze(...)` returning metadata alone | `AdfAnalysis.analyze(...)`, in `adf4j-core`. Its `AnalysisResult` retains the parse diagnostics; read `metadata()` after checking `isSuccess()`. JSON input is also accepted. |
 | Blank input silently returning empty Markdown | `EMPTY_INPUT` error. Failed conversion has an empty body, even with a configured title. |
 | `toMarkdown(json)` returning a string, on invalid input too | `convert(json).requireSuccess().body()` throws `AdfException` on invalid input. `convert(json)` alone returns the failure as data. |
 | `UnknownNodePolicy.FAIL` throwing `UnknownNodeException` | Failed conversion with `UNKNOWN_NODE_REJECTED` and a JSON Pointer. |

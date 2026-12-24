@@ -8,12 +8,9 @@ tags: ["Java", "ADF", "Markdown"]
 
 adf4j converts Atlassian Document Format (ADF) JSON to GitHub-Flavored Markdown. It also extracts references, attachments, mentions, excerpts, and heading outlines so callers can inspect a document before rendering it.
 
-The public entry point is `AdfToMarkdown`:
+The public entry point is `AdfToMarkdown`: `convert(json)` returns the body, metadata, diagnostics, and unresolved references.
 
-- `convert(json)` returns the body, metadata, diagnostics, and unresolved references.
-- `analyze(parsed)` returns metadata without rendering.
-
-`AdfJson` reads and writes ADF itself: `AdfJson.parse(json)` validates the root and returns the typed AST with its diagnostics, and `AdfJson.write(document)` turns an AST back into ADF JSON without loss. `Adf` builds documents in code, with the compiler enforcing ADF's nesting rules and most of its mark rules.
+`AdfAnalysis.analyze(json)` returns the metadata without rendering. `AdfJson` reads and writes ADF itself: `AdfJson.parse(json)` validates the root and returns the typed AST with its diagnostics, and `AdfJson.write(document)` turns an AST back into ADF JSON without loss. `Adf` builds documents in code, with the compiler enforcing ADF's nesting rules and most of its mark rules.
 
 ## Design choices
 

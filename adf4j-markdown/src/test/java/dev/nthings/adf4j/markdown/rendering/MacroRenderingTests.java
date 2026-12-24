@@ -2,7 +2,6 @@ package dev.nthings.adf4j.markdown.rendering;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.ast.AdfMedia;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.testing.TestResources;
@@ -438,7 +437,7 @@ class MacroRenderingTests {
 
   @Test
   void the_media_id_is_referenced_in_metadata_like_a_media_node() {
-    var metadata = AdfToMarkdown.create().analyze(AdfJson.parse(INLINE_MEDIA_IMAGE)).metadata();
+    var metadata = AdfToMarkdown.create().convert(INLINE_MEDIA_IMAGE).metadata();
 
     assertThat(metadata.referencedFileIds())
         .containsExactly("7e62545e-7cdc-42a6-8760-137006ae963b");

@@ -233,8 +233,8 @@ Input comes from `<input-file>` or stdin (also when the file is `-`) and must be
 
 | Command | Library method | Output |
 | --- | --- | --- |
-| `convert` | `convert(...)` | Markdown body by default, or full JSON with `-f json`. |
-| `analyze` | `analyze(...)` | Metadata JSON by default, or text with `-f text`. |
+| `convert` | `AdfToMarkdown.convert(...)` | Markdown body by default, or full JSON with `-f json`. |
+| `analyze` | `AdfAnalysis.analyze(...)` | Metadata JSON by default, or text with `-f text`. |
 | `validate` | `AdfValidation.validate(...)` | Schema conformance and diagnostics as text by default, or JSON with `-f json`. |
 
 Root flags (before any command): `-h, --help` and `-V, --version`.
@@ -388,4 +388,4 @@ Releases include GraalVM native executables for Linux, macOS, and Windows, plus 
 
 The CLI jar is not a standalone fat jar. To run it on the JVM, put adf4j and its dependencies on the class or module path.
 
-The WASM build exposes `convert(json, config?)`, `analyze(json, config?)`, and `version()`. Configuration has `markdown` and `context` sections; callbacks remain Java-only. CLI and WASM share their result projection. See the [2.0 migration guide](migration-2.md) for examples, quality gates, and the portable JSON Schemas.
+The WASM build exposes `convert(json, config?)`, `analyze(json, config?)`, and `version()`. Configuration has `markdown` and `context` sections; callbacks remain Java-only. `analyze` reads only `context.attachments` from it. CLI and WASM share their result projection. See the [2.0 migration guide](migration-2.md) for examples, quality gates, and the portable JSON Schemas.

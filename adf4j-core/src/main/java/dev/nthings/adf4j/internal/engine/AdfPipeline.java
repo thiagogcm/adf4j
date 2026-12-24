@@ -1,7 +1,6 @@
 package dev.nthings.adf4j.internal.engine;
 
 import dev.nthings.adf4j.internal.AttachmentInventory;
-import dev.nthings.adf4j.internal.Results;
 import dev.nthings.adf4j.internal.analyze.AdfDocumentAnalyzer;
 import dev.nthings.adf4j.internal.render.AdfDocumentRenderer;
 import dev.nthings.adf4j.internal.render.RenderEnvironment;
@@ -12,15 +11,14 @@ import dev.nthings.adf4j.internal.resource.ResourceResolvers;
 import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
-import dev.nthings.adf4j.result.AnalysisResult;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.ParseResult;
 import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.ArrayList;
 import java.util.List;
 
-/// Renderer-neutral `parse → analyze → render` pipeline. Stateless and thread-safe: one instance
-/// serves every renderer backend.
+/// Analyzes and renders a parsed document. Stateless and thread-safe: one instance serves every
+/// renderer backend.
 public final class AdfPipeline {
 
   /// Builds a backend's public result; failures get an empty body and nothing unresolved.
@@ -41,17 +39,6 @@ public final class AdfPipeline {
 
   public static AdfPipeline createDefault() {
     return new AdfPipeline(AdfDocumentAnalyzer.createDefault());
-  }
-
-  public AnalysisResult analyze(
-      ParseResult parsed, DocumentContext context, UnknownNodePolicy unknownNodePolicy) {
-    var document = parsed.document();
-    if (document == null) {
-      return Results.Analyzed.failed(parsed.diagnostics());
-    }
-    var attachments = AttachmentInventory.from(context.attachments());
-    var facts = analyzer.analyze(document, unknownNodePolicy, attachments);
-    return new Results.Analyzed(facts.metadata(), parsed.diagnostics());
   }
 
   public <R> R render(

@@ -2,7 +2,6 @@ package dev.nthings.adf4j.markdown.options;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.DocumentContext;
@@ -129,7 +128,7 @@ class AttachmentsMacroOptionsTests {
 
   @Test
   void without_a_context_the_macro_contributes_no_attachment_refs() {
-    var metadata = AdfToMarkdown.create().analyze(AdfJson.parse(ATTACHMENTS_MACRO)).metadata();
+    var metadata = AdfToMarkdown.create().convert(ATTACHMENTS_MACRO).metadata();
 
     assertThat(metadata.attachments()).isEmpty();
   }

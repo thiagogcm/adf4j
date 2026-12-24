@@ -18,7 +18,7 @@ Each artifact is a JPMS module. The other two require `adf4j-core` transitively,
 
 | Task | Artifact | Module | Packages |
 | --- | --- | --- | --- |
-| Parse, build, and write ADF | `adf4j-core` | `dev.nthings.adf4j.core` | `dev.nthings.adf4j`, `.ast`, `.metadata`, `.options`, `.result` |
+| Parse, build, write, and analyze ADF | `adf4j-core` | `dev.nthings.adf4j.core` | `dev.nthings.adf4j`, `.ast`, `.metadata`, `.options`, `.result` |
 | Convert to Markdown and extract metadata | `adf4j-markdown` | `dev.nthings.adf4j.markdown` | `dev.nthings.adf4j.markdown` |
 | Validate against the ADF schema | `adf4j-validation` | `dev.nthings.adf4j.validation` | `dev.nthings.adf4j.validation` |
 

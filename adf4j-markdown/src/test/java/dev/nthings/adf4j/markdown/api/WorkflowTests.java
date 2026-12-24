@@ -156,7 +156,7 @@ class WorkflowTests {
   }
 
   @Test
-  void replacing_an_extension_owns_its_body_but_analysis_still_describes_the_source() {
+  void replacing_an_extension_owns_its_body_but_metadata_still_describes_the_source() {
     var doc = doc(bodiedExtension("app", "report", paragraph(mediaInline("file-1", "collection"))));
     var converter =
         AdfToMarkdown.builder()
@@ -166,7 +166,7 @@ class WorkflowTests {
     assertThat(result.body()).isEqualTo("Report unavailable");
     assertThat(result.unresolved().isEmpty()).isTrue();
     assertThat(result.diagnostics()).isEmpty();
-    assertThat(converter.analyze(doc).metadata().referencedFileIds()).containsExactly("file-1");
+    assertThat(result.metadata().referencedFileIds()).containsExactly("file-1");
   }
 
   @Test
