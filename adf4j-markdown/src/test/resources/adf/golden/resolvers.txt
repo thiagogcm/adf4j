@@ -514,13 +514,13 @@ excerptIncludes: []
 headings: []
 ### params-inline-media-image
 schema: conforms
-body: ![media](https://media.example/123)
+body: ![true](https://media.example/123)
 warnings: false
 unresolved: []
 pages: []
 links: []
 mentions: []
-attachments: [AttachmentReferenceRecord{fileId=123, title=null, mediaType=image, downloadUrl=null}]
+attachments: [AttachmentReferenceRecord{fileId=123, title=true, mediaType=image, downloadUrl=null}]
 pageTrees: []
 excerptIncludes: []
 headings: []

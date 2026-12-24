@@ -195,7 +195,7 @@ Confluence-specific knowledge is isolated, and all of it is internal:
 - `internal.analyze.ConfluenceMacro` classifies an extension node from its type, key, and parameters. It is the single place macro parameters are normalized, and both analysis and rendering switch over its sealed cases.
 - `internal.AttachmentInventory` indexes the caller's `DocumentContext.attachments()` for one call. It is keyed by `fileId`, with a separate title index for macros, and it distinguishes an unknown inventory from an empty one.
 - `internal.AttachmentReferences` resolves a macro to an attachment and classifies images from MIME types and file names.
-- `internal.ConfluenceSupport` contains heuristics not tied to one macro: page IDs from URLs and link metadata, and chart titles.
+- `internal.ConfluenceSupport` finds the page that a link points at, from its URL or its metadata.
 
 The AST stays product-neutral. Page links are decided in one place, `ConfluenceSupport.pageNodeId`, shared by metadata extraction and `PageLinkResolver` rewriting.
 

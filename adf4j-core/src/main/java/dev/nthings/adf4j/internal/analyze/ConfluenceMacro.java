@@ -21,7 +21,7 @@ public sealed interface ConfluenceMacro {
   record InlineMediaImage(Media media) implements ConfluenceMacro {}
 
   /// The modern chart app (`com.atlassian.chart`), with any key.
-  record Chart() implements ConfluenceMacro {}
+  record Chart(@Nullable String title) implements ConfluenceMacro {}
 
   record PageTree(PageTreeReference reference) implements ConfluenceMacro {}
 
@@ -30,13 +30,14 @@ public sealed interface ConfluenceMacro {
   /// The `anchor` macro; `id` is non-blank, or `null` when the macro carries none.
   record Anchor(@Nullable String id) implements ConfluenceMacro {}
 
+  /// The `iframe` macro; `src` is non-blank, or `null` when the macro carries none.
   record Iframe(@Nullable String src) implements ConfluenceMacro {}
 
-  record ViewPdf() implements ConfluenceMacro {}
+  /// The `viewpdf` macro. The file id and name it carries are each non-blank or `null`.
+  record ViewPdf(@Nullable String fileId, @Nullable String name) implements ConfluenceMacro {}
 
-  /// Legacy `chart` or `chart:*`. With a body it captions its data table. Without one, only
-  /// `chart:default` (labelled) renders a label; the rest fall back like an unsupported macro.
-  record LegacyChart(boolean labelled) implements ConfluenceMacro {}
+  /// Legacy `chart` or `chart:*`, whose data table is its body. Without a body the data is lost.
+  record LegacyChart(@Nullable String title) implements ConfluenceMacro {}
 
   /// The `excerpt-include` macro with a source page.
   record ExcerptInclude(ExcerptIncludeReference reference) implements ConfluenceMacro {}
@@ -53,8 +54,9 @@ public sealed interface ConfluenceMacro {
   static ConfluenceMacro of(AdfExtension extension) {
     return switch (extension.extensionType()) {
       case "com.atlassian.confluence.macro.core" ->
-          macro(extension.extensionKey(), extension.macroParams());
-      case "com.atlassian.chart" -> new Chart();
+          macro(extension.extensionKey(), extension.macroParams(), extension.parameters());
+      case "com.atlassian.chart" ->
+          new Chart(chartTitle(extension.macroParams(), extension.parameters()));
       case "com.atlassian.confluence.migration" ->
           "inline-media-image".equals(extension.extensionKey())
               ? inlineMediaImage(extension.parameters())
@@ -63,7 +65,8 @@ public sealed interface ConfluenceMacro {
     };
   }
 
-  private static ConfluenceMacro macro(@Nullable String key, MacroParams params) {
+  private static ConfluenceMacro macro(
+      @Nullable String key, MacroParams params, Attributes parameters) {
     return switch (key) {
       case "pagetree" ->
           new PageTree(
@@ -77,15 +80,32 @@ public sealed interface ConfluenceMacro {
       case "anchor" ->
           new Anchor(
               Strings.firstNonBlankStripped(params.value(""), params.value("legacyAnchorId")));
-      case "iframe" -> new Iframe(params.value("src"));
-      case "viewpdf" -> new ViewPdf();
+      case "iframe" -> new Iframe(Strings.trimToNull(params.value("src")));
+      case "viewpdf" ->
+          new ViewPdf(
+              Strings.firstNonBlankStripped(
+                  params.value("fileId"), params.value("id"), params.value("attachmentId")),
+              Strings.trimToNull(params.value("name")));
       case "excerpt-include" -> excerptInclude(params);
       case "attachments" -> new Attachments();
       case "excerpt" -> new Excerpt(Strings.trimToNull(params.value("name")));
       case String name when name.equals("chart") || name.startsWith("chart:") ->
-          new LegacyChart(name.equals("chart:default"));
+          new LegacyChart(chartTitle(params, parameters));
       case null, default -> new Other();
     };
+  }
+
+  // Legacy charts keep the title in the `title` macro param. Modern charts nest it, then fall back
+  // to `extensionTitle`.
+  private static @Nullable String chartTitle(MacroParams params, Attributes parameters) {
+    var nested =
+        parameters
+            .object("chartGroup")
+            .object("customizeTab")
+            .object("titlesField")
+            .string("chartTitle");
+    return Strings.firstNonBlankStripped(
+        params.value("title"), nested, parameters.string("extensionTitle"));
   }
 
   // A macro root parameter (trimmed), or null for a blank or "@keyword" root.
@@ -109,7 +129,7 @@ public sealed interface ConfluenceMacro {
   // Migration macros keep the media identity under `parameters`, not `macroParams`. It always
   // wraps an image; the media type is `image`.
   private static ConfluenceMacro inlineMediaImage(Attributes parameters) {
-    var id = stringValue(parameters, "id");
+    var id = Strings.trimToNull(parameters.text("id"));
     if (id == null) {
       return new Other();
     }
@@ -118,21 +138,11 @@ public sealed interface ConfluenceMacro {
     attrs.put("mediaType", "image");
     attrs.put("id", id);
     for (var key : List.of("collection", "alt", "width", "height")) {
-      var value = stringValue(parameters, key);
+      var value = Strings.trimToNull(parameters.text(key));
       if (value != null) {
         attrs.put(key, value);
       }
     }
     return new InlineMediaImage(new Media(new Attributes(attrs), List.of()));
-  }
-
-  // A parameter as trimmed text (numbers stringified), or null when absent/blank.
-  private static @Nullable String stringValue(Attributes parameters, String key) {
-    var value = parameters.values().get(key);
-    return switch (value) {
-      case String text -> Strings.trimToNull(text);
-      case Number number -> Strings.trimToNull(number.toString());
-      case null, default -> null;
-    };
   }
 }

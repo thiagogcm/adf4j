@@ -4,38 +4,26 @@ import dev.nthings.adf4j.ast.AdfCard;
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.UrlSafety;
-import org.jspecify.annotations.Nullable;
 
 final class CardRenderer {
 
   String renderBlockCard(AdfCard card, RenderContext context) {
-    var session = context.session();
-    var link = renderCardLink(card, context);
-    if (link != null) {
-      return link;
-    }
-
     var identifier = Strings.firstNonBlank(card.datasourceId(), card.localId());
-    if (identifier == null) {
-      return session.writer().label("Card");
-    }
-    return session.writer().label("Card: " + identifier);
+    return renderCard(card, identifier == null ? "Card" : "Card: " + identifier, context);
   }
 
   String renderInlineCard(AdfCard card, RenderContext context) {
-    var link = renderCardLink(card, context);
-    return link != null ? link : context.session().writer().label(AdfText.INLINE_CARD_LABEL);
+    return renderCard(card, AdfText.INLINE_CARD_LABEL, context);
   }
 
   String renderEmbedCard(AdfCard card, RenderContext context) {
-    var link = renderCardLink(card, context);
-    return link != null ? link : context.session().writer().label("Embed card");
+    return renderCard(card, "Embed card", context);
   }
 
-  /// Shared by all card kinds; `null` when the card has neither url nor title. url+title ->
-  /// `[title](url)`; url only -> `<url>` (or `[url](url)` if not clean); title only -> plain text.
-  /// A rewritten page destination keeps the original url as the visible label.
-  private @Nullable String renderCardLink(AdfCard card, RenderContext context) {
+  /// url+title -> `[title](url)`; url only -> `<url>` (or `[url](url)` if not clean); title only ->
+  /// plain text; neither -> `label`. A rewritten page destination keeps the original url as the
+  /// visible label.
+  private String renderCard(AdfCard card, String label, RenderContext context) {
     var session = context.session();
     var url = card.url();
     var title = card.title();
@@ -48,17 +36,13 @@ final class CardRenderer {
       }
       // Autolink only an untouched url. A rewrite stays a labelled link, with the original url
       // visible.
-      var rewritten = !resolvedUrl.equals(url);
-      var destination = MarkdownText.escapeUrlDestination(resolvedUrl);
-      return !rewritten && url.equals(destination) && UrlSafety.isAbsoluteUri(url)
+      return resolvedUrl.equals(url)
+              && url.equals(MarkdownText.escapeUrlDestination(url))
+              && UrlSafety.isAbsoluteUri(url)
           ? "<%s>".formatted(url)
           : session.writer().link(url, resolvedUrl);
     }
 
-    if (hasTitle) {
-      return session.writer().text(title, false);
-    }
-
-    return null;
+    return hasTitle ? session.writer().text(title, false) : session.writer().label(label);
   }
 }

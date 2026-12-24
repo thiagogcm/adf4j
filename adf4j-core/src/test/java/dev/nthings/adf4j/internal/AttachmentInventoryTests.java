@@ -2,10 +2,8 @@ package dev.nthings.adf4j.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.nthings.adf4j.ast.Attributes;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class AttachmentInventoryTests {
@@ -101,41 +99,5 @@ class AttachmentInventoryTests {
 
     assertThat(AttachmentInventory.from(attachments).entries())
         .containsExactlyElementsOf(attachments);
-  }
-
-  @Test
-  void confluence_metadata_reads_private_attrs_from_product_neutral_attributes() {
-    var metadata =
-        ConfluenceMetadata.from(
-            new Attributes(
-                Map.<String, Object>of(
-                    "__confluenceMetadata",
-                    Map.of(
-                        "linkType", "page", "pageId", "12345", "contentId", "67890", "id", "c1"))));
-
-    assertThat(metadata).isEqualTo(new ConfluenceMetadata("12345", "67890", "c1"));
-  }
-
-  @Test
-  void a_link_type_alone_does_not_make_a_link_a_page() {
-    var metadata =
-        ConfluenceMetadata.from(
-            new Attributes(
-                Map.<String, Object>of("__confluenceMetadata", Map.of("linkType", "page"))));
-
-    assertThat(ConfluenceSupport.pageNodeId("https://example.com/not-a-page", metadata)).isNull();
-  }
-
-  @Test
-  void the_url_page_id_wins_over_the_metadata_id() {
-    var metadata = new ConfluenceMetadata("meta", null, null);
-
-    assertThat(ConfluenceSupport.pageNodeId("/wiki/spaces/S/pages/42/Title", metadata))
-        .isEqualTo("42");
-    assertThat(ConfluenceSupport.pageNodeId("https://example.com/other", metadata))
-        .isEqualTo("meta");
-    assertThat(
-            ConfluenceSupport.pageNodeId("https://example.com/other", ConfluenceMetadata.empty()))
-        .isNull();
   }
 }

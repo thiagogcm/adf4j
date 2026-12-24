@@ -3,9 +3,7 @@ package dev.nthings.adf4j.internal.resource;
 import dev.nthings.adf4j.ast.AdfBlock;
 import dev.nthings.adf4j.ast.AdfMedia;
 import dev.nthings.adf4j.ast.Attributes;
-import dev.nthings.adf4j.internal.AttachmentInventory;
 import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
-import dev.nthings.adf4j.internal.ConfluenceMetadata;
 import dev.nthings.adf4j.internal.ConfluenceSupport;
 import dev.nthings.adf4j.internal.Requests;
 import dev.nthings.adf4j.internal.Strings;
@@ -13,6 +11,7 @@ import dev.nthings.adf4j.metadata.AttachmentReference;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -35,16 +34,13 @@ public final class ResourceResolver {
   private record ExcerptKey(String page, @Nullable String excerptName) {}
 
   private final ResourceResolvers hooks;
-  private final AttachmentInventory attachments;
   private final CallbackTracker callbacks;
   private final Map<ExcerptIncludeReference, Optional<ExcerptDefinition>> excerpts =
       new HashMap<>();
   private final Set<ExcerptKey> expanding = new HashSet<>();
 
-  public ResourceResolver(
-      ResourceResolvers hooks, AttachmentInventory attachments, CallbackTracker callbacks) {
+  public ResourceResolver(ResourceResolvers hooks, CallbackTracker callbacks) {
     this.hooks = Objects.requireNonNull(hooks, "hooks");
-    this.attachments = Objects.requireNonNull(attachments, "attachments");
     this.callbacks = Objects.requireNonNull(callbacks, "callbacks");
   }
 
@@ -57,9 +53,7 @@ public final class ResourceResolver {
 
   /// Page node id {@link #pageHref} looks up, or `null`. Calls no hook; safe for comparing links.
   public @Nullable String linkedPageId(String href, Attributes attrs) {
-    return hooks.pageLinkResolver() == null
-        ? null
-        : ConfluenceSupport.pageNodeId(href, ConfluenceMetadata.from(attrs));
+    return hooks.pageLinkResolver() == null ? null : ConfluenceSupport.pageNodeId(href, attrs);
   }
 
   /// Resolver destination for a page node id, which the document links with `href` if it has one;
@@ -91,24 +85,25 @@ public final class ResourceResolver {
         });
   }
 
-  /// The excerpt an include embeds, or `null` when absent or declined. Answers are memoized per
-  /// render; a failed call is not, and each occurrence reports its own failure.
-  public @Nullable ExcerptDefinition excerpt(ExcerptIncludeReference reference, String path) {
+  // The excerpt an include embeds, or `null` when absent or declined. Answers are memoized per
+  // render; a failed call is not, and each occurrence reports its own failure.
+  private @Nullable ExcerptDefinition excerpt(ExcerptIncludeReference reference, String path) {
     var resolver = hooks.excerptResolver();
     if (resolver == null) {
       return null;
     }
-    var cached = excerpts.get(reference);
-    if (cached != null) {
-      return cached.orElse(null);
+    var answer = excerpts.get(reference);
+    if (answer == null) {
+      var request = new Requests.Excerpt(reference, path);
+      answer =
+          callbacks.call(
+              "ExcerptResolver", path, () -> Optional.ofNullable(resolver.resolve(request)));
+      if (answer == null) {
+        return null;
+      }
+      excerpts.put(reference, answer);
     }
-    var failuresBefore = callbacks.failureCount();
-    var request = new Requests.Excerpt(reference, path);
-    var answer = callbacks.call("ExcerptResolver", path, () -> resolver.resolve(request));
-    if (callbacks.failureCount() == failuresBefore) {
-      excerpts.put(reference, Optional.ofNullable(answer));
-    }
-    return answer;
+    return answer.orElse(null);
   }
 
   /// Resolves an excerpt's AST and renders it with `render`. Returns `null` without calling the
@@ -133,18 +128,21 @@ public final class ResourceResolver {
     }
   }
 
-  /// Media destination: the node's own URL, then the file hook, then the inventory download URL.
-  /// `null` when none answers. A node without a file id names no file, so nothing is asked.
-  public @Nullable String mediaSource(AdfMedia media, String path) {
-    var url = blankToNull(media.url());
+  /// Media destination: the node's own URL, then the file hook, then the download URL of
+  /// `attachment`, its inventory entry. `null` when none answers. A node without a file id names no
+  /// file, so nothing is asked.
+  public @Nullable String mediaSource(
+      AdfMedia media, @Nullable AttachmentEntry attachment, String path) {
+    var url = Strings.firstNonBlank(media.url());
     var id = Strings.trimToNull(media.id());
     if (url != null || id == null) {
       return url;
     }
-    var entry = attachments.byFileId(id);
-    return entry == null
-        ? file(new Requests.File(id, media, null, path))
-        : file(new Requests.File(entry.fileId(), media, AttachmentReferenceRecord.of(entry), path));
+    return file(
+        attachment == null
+            ? new Requests.File(id, media, null, path)
+            : new Requests.File(
+                attachment.fileId(), media, AttachmentReferenceRecord.of(attachment), path));
   }
 
   /// Attachment destination: the file hook, then the reference's inventory download URL. `null`
@@ -162,14 +160,10 @@ public final class ResourceResolver {
     var attachment = request.attachment();
     return resolved != null || attachment == null
         ? resolved
-        : blankToNull(attachment.downloadUrl());
+        : Strings.firstNonBlank(attachment.downloadUrl());
   }
 
   private @Nullable String nonBlank(String hook, String path, Supplier<@Nullable String> callback) {
-    return blankToNull(callbacks.call(hook, path, callback));
-  }
-
-  private static @Nullable String blankToNull(@Nullable String value) {
-    return value == null || value.isBlank() ? null : value;
+    return Strings.firstNonBlank(callbacks.call(hook, path, callback));
   }
 }

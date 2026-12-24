@@ -158,7 +158,7 @@ A media node is an image when its `__fileMimeType` or `mediaType` attribute says
 | `iframe` | `[Embedded content](url)`, or `\[Embedded content\]` without a `src`. |
 | Bodied `chart` or `chart:*` | Italic caption plus the body data table. |
 | Modern `com.atlassian.chart` | Italic caption; the data table renders wherever its own node appears. |
-| Bodyless `chart:default` | Escaped `\[Chart: <title>\]` label. Any other bodyless legacy key falls back like a custom extension. |
+| Bodyless `chart` or `chart:*` | The node's `text`, else an escaped `\[Chart: <title>\]` label plus `WARNING`. |
 | `inline-media-image` | Standard media rendering. |
 | `syncBlock` / `bodiedSyncBlock` | Escaped sync-block token; bodied sync blocks also render their body. |
 | Custom extension | `ExtensionRenderer` output, else the node's `text`, else extension placeholder plus `WARNING`. |
@@ -231,7 +231,7 @@ Only a conversion reports these.
 | `UNKNOWN_NODE_REJECTED` | `ERROR` | `NONE` | An unknown node fails the conversion under `FAIL`. | `type` |
 | `MISPLACED_NODE_DROPPED` | `WARNING` | `CONTENT_DROPPED` | A known node is dropped because its parent cannot hold it, such as a paragraph directly in a list. | `type`, `parent` |
 | `UNKNOWN_MARK_DROPPED` | `WARNING` | `CONTENT_DROPPED` | An unknown mark on text, media, a paragraph, or a heading is dropped. | `type` |
-| `UNSUPPORTED_MACRO` | `WARNING` | `PLACEHOLDER` | An extension renders as an `[Extension: ...]` placeholder. | `extensionType`, `extensionKey` |
+| `UNSUPPORTED_MACRO` | `WARNING` | `PLACEHOLDER` | An extension renders as an `[Extension: ...]` placeholder, or a chart without its data as `[Chart: ...]`. | `extensionType`, `extensionKey` |
 | `CALLBACK_FAILED` | `WARNING` | `NONE` | A resolver or renderer threw. What the output shows instead has its own diagnostic. | `callback` |
 | `MEDIA_UNRESOLVED` | `WARNING` | `PLACEHOLDER` | A media node has no destination. | `id`, `reason` |
 | `ATTACHMENT_UNRESOLVED` | `WARNING` | `PLACEHOLDER` | An attachment is not in the inventory or has no destination. | `fileId` or `name`, `reason` |
@@ -260,7 +260,7 @@ These outcomes are expected for the selected options or for GFM limits. The [con
 | Unsupported macros | No built-in or custom renderer means the node's `text` when it has one, with no diagnostic. Otherwise a placeholder. A body still renders below the placeholder. |
 | Dynamic page-list macros | `pagetree` and `children` need caller-supplied hierarchy. Without it they emit tokens and are recorded in `unresolved()`. |
 | Excerpts | `excerpt` renders its body. `excerpt-include` needs an `ExcerptResolver`; without one, the placeholder is recorded in `unresolved()`. |
-| Charts | Bodied charts keep caption and body data. Modern charts keep caption only because their data table is a separate node. Legacy bodyless charts keep a label or a placeholder. |
+| Charts | Bodied charts keep caption and body data. Modern charts keep caption only because their data table is a separate node. Legacy bodyless charts lost their data, so only a label with the title stays, with a `WARNING`. |
 | Migration macros | `inline-media-image` follows normal media rendering and contributes its file ID to metadata. |
 | Adjacent lists | Two lists of the same Markdown kind that would merge are separated by an invisible `<!-- -->` comment, however they were produced. |
 | Metadata scope | `ContentMetadata` reports what renders. A misplaced child contributes nothing, and a macro with a body adds no reference of its own, except an `excerpt`, which is a definition. |

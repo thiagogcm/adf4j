@@ -1,6 +1,5 @@
 package dev.nthings.adf4j.internal;
 
-import dev.nthings.adf4j.ast.MacroParams;
 import dev.nthings.adf4j.metadata.AttachmentReference;
 import java.util.Locale;
 import java.util.Map;
@@ -67,90 +66,54 @@ public final class AttachmentReferences {
 
   /// Classifies by MIME or type, then by each name's extension. Unknown counts as non-image.
   public static boolean isImage(@Nullable String mimeOrType, @Nullable String... fileNames) {
-    var classification = classify(mimeOrType);
+    var stated = mimeOrType == null ? "" : mimeOrType.strip().toLowerCase(Locale.ROOT);
+    if (stated.equals("image") || stated.startsWith("image/")) {
+      return true;
+    }
+    // Any other bare kind, such as `file`, leaves the format open.
+    if (stated.indexOf('/') >= 0) {
+      return false;
+    }
     for (var fileName : fileNames) {
-      if (classification != null) {
-        break;
+      var inferred = inferMediaType(fileName);
+      if (inferred != null) {
+        return inferred.startsWith("image/");
       }
-      classification = classify(inferMediaType(fileName));
     }
-    return classification != null && classification;
+    return false;
   }
 
-  private static @Nullable Boolean classify(@Nullable String mimeOrType) {
-    var normalized = mimeOrType == null ? null : mimeOrType.strip().toLowerCase(Locale.ROOT);
-    if (normalized == null || normalized.isEmpty()) {
-      return null;
-    }
-    if (normalized.equals("image") || normalized.startsWith("image/")) {
-      return Boolean.TRUE;
-    }
-    return normalized.indexOf('/') >= 0 ? Boolean.FALSE : null;
-  }
-
-  /// Resolves by file id first (titles can collide), then by title, else from the macro itself.
-  /// A title-less entry takes the macro's name.
+  /// The file a macro names. Resolves by file id first (titles can collide), then by title, else
+  /// from the macro itself. A title-less entry takes the macro's name.
   public static @Nullable AttachmentReference resolve(
-      MacroParams macroParams, AttachmentInventory attachments) {
-    var name = macroParams.value("name");
-    var fileId =
-        Strings.firstNonBlank(
-            macroParams.value("fileId"),
-            macroParams.value("id"),
-            macroParams.value("attachmentId"));
-
+      @Nullable String fileId, @Nullable String name, AttachmentInventory attachments) {
     var entry = attachments.byFileId(fileId);
     if (entry == null) {
       entry = attachments.byTitle(name);
     }
-    if (entry == null) {
-      return fileId == null
-          ? null
-          : new AttachmentReferenceRecord(fileId, name, inferMediaType(name), null);
+    if (entry != null) {
+      return AttachmentReferenceRecord.of(entry, name);
     }
-    return AttachmentReferenceRecord.of(entry, name);
+    return fileId == null
+        ? null
+        : new AttachmentReferenceRecord(fileId, name, inferMediaType(name), null);
   }
 
+  /// The last path segment, without query and fragment; `null` when there is none.
   public static @Nullable String fileName(@Nullable String urlOrPath) {
     if (urlOrPath == null) {
       return null;
     }
-    var name = lastPathSegment(urlOrPath.strip());
+    var path = urlOrPath.strip().split("[?#]", 2)[0];
+    var name = path.substring(path.lastIndexOf('/') + 1);
     return name.isEmpty() ? null : name;
   }
 
   public static @Nullable String inferMediaType(@Nullable String fileNameOrUrl) {
-    if (fileNameOrUrl == null) {
-      return null;
-    }
-    // Query and fragment must not supply or corrupt the extension.
-    var name = lastPathSegment(fileNameOrUrl.strip());
-    if (name.isEmpty()) {
-      return null;
-    }
-
-    var dotIdx = name.lastIndexOf('.');
-    if (dotIdx < 0) {
-      return null;
-    }
-    var extension = name.substring(dotIdx + 1);
-    if (extension.isBlank()) {
-      return null;
-    }
-    return MEDIA_TYPES_BY_EXTENSION.get(extension.toLowerCase(Locale.ROOT));
-  }
-
-  private static String lastPathSegment(String value) {
-    var end = value.length();
-    var hash = value.indexOf('#');
-    if (hash >= 0) {
-      end = hash;
-    }
-    var query = value.indexOf('?');
-    if (query >= 0 && query < end) {
-      end = query;
-    }
-    var slash = value.lastIndexOf('/', end - 1);
-    return value.substring(slash + 1, end);
+    var name = fileName(fileNameOrUrl);
+    var dot = name == null ? -1 : name.lastIndexOf('.');
+    return name == null || dot < 0
+        ? null
+        : MEDIA_TYPES_BY_EXTENSION.get(name.substring(dot + 1).toLowerCase(Locale.ROOT));
   }
 }

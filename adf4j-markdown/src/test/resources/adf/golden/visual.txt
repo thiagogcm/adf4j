@@ -561,14 +561,14 @@ excerptIncludes: []
 headings: []
 ### params-inline-media-image
 schema: conforms
-body: ![media](media:c/123){width=100 height=51}
+body: ![true](media:c/123){width=100 height=51}
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Media '123' not resolved.|{id=123, reason=NO_ANSWER}
-unresolved: [Media{media=Media{attrs=Attributes{values={collection=c, height=50.5, id=123, mediaType=image, type=file, width=100}}, marks=[]}, path=/content/0, reason=NO_ANSWER, fallback=media:c/123}]
+unresolved: [Media{media=Media{attrs=Attributes{values={alt=true, collection=c, height=50.5, id=123, mediaType=image, type=file, width=100}}, marks=[]}, path=/content/0, reason=NO_ANSWER, fallback=media:c/123}]
 pages: []
 links: []
 mentions: []
-attachments: [AttachmentReferenceRecord{fileId=123, title=null, mediaType=image, downloadUrl=null}]
+attachments: [AttachmentReferenceRecord{fileId=123, title=true, mediaType=image, downloadUrl=null}]
 pageTrees: []
 excerptIncludes: []
 headings: []

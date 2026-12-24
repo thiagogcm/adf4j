@@ -6,14 +6,12 @@ import dev.nthings.adf4j.ast.Caption;
 import dev.nthings.adf4j.ast.Media;
 import dev.nthings.adf4j.ast.MediaGroup;
 import dev.nthings.adf4j.ast.MediaSingle;
-import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.AttachmentReferences;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.Unresolved;
-import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.result.Diagnostic.Impact;
 import java.util.ArrayList;
-import org.jspecify.annotations.Nullable;
+import java.util.List;
 
 final class MediaRenderer {
 
@@ -66,68 +64,45 @@ final class MediaRenderer {
         session
             .events()
             .resolve(
-                () -> session.resources().mediaSource(media, context.path()),
+                () -> session.resources().mediaSource(media, attachment, context.path()),
                 Impact.PLACEHOLDER,
                 reason -> new Unresolved.Media(media, context.path(), reason, placeholder));
     var destination = resolvedSource != null ? resolvedSource : placeholder;
+    var title = attachment == null ? null : attachment.title();
 
-    // Non-images (PDF, video, archive, …) become links; an image embed breaks.
-    if (!isImage(media, attachment, resolvedSource)) {
-      // Inventory title first: a downloadUrl's last segment may be "download".
-      var destinationFileName =
-          attachment != null && notBlank(attachment.title())
-              ? attachment.title()
-              : AttachmentReferences.fileName(resolvedSource);
-      return session.writer().link(fileLabel(media, destinationFileName), destination);
+    // Non-images (PDF, video, archive, …) become links; an image embed breaks. A type missing from
+    // the node (as in Confluence) falls back to the inventory or the extension.
+    var isImage =
+        AttachmentReferences.isImage(
+            Strings.firstNonBlank(
+                media.fileMimeType(),
+                media.mediaType(),
+                attachment == null ? null : attachment.mediaType()),
+            media.fileName(),
+            media.name(),
+            media.alt(),
+            title,
+            media.url(),
+            resolvedSource);
+    if (!isImage) {
+      // Inventory title before the destination: a downloadUrl's last segment may be "download".
+      var label =
+          Strings.firstNonBlank(
+              media.name(),
+              media.fileName(),
+              media.alt(),
+              title,
+              AttachmentReferences.fileName(resolvedSource));
+      return session.writer().link(label == null ? "file" : label, destination);
     }
 
-    // {width= height=} is non-GFM: opt-in only.
-    var source = MarkdownText.escapeUrlDestination(destination);
-    var attributeSuffix =
-        session.markdown().imageSizeAttributes()
-            ? renderImageAttributeSuffix(
-                positiveInteger(media.width()), positiveInteger(media.height()))
-            : "";
+    var alt = Strings.firstNonBlank(media.alt(), media.fileName(), media.name(), title);
     return "![%s](%s)%s"
-        .formatted(session.writer().alt(imageAlt(media, attachment)), source, attributeSuffix);
-  }
-
-  // Name, file name, alt, then destination file name; else "file".
-  private String fileLabel(AdfMedia media, @Nullable String destinationFileName) {
-    var label =
-        Strings.firstNonBlank(media.name(), media.fileName(), media.alt(), destinationFileName);
-    return label == null ? "file" : label;
-  }
-
-  private String imageAlt(AdfMedia media, @Nullable AttachmentEntry attachment) {
-    var alt = AdfText.mediaAlt(media);
-    if (!"media".equals(alt) || attachment == null) {
-      return alt;
-    }
-    var title = attachment.title();
-    return title == null || title.isBlank() ? alt : title;
-  }
-
-  // A type missing from the node (as in Confluence) falls back to the inventory or the extension.
-  private boolean isImage(
-      AdfMedia media, @Nullable AttachmentEntry attachment, @Nullable String resolvedSource) {
-    var mimeOrType = Strings.firstNonBlank(media.fileMimeType(), media.mediaType());
-    if (mimeOrType == null && attachment != null) {
-      mimeOrType = attachment.mediaType();
-    }
-    var attachmentTitle = attachment == null ? null : attachment.title();
-    return AttachmentReferences.isImage(
-        mimeOrType,
-        media.fileName(),
-        media.name(),
-        media.alt(),
-        attachmentTitle,
-        media.url(),
-        resolvedSource);
-  }
-
-  private static boolean notBlank(@Nullable String value) {
-    return value != null && !value.isBlank();
+        .formatted(
+            session.writer().alt(alt == null ? "media" : alt),
+            MarkdownText.escapeUrlDestination(destination),
+            // Non-GFM: opt-in only.
+            session.markdown().imageSizeAttributes() ? sizeAttributes(media) : "");
   }
 
   // Synthetic media:collection/id reference; "media" when the id is absent.
@@ -144,29 +119,15 @@ final class MediaRenderer {
     return "media:%s/%s".formatted(collection, id);
   }
 
-  private String renderImageAttributeSuffix(@Nullable Integer width, @Nullable Integer height) {
-    var attributes = new ArrayList<String>();
-    if (width != null) {
-      attributes.add("width=" + width);
+  // {width=… height=…}, with the sizes the node has.
+  private static String sizeAttributes(AdfMedia media) {
+    var sizes = new ArrayList<String>();
+    for (var key : List.of("width", "height")) {
+      var pixels = Math.round((float) media.attrs().number(key, 0));
+      if (pixels > 0) {
+        sizes.add(key + "=" + pixels);
+      }
     }
-    if (height != null) {
-      attributes.add("height=" + height);
-    }
-    if (attributes.isEmpty()) {
-      return "";
-    }
-    return "{%s}".formatted(String.join(" ", attributes));
-  }
-
-  private @Nullable Integer positiveInteger(@Nullable String rawValue) {
-    if (rawValue == null || rawValue.isBlank()) {
-      return null;
-    }
-    try {
-      var parsed = Math.round(Float.parseFloat(rawValue));
-      return parsed > 0 ? parsed : null;
-    } catch (NumberFormatException _) {
-      return null;
-    }
+    return sizes.isEmpty() ? "" : "{" + String.join(" ", sizes) + "}";
   }
 }

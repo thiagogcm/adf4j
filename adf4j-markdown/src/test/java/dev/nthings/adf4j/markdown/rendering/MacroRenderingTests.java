@@ -1,6 +1,16 @@
 package dev.nthings.adf4j.markdown.rendering;
 
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.anchor;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.atom;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.doc;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.heading;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.macro;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.node;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.paragraph;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.text;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.toc;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 import dev.nthings.adf4j.ast.AdfMedia;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
@@ -8,170 +18,52 @@ import dev.nthings.adf4j.markdown.testing.TestResources;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.result.Diagnostic;
+import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.FieldSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /// Confluence macros and extensions: bodied and sync blocks, excerpts, page trees, TOC, charts,
 /// viewpdf and inline media images.
 class MacroRenderingTests {
 
-  private static final AdfToMarkdown processor = AdfToMarkdown.create();
-
-  // The legacy chart macro: a bodied extension whose body holds the data table.
-  private static final String LEGACY_BODIED_CHART =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "bodiedExtension",
-            "attrs": {
-              "extensionType": "com.atlassian.confluence.macro.core",
-              "extensionKey": "chart",
-              "parameters": { "macroParams": { "title": { "value": "Monthly visits" } } }
-            },
-            "content": [
-              {
-                "type": "table",
-                "content": [
-                  {
-                    "type": "tableRow",
-                    "content": [
-                      { "type": "tableHeader", "content": [ { "type": "paragraph", "content": [ { "type": "text", "text": "Month" } ] } ] },
-                      { "type": "tableHeader", "content": [ { "type": "paragraph", "content": [ { "type": "text", "text": "Visits" } ] } ] }
-                    ]
-                  },
-                  {
-                    "type": "tableRow",
-                    "content": [
-                      { "type": "tableCell", "content": [ { "type": "paragraph", "content": [ { "type": "text", "text": "January" } ] } ] },
-                      { "type": "tableCell", "content": [ { "type": "paragraph", "content": [ { "type": "text", "text": "42" } ] } ] }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-      """;
+  private static final String CHART_TITLE = "{\"title\":{\"value\":\"Monthly visits\"}}";
 
   // Modern chart shape: bodyless extension; the data table sits elsewhere via a dataConsumer.
   private static final String MODERN_CHART =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "extension",
-            "attrs": {
-              "extensionType": "com.atlassian.chart",
-              "extensionKey": "chart:default",
-              "parameters": {
-                "dataConsumerFallback": [ "5433c6f2-9c62-4bab-89ba-ad6101434e9d" ],
-                "chartType": "BAR",
-                "chartGroup": {
-                  "customizeTab": {
-                    "titlesField": { "chartTitle": "Resoluções por mês", "yLabel": "", "xLabel": "" }
-                  }
-                },
-                "extensionTitle": "Gráfico"
-              }
-            },
-            "marks": [
-              { "type": "dataConsumer", "attrs": { "sources": [ "5433c6f2-9c62-4bab-89ba-ad6101434e9d" ] } }
-            ]
-          }
-        ]
-      }
-      """;
-
-  private static final String MODERN_CHART_WITHOUT_TITLE =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "extension",
-            "attrs": {
-              "extensionType": "com.atlassian.chart",
-              "extensionKey": "chart:default",
-              "parameters": { "chartType": "PIE" }
-            }
-          }
-        ]
-      }
-      """;
-
-  // The legacy bodyless variant: no data anywhere in the document.
-  private static final String LEGACY_BODYLESS_CHART =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "extension",
-            "attrs": {
-              "extensionType": "com.atlassian.confluence.macro.core",
-              "extensionKey": "chart:default",
-              "parameters": { "macroParams": { "title": { "value": "Monthly metrics" } } }
-            }
-          }
-        ]
-      }
-      """;
+      modernChart(
+          """
+          {"chartType":"BAR","extensionTitle":"Gráfico",
+           "chartGroup":{"customizeTab":{"titlesField":{"chartTitle":"Resoluções por mês"}}}}""");
 
   // Editor-migration shape: media identity sits directly under parameters, not macroParams.
   private static final String INLINE_MEDIA_IMAGE =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "paragraph",
-            "content": [
-              { "type": "text", "text": "logo " },
-              {
-                "type": "inlineExtension",
-                "attrs": {
-                  "extensionType": "com.atlassian.confluence.migration",
-                  "extensionKey": "inline-media-image",
-                  "parameters": {
-                    "id": "7e62545e-7cdc-42a6-8760-137006ae963b",
-                    "collection": "contentId-326931860",
-                    "width": "20",
-                    "height": ""
-                  }
-                }
-              }
-            ]
-          }
-        ]
-      }
-      """;
+      doc(
+          paragraph(
+              text("logo "),
+              inlineMediaImage(
+                  """
+                  {"id":"7e62545e-7cdc-42a6-8760-137006ae963b",
+                   "collection":"contentId-326931860","width":"20","height":""}""")));
 
-  private static final String INLINE_MEDIA_IMAGE_WITHOUT_ID =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "extension",
-            "attrs": {
-              "extensionType": "com.atlassian.confluence.migration",
-              "extensionKey": "inline-media-image",
-              "parameters": { "width": "20" }
-            }
-          }
-        ]
-      }
-      """;
+  private static final List<Arguments> page_tree_tokens =
+      List.of(
+          argumentSet("pagetree", "pagetree", "{}", "{{pagetree}}"),
+          argumentSet("self-rooted", "pagetree", "{\"root\":\"@self\"}", "{{pagetree}}"),
+          argumentSet(
+              "named root",
+              "pagetree",
+              "{\"root\":\"Getting Started\"}",
+              "{{pagetree:Getting Started}}"),
+          // Newlines and braces in the title must not break out of the token.
+          argumentSet("hostile root", "pagetree", "{\"root\":\"a {b}\\nc\"}", "{{pagetree:a b c}}"),
+          argumentSet("children", "children", "{\"page\":\"Guides\"}", "{{children}}"),
+          argumentSet("children to a depth", "children", "{\"depth\":\"2\"}", "{{children:2}}"),
+          argumentSet(
+              "all children", "children", "{\"depth\":\"2\",\"all\":\"true\"}", "{{children}}"));
 
   @Test
   void convert_resolves_db_derived_viewpdf_cases_with_attachment_context() throws Exception {
@@ -201,163 +93,83 @@ class MacroRenderingTests {
 
   @Test
   void convert_renders_bodied_extension_header_then_body_and_escapes_marker_text() {
-    // The local schema requires a body on bodiedExtension, and attribute-derived text does not
-    // become a Markdown heading.
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {
-              "type": "bodiedExtension",
-              "attrs": {
-                "extensionType": "com.example.macros",
-                "extensionKey": "callout",
-                "text": "# Important"
-              },
-              "content": [
-                { "type": "paragraph", "content": [{ "type": "text", "text": "Body text" }] }
-              ]
-            }
-          ]
-        }
-        """;
+    // Attribute-derived text does not become a Markdown heading.
+    var attrs =
+        "{\"extensionType\":\"com.example\",\"extensionKey\":\"callout\",\"text\":\"# Important\"}";
 
-    var markdown = processor.convert(adf).body();
-
-    assertThat(markdown).isEqualToNormalizingNewlines("\\# Important\n\nBody text");
+    assertThat(convert(node("bodiedExtension", attrs, paragraph(text("Body text")))))
+        .isEqualTo("\\# Important\n\nBody text");
   }
 
   @Test
   void convert_renders_confluence_excerpt_bodied_extension_as_body_only() {
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {
-              "type": "bodiedExtension",
-              "attrs": {
-                "extensionType": "com.atlassian.confluence.macro.core",
-                "extensionKey": "excerpt",
-                "text": "Excerpt wrapper"
-              },
-              "content": [
-                { "type": "paragraph", "content": [{ "type": "text", "text": "Only this survives" }] }
-              ]
-            }
-          ]
-        }
-        """;
+    assertThat(convert(macro("bodiedExtension", "excerpt", "{}", paragraph(text("Only this")))))
+        .isEqualTo("Only this");
+  }
 
-    var markdown = processor.convert(adf).body();
-
-    assertThat(markdown).isEqualTo("Only this survives");
+  @Test
+  void a_known_macro_in_a_multi_bodied_extension_keeps_the_generic_header() {
+    assertThat(convert(macro("multiBodiedExtension", "excerpt", "{}", paragraph(text("Body")))))
+        .isEqualTo("\\[Extension: com.atlassian.confluence.macro.core/excerpt\\]\n\nBody");
   }
 
   @Test
   void convert_renders_bodied_sync_block_label_then_body() {
-    // The schema requires resourceId and localId on a sync block. The id stays visible and the
-    // body is kept.
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {
-              "type": "bodiedSyncBlock",
-              "attrs": { "resourceId": "abc-123", "localId": "sync-1" },
-              "content": [
-                { "type": "paragraph", "content": [{ "type": "text", "text": "Synced paragraph" }] }
-              ]
-            }
-          ]
-        }
-        """;
+    var attrs = "{\"resourceId\":\"abc-123\",\"localId\":\"sync-1\"}";
 
-    var markdown = processor.convert(adf).body();
-
-    assertThat(markdown)
-        .isEqualToNormalizingNewlines("\\[Sync block: abc-123\\]\n\nSynced paragraph");
+    assertThat(convert(node("bodiedSyncBlock", attrs, paragraph(text("Synced paragraph")))))
+        .isEqualTo("\\[Sync block: abc-123\\]\n\nSynced paragraph");
   }
 
   @Test
   void convert_escapes_a_toc_anchor_containing_spaces() {
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {
-              "type": "extension",
-              "attrs": {
-                "extensionType": "com.atlassian.confluence.macro.core",
-                "extensionKey": "toc",
-                "parameters": { "macroParams": { "minLevel": { "value": "1" }, "maxLevel": { "value": "6" } } }
-              }
-            },
-            {
-              "type": "heading",
-              "attrs": { "level": 2 },
-              "content": [
-                { "type": "text", "text": "H" },
-                {
-                  "type": "inlineExtension",
-                  "attrs": {
-                    "extensionType": "com.atlassian.confluence.macro.core",
-                    "extensionKey": "anchor",
-                    "parameters": { "macroParams": { "": { "value": "a b" } } }
-                  }
-                }
-              ]
-            }
-          ]
-        }
-        """;
+    assertThat(convert(toc(), heading(2, text("H"), anchor("a b")))).contains("(<#a b>)");
+  }
 
-    assertThat(processor.convert(adf).body()).contains("(<#a b>)");
+  @ParameterizedTest(name = "{argumentSetName}")
+  @FieldSource("page_tree_tokens")
+  void a_page_tree_without_a_resolver_leaves_its_token(String key, String params, String token) {
+    assertThat(convert(macro("extension", key, params))).isEqualTo(token);
   }
 
   @Test
-  void convert_renders_a_pagetree_macro_as_a_placeholder() {
-    assertThat(processor.convert(pageTreeMacro(null)).body()).isEqualTo("{{pagetree}}");
-  }
+  void a_viewpdf_that_matches_no_attachment_is_an_unresolved_label() {
+    var viewpdf = doc(macro("extension", "viewpdf", "{\"name\":{\"value\":\"guide.pdf\"}}"));
+    var emptyInventory = DocumentContext.empty().withAttachments(List.of());
 
-  @Test
-  void convert_treats_a_self_rooted_pagetree_as_the_bare_placeholder() {
-    assertThat(processor.convert(pageTreeMacro("@self")).body()).isEqualTo("{{pagetree}}");
-  }
+    var unknown = AdfToMarkdown.create().convert(viewpdf);
+    var unlisted = AdfToMarkdown.create().convert(viewpdf, emptyInventory);
 
-  @Test
-  void convert_surfaces_a_named_pagetree_root() {
-    assertThat(processor.convert(pageTreeMacro("Getting Started")).body())
-        .isEqualTo("{{pagetree:Getting Started}}");
-  }
-
-  @Test
-  void convert_keeps_a_named_pagetree_root_token_well_formed() {
-    // Newlines/braces in the title must not break out of the {{pagetree:…}} token.
-    assertThat(processor.convert(pageTreeMacro("a {b}\\nc")).body())
-        .isEqualTo("{{pagetree:a b c}}");
+    assertThat(unknown.body()).isEqualTo("\\[PDF: guide.pdf\\]");
+    assertThat(unknown.unresolved())
+        .extracting(UnresolvedResource::reason)
+        .containsExactly(UnresolvedResource.Reason.MISSING_INVENTORY);
+    assertThat(unlisted.unresolved())
+        .extracting(UnresolvedResource::reason)
+        .containsExactly(UnresolvedResource.Reason.NO_ANSWER);
   }
 
   @Test
   void a_bodied_chart_renders_an_italic_caption_and_its_data_table() {
-    var result = AdfToMarkdown.create().convert(LEGACY_BODIED_CHART);
+    var table =
+        node(
+            "table",
+            "{}",
+            node("tableRow", "{}", node("tableHeader", "{}", paragraph(text("Month")))),
+            node("tableRow", "{}", node("tableCell", "{}", paragraph(text("January")))));
+
+    var result =
+        AdfToMarkdown.create().convert(doc(macro("bodiedExtension", "chart", CHART_TITLE, table)));
 
     assertThat(result.body())
         .isEqualTo(
             """
-        *Chart: Monthly visits*
+            *Chart: Monthly visits*
 
-        | Month   | Visits |
-        | ------- | ------ |
-        | January | 42     |""");
-    assertThat(result.diagnostics()).noneMatch(d -> d.code() == Diagnostic.Code.UNSUPPORTED_MACRO);
+            | Month   |
+            | ------- |
+            | January |""");
+    assertThat(result.diagnostics()).isEmpty();
   }
 
   @Test
@@ -366,21 +178,35 @@ class MacroRenderingTests {
 
     // The table is a separate node already rendered in place: the chart adds only the caption.
     assertThat(result.body()).isEqualTo("*Chart: Resoluções por mês*");
-    assertThat(result.diagnostics()).noneMatch(d -> d.code() == Diagnostic.Code.UNSUPPORTED_MACRO);
+    assertThat(result.diagnostics()).isEmpty();
   }
 
   @Test
   void a_modern_chart_without_a_title_renders_a_bare_caption() {
-    var result = AdfToMarkdown.create().convert(MODERN_CHART_WITHOUT_TITLE);
+    assertThat(AdfToMarkdown.create().convert(modernChart("{}")).body()).isEqualTo("*Chart*");
+  }
 
-    assertThat(result.body()).isEqualTo("*Chart*");
+  @ParameterizedTest
+  @ValueSource(strings = {"chart", "chart:default", "chart:bar"})
+  void a_legacy_chart_without_a_body_is_a_labelled_placeholder_for_lost_data(String key) {
+    var result = AdfToMarkdown.create().convert(doc(macro("extension", key, CHART_TITLE)));
+
+    assertThat(result.body()).isEqualTo("\\[Chart: Monthly visits\\]");
+    assertThat(result.diagnostics())
+        .extracting(Diagnostic::code)
+        .containsExactly(Diagnostic.Code.UNSUPPORTED_MACRO);
   }
 
   @Test
-  void a_legacy_bodyless_chart_keeps_its_labelled_placeholder() {
-    var markdown = AdfToMarkdown.create().convert(LEGACY_BODYLESS_CHART).body().strip();
+  void a_legacy_chart_without_a_body_shows_its_authored_text() {
+    var chart =
+        macro("extension", "chart", CHART_TITLE)
+            .replace("\"parameters\"", "\"text\":\"See the report\",\"parameters\"");
 
-    assertThat(markdown).isEqualTo("\\[Chart: Monthly metrics\\]");
+    var result = AdfToMarkdown.create().convert(doc(chart));
+
+    assertThat(result.body()).isEqualTo("See the report");
+    assertThat(result.diagnostics()).isEmpty();
   }
 
   @Test
@@ -448,48 +274,34 @@ class MacroRenderingTests {
 
   @Test
   void without_a_media_id_the_macro_keeps_the_generic_placeholder() {
-    var result = AdfToMarkdown.create().convert(INLINE_MEDIA_IMAGE_WITHOUT_ID);
+    var result =
+        AdfToMarkdown.create().convert(doc(paragraph(inlineMediaImage("{\"width\":\"20\"}"))));
 
     assertThat(result.body())
         .contains("\\[Extension: com.atlassian.confluence.migration/inline-media-image\\]");
     assertThat(result.diagnostics()).anyMatch(d -> d.code() == Diagnostic.Code.UNSUPPORTED_MACRO);
   }
 
-  // A pagetree extension; a null root omits the macroParams, otherwise it sets the "root" param.
-  private static String pageTreeMacro(String root) {
-    if (root == null) {
-      return """
-          {
-            "type": "doc",
-            "version": 1,
-            "content": [
-              {
-                "type": "extension",
-                "attrs": {
-                  "extensionType": "com.atlassian.confluence.macro.core",
-                  "extensionKey": "pagetree"
-                }
-              }
-            ]
-          }
-          """;
-    }
-    return """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {
-              "type": "extension",
-              "attrs": {
-                "extensionType": "com.atlassian.confluence.macro.core",
-                "extensionKey": "pagetree",
-                "parameters": { "macroParams": { "root": { "value": "%s" } } }
-              }
-            }
-          ]
-        }
-        """
-        .formatted(root);
+  private static String convert(String... blocks) {
+    return AdfToMarkdown.create().convert(doc(blocks)).body();
+  }
+
+  private static String modernChart(String parameters) {
+    return doc(
+        atom(
+            "extension",
+            "{\"extensionType\":\"com.atlassian.chart\",\"extensionKey\":\"chart:default\","
+                + "\"parameters\":"
+                + parameters
+                + "}"));
+  }
+
+  private static String inlineMediaImage(String parameters) {
+    return atom(
+        "inlineExtension",
+        "{\"extensionType\":\"com.atlassian.confluence.migration\","
+            + "\"extensionKey\":\"inline-media-image\",\"parameters\":"
+            + parameters
+            + "}");
   }
 }

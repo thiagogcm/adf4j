@@ -4,15 +4,14 @@ import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.ast.AdfExtension;
 import dev.nthings.adf4j.ast.BodiedExtension;
 import dev.nthings.adf4j.ast.BodiedSyncBlock;
+import dev.nthings.adf4j.ast.Extension;
 import dev.nthings.adf4j.ast.InlineExtension;
-import dev.nthings.adf4j.ast.MacroParams;
 import dev.nthings.adf4j.ast.MultiBodiedExtension;
 import dev.nthings.adf4j.ast.Paragraph;
 import dev.nthings.adf4j.ast.SyncBlock;
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
 import dev.nthings.adf4j.internal.AttachmentReferences;
-import dev.nthings.adf4j.internal.ConfluenceSupport;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.Unresolved;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro;
@@ -35,10 +34,12 @@ import dev.nthings.adf4j.metadata.OutlineHeading;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.result.Diagnostic.Impact;
+import dev.nthings.adf4j.result.UnresolvedResource;
 import dev.nthings.adf4j.result.UnresolvedResource.Reason;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 final class MacroRenderer {
@@ -51,80 +52,65 @@ final class MacroRenderer {
     this.blockRenderer = blockRenderer;
   }
 
-  // `atLineStart`: true for block output, whose fallback text sits at column 0.
+  // Custom output, else the built-in one. `atLineStart`: true for block output, whose fallback text
+  // sits at column 0.
   String renderExtension(AdfExtension node, RenderContext context, boolean atLineStart) {
-    var custom = new ExtensionCall(node, context, blockRenderer).customOutput();
+    var call = new ExtensionCall(node, context, blockRenderer);
+    var custom = call.customOutput();
     if (custom != null) {
       return custom;
     }
+    return switch (node) {
+      case Extension _, InlineExtension _ -> expand(node, context, atLineStart);
+      case BodiedExtension _, MultiBodiedExtension _ ->
+          MarkdownBlocks.join(List.of(bodyHeader(node, context), call.renderBody()));
+    };
+  }
+
+  private String expand(AdfExtension node, RenderContext context, boolean atLineStart) {
     return switch (ConfluenceMacro.of(node)) {
       // Media in disguise: same resolver and placeholder semantics.
       case InlineMediaImage(var media) -> mediaRenderer.renderMedia(media, context);
       // Data lives elsewhere in the document, so a caption loses nothing.
-      case Chart _ -> chartCaption(node, context);
+      case Chart(var title) -> chartCaption(title, context);
       case PageTree(var reference) -> renderPageTreeMacro(reference, context);
       case Toc(var range) -> renderTocMacro(range, context);
       case Anchor(var id) -> HtmlFragments.anchor(id);
       case Iframe(var src) -> renderIframeMacro(src, context);
-      case ViewPdf _ -> renderViewPdfMacro(node.macroParams(), context);
-      case LegacyChart(var labelled) ->
-          labelled
-              ? renderChartMacro(node.macroParams(), context)
-              : extensionFallback(node, context, atLineStart);
+      case ViewPdf(var fileId, var name) -> renderViewPdfMacro(fileId, name, context);
+      case LegacyChart(var title) ->
+          extensionFallback(node, chartLabel(title), context, atLineStart);
       case ExcerptInclude(var reference) ->
           renderExcerptInclude(reference, context, node instanceof InlineExtension, atLineStart);
       case Attachments _ -> renderAttachmentsMacro(node, context, atLineStart);
-      case Excerpt _, Other _ -> extensionFallback(node, context, atLineStart);
+      case Excerpt _, Other _ ->
+          extensionFallback(node, AdfText.extensionPlaceholder(node), context, atLineStart);
     };
   }
 
-  String renderBodiedExtension(BodiedExtension node, RenderContext context) {
-    return switch (ConfluenceMacro.of(node)) {
+  // What precedes a body. A macro never expands over its body.
+  private String bodyHeader(AdfExtension node, RenderContext context) {
+    // The schema predates multiBodiedExtension, so no macro is known to use it.
+    var macro = node instanceof MultiBodiedExtension ? new Other() : ConfluenceMacro.of(node);
+    return switch (macro) {
       // Excerpt is transparent: only its body renders.
-      case Excerpt _ -> headerThenBodies(node, context, (_, _) -> "");
+      case Excerpt _ -> "";
       // The body's data table stays a caption, not a placeholder.
-      case Chart _, LegacyChart _ -> headerThenBodies(node, context, this::chartCaption);
-      case InlineMediaImage _,
-          PageTree _,
-          Toc _,
-          Anchor _,
-          Iframe _,
-          ViewPdf _,
-          ExcerptInclude _,
-          Attachments _,
-          Other _ ->
-          headerThenBodies(node, context, this::blockFallback);
+      case Chart(var title) -> chartCaption(title, context);
+      case LegacyChart(var title) -> chartCaption(title, context);
+      default -> extensionFallback(node, AdfText.extensionPlaceholder(node), context, true);
     };
   }
 
-  String renderMultiBodiedExtension(MultiBodiedExtension node, RenderContext context) {
-    // The schema predates this node, so the frame bodies are rendered.
-    return headerThenBodies(node, context, this::blockFallback);
-  }
-
-  // Custom output, else the default header, then body blocks.
-  private String headerThenBodies(
-      AdfExtension node,
-      RenderContext context,
-      BiFunction<AdfExtension, RenderContext, String> defaultHeader) {
-    var call = new ExtensionCall(node, context, blockRenderer);
-    var custom = call.customOutput();
-    return custom != null
-        ? custom
-        : MarkdownBlocks.join(List.of(defaultHeader.apply(node, context), call.renderBody()));
-  }
-
-  private String blockFallback(AdfExtension node, RenderContext context) {
-    return extensionFallback(node, context, true);
-  }
-
-  private String extensionFallback(AdfExtension node, RenderContext context, boolean atLineStart) {
+  // The fallback text the document carries, else `label` as a placeholder for an unsupported macro.
+  private String extensionFallback(
+      AdfExtension node, String label, RenderContext context, boolean atLineStart) {
     var text = authoredText(node, context, atLineStart);
     if (text != null) {
       return text;
     }
     context.session().events().unsupportedExtension(node, context.path());
-    return extensionPlaceholder(node, context);
+    return context.session().writer().label(label);
   }
 
   // The fallback text the document carries for this extension, or null.
@@ -137,10 +123,6 @@ final class MacroRenderer {
         : context.session().writer().text(text, atLineStart);
   }
 
-  private String extensionPlaceholder(AdfExtension node, RenderContext context) {
-    return context.session().writer().label(AdfText.extensionPlaceholder(node));
-  }
-
   String renderSyncBlock(SyncBlock node, RenderContext context) {
     return syncBlockLabel(node.resourceId(), context);
   }
@@ -151,9 +133,22 @@ final class MacroRenderer {
   }
 
   private String syncBlockLabel(@Nullable String resourceId, RenderContext context) {
-    var label =
-        resourceId == null || resourceId.isBlank() ? "Sync block" : "Sync block: " + resourceId;
-    return context.session().writer().label(label);
+    return context.session().writer().label(labelled("Sync block", resourceId));
+  }
+
+  private static String labelled(String kind, @Nullable String detail) {
+    return detail == null || detail.isBlank() ? kind : kind + ": " + detail;
+  }
+
+  // The answer of `lookup`, else the placeholder `fallback`, recorded as the dependency that
+  // `missing` builds.
+  private static String resolveOr(
+      String fallback,
+      Supplier<@Nullable String> lookup,
+      Function<Reason, UnresolvedResource> missing,
+      RenderContext context) {
+    var answer = context.session().events().resolve(lookup, Impact.PLACEHOLDER, missing);
+    return answer != null ? answer : fallback;
   }
 
   // Resolver expansion, else the placeholder token (recorded as unresolved).
@@ -171,15 +166,11 @@ final class MacroRenderer {
             yield root == null ? "{{pagetree}}" : "{{pagetree:" + root + "}}";
           }
         };
-    var expanded =
-        context
-            .session()
-            .events()
-            .resolve(
-                () -> expandPageTree(reference, context),
-                Impact.PLACEHOLDER,
-                reason -> new Unresolved.PageTree(reference, context.path(), reason, fallback));
-    return expanded != null ? expanded : fallback;
+    return resolveOr(
+        fallback,
+        () -> expandPageTree(reference, context),
+        reason -> new Unresolved.PageTree(reference, context.path(), reason, fallback),
+        context);
   }
 
   // An indented bullet list of entries, empty when the answer is empty. Null (no resolver, a
@@ -238,20 +229,14 @@ final class MacroRenderer {
       RenderContext context,
       boolean inline,
       boolean atLineStart) {
-    var label =
-        reference.excerptName() == null
-            ? "Excerpt include: " + reference.page()
-            : "Excerpt include: " + reference.page() + " / " + reference.excerptName();
-    var fallback = context.session().writer().label(label);
-    var resolved =
-        context
-            .session()
-            .events()
-            .resolve(
-                () -> expandExcerpt(reference, context, inline, atLineStart),
-                Impact.PLACEHOLDER,
-                reason -> new Unresolved.Excerpt(reference, context.path(), reason, fallback));
-    return resolved != null ? resolved : fallback;
+    var name = reference.excerptName();
+    var source = name == null ? reference.page() : reference.page() + " / " + name;
+    var fallback = context.session().writer().label("Excerpt include: " + source);
+    return resolveOr(
+        fallback,
+        () -> expandExcerpt(reference, context, inline, atLineStart),
+        reason -> new Unresolved.Excerpt(reference, context.path(), reason, fallback),
+        context);
   }
 
   private @Nullable String expandExcerpt(
@@ -276,12 +261,13 @@ final class MacroRenderer {
   // inventory keeps the placeholder. An untitled entry is labelled by file id.
   private String renderAttachmentsMacro(
       AdfExtension node, RenderContext context, boolean atLineStart) {
-    var attachments = context.session().attachments();
+    var session = context.session();
+    var attachments = session.attachments();
+    var writer = session.writer();
     if (!attachments.isKnown()) {
       var text = authoredText(node, context, atLineStart);
-      var fallback = text != null ? text : extensionPlaceholder(node, context);
-      context
-          .session()
+      var fallback = text != null ? text : writer.label(AdfText.extensionPlaceholder(node));
+      session
           .events()
           .unresolved(
               new Unresolved.AttachmentInventory(
@@ -289,7 +275,6 @@ final class MacroRenderer {
               text != null ? Impact.NONE : Impact.PLACEHOLDER);
       return fallback;
     }
-    var writer = context.session().writer();
     var lines = new ArrayList<String>();
     for (var entry : attachments.entries()) {
       var title = entry.title();
@@ -318,65 +303,45 @@ final class MacroRenderer {
   }
 
   private String renderIframeMacro(@Nullable String src, RenderContext context) {
-    if (src == null || src.isBlank()) {
-      return context.session().writer().label("Embedded content");
-    }
-    return context.session().writer().link("Embedded content", src);
+    var writer = context.session().writer();
+    return src == null ? writer.label("Embedded content") : writer.link("Embedded content", src);
   }
 
-  private String renderViewPdfMacro(MacroParams macroParams, RenderContext context) {
-    var name = macroParams.value("name");
-    var label = name == null || name.isBlank() ? "PDF" : "PDF: " + name;
-    var attachmentReference =
-        AttachmentReferences.resolve(macroParams, context.session().attachments());
-    var writer = context.session().writer();
-    if (attachmentReference == null) {
-      var fallback = writer.label(label);
-      context
-          .session()
-          .events()
-          .unresolved(
-              new Unresolved.UnlistedAttachment(
-                  Strings.trimToNull(name),
-                  context.path(),
-                  context.session().attachments().isKnown()
-                      ? Reason.NO_ANSWER
-                      : Reason.MISSING_INVENTORY,
-                  fallback),
-              Impact.PLACEHOLDER);
-      return fallback;
+  private String renderViewPdfMacro(
+      @Nullable String fileId, @Nullable String name, RenderContext context) {
+    var session = context.session();
+    var writer = session.writer();
+    var label = labelled("PDF", name);
+    var reference = AttachmentReferences.resolve(fileId, name, session.attachments());
+    if (reference != null) {
+      return writer.link(label, resolveAttachment(reference, context));
     }
-    return writer.link(label, resolveAttachment(attachmentReference, context));
+    var fallback = writer.label(label);
+    var reason = session.attachments().isKnown() ? Reason.NO_ANSWER : Reason.MISSING_INVENTORY;
+    session
+        .events()
+        .unresolved(
+            new Unresolved.UnlistedAttachment(name, context.path(), reason, fallback),
+            Impact.PLACEHOLDER);
+    return fallback;
   }
 
   // File resolver, then the reference's downloadUrl; else the attachment:<fileId> placeholder.
   private String resolveAttachment(AttachmentReference reference, RenderContext context) {
     var fallback = "attachment:" + reference.fileId();
-    var resolved =
-        context
-            .session()
-            .events()
-            .resolve(
-                () -> context.session().resources().attachmentSource(reference, context.path()),
-                Impact.PLACEHOLDER,
-                reason -> new Unresolved.Attachment(reference, context.path(), reason, fallback));
-    return resolved != null ? resolved : fallback;
+    return resolveOr(
+        fallback,
+        () -> context.session().resources().attachmentSource(reference, context.path()),
+        reason -> new Unresolved.Attachment(reference, context.path(), reason, fallback),
+        context);
   }
 
-  // Bodyless legacy chart: nothing recoverable, so a labelled placeholder.
-  private String renderChartMacro(MacroParams macroParams, RenderContext context) {
-    return context.session().writer().label(chartLabel(macroParams.value("title")));
-  }
-
-  // The italic "Chart: <title>" caption.
-  private String chartCaption(AdfExtension node, RenderContext context) {
-    var title = ConfluenceSupport.chartTitle(node.macroParams(), node.parameters());
+  private String chartCaption(@Nullable String title, RenderContext context) {
     return "*" + context.session().writer().text(chartLabel(title), false) + "*";
   }
 
   // One line, so a label token or caption emphasis survives any title.
   private static String chartLabel(@Nullable String title) {
-    var oneLine = title == null ? "" : Strings.collapseLineBreaks(title).strip();
-    return oneLine.isEmpty() ? "Chart" : "Chart: " + oneLine;
+    return labelled("Chart", title == null ? null : Strings.collapseLineBreaks(title));
   }
 }

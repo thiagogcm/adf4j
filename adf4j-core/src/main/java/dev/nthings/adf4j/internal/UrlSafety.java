@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.internal;
 
+import java.util.Locale;
 import java.util.Set;
 
 /// URL scheme safety independent of an output format. The allowed schemes are the caller's
@@ -8,9 +9,9 @@ public final class UrlSafety {
 
   private UrlSafety() {}
 
-  /// Percent-encodes the colon of a URL whose scheme is not in `allowedSchemes`. Allowed and
-  /// relative URLs pass through. A defused URL also drops C0 controls and DEL: browsers strip
-  /// them, and they can hide a scheme.
+  /// Percent-encodes the colon of a URL whose scheme is not in `allowedSchemes`, which are
+  /// lowercase. Allowed and relative URLs pass through. A defused URL also drops C0 controls and
+  /// DEL: browsers strip them, and they can hide a scheme.
   public static String sanitizeScheme(String url, Set<String> allowedSchemes) {
     if (hasSafeOrNoScheme(url, allowedSchemes)) {
       return url;
@@ -55,7 +56,9 @@ public final class UrlSafety {
     for (; i < url.length(); i++) {
       var c = url.charAt(i);
       if (c == ':') {
-        return !dirty && i > start && isAllowedScheme(url, start, i, allowedSchemes);
+        return !dirty
+            && i > start
+            && allowedSchemes.contains(url.substring(start, i).toLowerCase(Locale.ROOT));
       }
       if (c == '\t' || c == '\n' || c == '\r') {
         dirty = true;
@@ -64,17 +67,6 @@ public final class UrlSafety {
       }
     }
     return true;
-  }
-
-  private static boolean isAllowedScheme(
-      String url, int start, int end, Set<String> allowedSchemes) {
-    for (var scheme : allowedSchemes) {
-      if (scheme.length() == end - start
-          && url.regionMatches(true, start, scheme, 0, scheme.length())) {
-        return true;
-      }
-    }
-    return false;
   }
 
   private static boolean isSchemeChar(char c, boolean first) {

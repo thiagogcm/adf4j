@@ -19,7 +19,6 @@ import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.AttachmentInventory;
 import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
 import dev.nthings.adf4j.internal.AttachmentReferences;
-import dev.nthings.adf4j.internal.ConfluenceMetadata;
 import dev.nthings.adf4j.internal.ConfluenceSupport;
 import dev.nthings.adf4j.internal.ContentMetadataRecord;
 import dev.nthings.adf4j.internal.Strings;
@@ -119,7 +118,7 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
     if (normalized == null || "#".equals(normalized)) {
       return;
     }
-    var pageNodeId = ConfluenceSupport.pageNodeId(normalized, ConfluenceMetadata.from(attrs));
+    var pageNodeId = ConfluenceSupport.pageNodeId(normalized, attrs);
     if (pageNodeId != null) {
       pages.add(pageNodeId);
       return;
@@ -164,8 +163,8 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
           inventory.entries().stream()
               .map(AttachmentReferenceRecord::of)
               .forEach(this::collectAttachment);
-      case ViewPdf _ -> {
-        var reference = AttachmentReferences.resolve(extension.macroParams(), inventory);
+      case ViewPdf(var fileId, var name) -> {
+        var reference = AttachmentReferences.resolve(fileId, name, inventory);
         if (reference != null) {
           collectAttachment(reference);
         }
