@@ -5,6 +5,7 @@ import dev.nthings.adf4j.internal.UrlSafety;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
@@ -17,6 +18,11 @@ final class MarkdownText {
 
   // At the end it would escape what closes the destination.
   private static final Pattern ESCAPING_BACKSLASH = Pattern.compile("\\\\(?=\\p{Punct}|$)");
+
+  // The place in `https://` or `www.` where a backslash stops GitHub from linking a bare URL.
+  private static final Pattern BARE_URL =
+      Pattern.compile(
+          "(?<![A-Za-z])(?:(?:https?|ftp)(?=://)|www(?=\\.))", Pattern.CASE_INSENSITIVE);
 
   // Markdown permits web destinations and the library's inert resource placeholders.
   static final Set<String> URL_SCHEMES =
@@ -78,6 +84,36 @@ final class MarkdownText {
           true;
       default -> false;
     };
+  }
+
+  /// For each bare URL in the literal text `markdown`, where a backslash breaks it.
+  static List<Integer> bareUrlBreaks(String markdown) {
+    return BARE_URL.matcher(markdown).results().map(MatchResult::end).toList();
+  }
+
+  /// Whether GitHub, which links the bare URL around `index` up to the next whitespace, takes
+  /// Markdown for a part of it. Punctuation at the end stays out of the link.
+  static boolean bareUrlHidesMarkup(CharSequence markdown, int index) {
+    var end = index;
+    var openParentheses = 0;
+    // GitHub counts only ASCII whitespace here.
+    while (end < markdown.length() && " \t\n\f\r<".indexOf(markdown.charAt(end)) < 0) {
+      openParentheses += parenthesis(markdown.charAt(end));
+      end++;
+    }
+    while (end > index && endsBareUrl(markdown.charAt(end - 1), openParentheses)) {
+      end--;
+      openParentheses -= parenthesis(markdown.charAt(end));
+    }
+    return markdown.subSequence(index, end).chars().anyMatch(c -> "\\*~`[".indexOf(c) >= 0);
+  }
+
+  private static boolean endsBareUrl(char c, int openParentheses) {
+    return c == ')' ? openParentheses < 0 : "?!.,:*_~'\"".indexOf(c) >= 0;
+  }
+
+  private static int parenthesis(char c) {
+    return c == '(' ? 1 : c == ')' ? -1 : 0;
   }
 
   /// The `](url "title")` that ends a link after its label, with a sanitized destination and a

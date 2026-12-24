@@ -110,7 +110,8 @@ final class InlineRenderer {
 
   // Attribute text escapes like literal text.
   private static InlineFragment literal(@Nullable String value, RenderContext context) {
-    return InlineFragment.of(context.session().writer().text(value, context.atLineStart()));
+    return InlineFragment.of(context.session().writer().text(value, context.atLineStart()))
+        .asLiteral();
   }
 
   private static boolean needsImageSeparator(
@@ -125,11 +126,12 @@ final class InlineRenderer {
   }
 
   private static InlineFragment renderText(Text text, RenderContext context) {
-    var value =
-        TextMarkRenderer.hasCode(text.marks())
-            ? text.text()
-            : context.session().writer().text(text.text(), context.atLineStart());
-    return TextMarkRenderer.mark(value, text.marks(), context);
+    if (TextMarkRenderer.hasCode(text.marks())) {
+      return TextMarkRenderer.mark(text.text(), text.marks(), context);
+    }
+    var value = context.session().writer().text(text.text(), context.atLineStart());
+    var rendered = TextMarkRenderer.mark(value, text.marks(), context);
+    return AdfText.effectiveLink(text.marks()) == null ? rendered.asLiteral() : rendered;
   }
 
   private static String hardBreakMarker(RenderContext context) {

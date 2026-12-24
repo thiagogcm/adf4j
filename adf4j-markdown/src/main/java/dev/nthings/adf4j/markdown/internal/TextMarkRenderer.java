@@ -228,7 +228,8 @@ final class TextMarkRenderer {
         : new InlineFragment(
             value.substring(0, start),
             new Delimited(value.substring(start, end), strong, em, strike),
-            value.substring(end));
+            value.substring(end),
+            false);
   }
 
   // A PageLinkResolver rewrites the destination only; the visible label is untouched.

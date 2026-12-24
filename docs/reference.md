@@ -128,7 +128,7 @@ A media node is an image when its `__fileMimeType` or `mediaType` attribute says
 
 | ADF construct | Rendered as |
 | --- | --- |
-| `text` | Escaped Markdown text. Parentheses escape only when `escapeParentheses` is enabled. |
+| `text` | Escaped Markdown text. Parentheses escape only when `escapeParentheses` is enabled. A bare URL that would hide Markdown from GitHub's automatic links takes a backslash, such as `https\://example.com/\~me`. |
 | `strong` / `em` / `strike` / `code` | `**bold**`, `*italic*`, `~~strike~~`, or backtick code. Where CommonMark would leave the delimiters literal, as in `**Note:**text`, the HTML `<strong>`, `<em>`, or `<del>`. |
 | `underline` / `subsup` | HTML `<u>`, `<sub>`, or `<sup>`. |
 | `link` | `[text](url)` with URL scheme sanitization. A link over blank text keeps a blank label. A `#fragment` in the form that Confluence writes becomes the [anchor of its section](#lossy-and-by-design-behaviours). |
