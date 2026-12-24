@@ -9,7 +9,6 @@ import dev.nthings.adf4j.metadata.HeadingReference;
 import dev.nthings.adf4j.metadata.MentionReference;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.result.AnalysisResult;
-import dev.nthings.adf4j.result.ConversionEffect;
 import dev.nthings.adf4j.result.ConversionResult;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.OperationResult;
@@ -38,7 +37,7 @@ public final class ResultJson {
       new DefaultPrettyPrinter().withObjectIndenter(new DefaultIndenter("  ", "\n"));
 
   /// Keys in documented order: `ok`, `body`, `hasWarnings`, `diagnostics`, `metadata`,
-  /// `effects`, `unresolved`, `error`; each only for result types that carry it.
+  /// `unresolved`, `error`; each only for result types that carry it.
   public static String write(OperationResult result, boolean pretty) {
     var output = JSON.createObjectNode();
     output.put("ok", result.isSuccess());
@@ -50,7 +49,6 @@ public final class ResultJson {
     switch (result) {
       case ConversionResult converted -> {
         output.set("metadata", metadata(converted.metadata()));
-        output.set("effects", nodes(converted.effects(), ResultJson::node));
         output.set("unresolved", nodes(converted.unresolved(), ResultJson::node));
       }
       case AnalysisResult analyzed -> output.set("metadata", metadata(analyzed.metadata()));
@@ -99,19 +97,13 @@ public final class ResultJson {
           var item = JSON.createObjectNode();
           item.put("code", diagnostic.code().name());
           item.put("severity", diagnostic.severity().name());
+          item.put("impact", diagnostic.impact().name());
+          item.put("path", diagnostic.path());
           item.put("message", diagnostic.message());
-          item.set("paths", strings(diagnostic.paths()));
           var details = item.putObject("details");
           diagnostic.details().forEach(details::put);
           return item;
         });
-  }
-
-  private static ObjectNode node(ConversionEffect effect) {
-    return JSON.createObjectNode()
-        .put("kind", effect.kind().name())
-        .put("path", effect.path())
-        .put("message", effect.message());
   }
 
   private static ObjectNode node(UnresolvedResource resource) {

@@ -57,7 +57,7 @@ MarkdownResult asOfToday = AdfToMarkdown.with(todayOptions).convert(parsed);
 
 Prefer `convert(ParseResult)` over `convert(AdfDocument)` when the input came from `AdfJson.parse(...)`; the `ParseResult` carries parse diagnostics into the final result. Blank input produces an `EMPTY_INPUT` error. `isSuccess()` is false and the body is empty. `toMarkdown()` throws on failure; `convert()` returns diagnostics.
 
-## Results, diagnostics, and conversion effects
+## Results and diagnostics
 
 `convert(...)` returns:
 
@@ -70,13 +70,21 @@ result.diagnostics();  // parse and render diagnostics
 result.unresolved();   // missing output dependencies
 ```
 
-Diagnostics have `INFO`, `WARNING`, or `ERROR` severity:
+Each `Diagnostic` describes one occurrence, so three unknown nodes yield three diagnostics. It answers three questions:
 
-- `INFO`: non-lossy note, such as an unknown node preserved as raw JSON.
-- `WARNING`: conversion encountered an issue, such as unknown content or a failed callback.
+| Question | Accessor |
+| --- | --- |
+| What happened? | `code()` names the cause and fixes `severity()`. `details()` holds its facts, such as the `type` of an unknown node. |
+| Where? | `path()` is one JSON Pointer into the source. |
+| What did it do to the output? | `impact()` is `NONE`, `STYLE_OMITTED`, `STRUCTURE_CHANGED`, `PLACEHOLDER`, or `CONTENT_DROPPED`. |
+
+Severity separates lost content from cosmetic loss:
+
+- `INFO`: the content is all there, perhaps without its color or in a different structure.
+- `WARNING`: content was dropped or replaced, a dependency is missing, or a callback failed.
 - `ERROR`: the operation failed. Successful output may also be empty.
 
-Use `hasWarnings()` to gate quality:
+Gate on `hasWarnings()` when lost content matters:
 
 ```java
 if (result.hasWarnings()) {
@@ -86,9 +94,14 @@ if (result.hasWarnings()) {
 }
 ```
 
-`hasWarnings()` reports warnings only. Inspect `isSuccess()` for failure, `effects()` for conversion changes, and `unresolved()` for missing output dependencies.
+Gate on impact when any difference from the source matters, including style and structure:
 
-`result.unresolved()` is a flat list of `UnresolvedResource` entries. Each identifies a resource kind and ID, source JSON Pointer, reason, and emitted fallback. It covers missing files, attachment inventories, page-tree entries, and excerpts. Keeping an existing usable page URL after a resolver declines does not create an unresolved dependency.
+```java
+boolean changed = result.diagnostics().stream()
+    .anyMatch(d -> d.impact() != Diagnostic.Impact.NONE);
+```
+
+`result.unresolved()` lists the missing dependencies as `UnresolvedResource` entries, so you can fetch them and convert again. Each identifies a resource kind and ID, source JSON Pointer, reason, and emitted fallback, and each also has a warning in `diagnostics()`. It covers missing files, attachment inventories, page-tree entries, and excerpts. Keeping an existing usable page URL after a resolver declines does not create an unresolved dependency.
 
 ## The resolver model
 
@@ -195,7 +208,7 @@ The resolver is used for inline page links, page smart cards, and page-tree entr
 
 ## Expanding page-tree and children macros
 
-`pagetree` and `children` macros depend on the Confluence page hierarchy, which is not embedded in ADF. Without a resolver, they render as tokens such as `{{pagetree}}`, `{{pagetree:<root>}}`, `{{children}}`, or `{{children:<depth>}}`, and are recorded in `result.unresolved().pageTreeRefs()`.
+`pagetree` and `children` macros depend on the Confluence page hierarchy, which is not embedded in ADF. Without a resolver, they render as tokens such as `{{pagetree}}`, `{{pagetree:<root>}}`, `{{children}}`, or `{{children:<depth>}}`, and are recorded in `result.unresolved()`.
 
 ```java
 import dev.nthings.adf4j.metadata.PageTreeMacro;
@@ -212,7 +225,7 @@ ConversionOptions options = ConversionOptions.defaults()
     });
 ```
 
-Each `PageTreeEntry` has a 0-based `depth`, a visible `title`, and a `pageNodeId`. The shallowest entry shifts to column 0. If the entry ID does not resolve through `PageLinkResolver`, the title renders as plain text.
+Each `PageTreeEntry` has a 0-based `depth`, a visible `title`, and a `pageNodeId`. The shallowest entry shifts to column 0. If the entry ID does not resolve through `PageLinkResolver`, the title renders as plain text and the page is recorded in `result.unresolved()`.
 
 ## Expanding excerpt-include macros
 
@@ -237,7 +250,7 @@ ConversionOptions options = ConversionOptions.defaults()
         excerptIndex.get(ref.page() + " / " + ref.excerptName()));
 ```
 
-`convert(ExcerptDefinition)` renders the excerpt's own content and ignores any `documentTitle`. Returned Markdown is inserted verbatim. Returning `null` keeps the placeholder and records the include in `result.unresolved().excerptRefs()`.
+`convert(ExcerptDefinition)` renders the excerpt's own content and ignores any `documentTitle`. Returned Markdown is inserted verbatim. Returning `null` keeps the placeholder and records the include in `result.unresolved()`.
 
 ## Expanding the attachments macro
 

@@ -26,9 +26,9 @@ Lookup tables for options, ADF to Markdown rendering, diagnostics, URL safety, C
 
 A `RuntimeException` from a resolver or renderer records `CALLBACK_FAILED` and uses the fallback. A shared `fileResolver` handles media and attachment file IDs after a specialized hook declines.
 
-Additional conversion flags: `--config FILE` supplies portable configuration, `--fail-on-changes` gates non-empty effects, and `--fail-on-unresolved` gates missing output dependencies. See [migration](migration-2.md).
+Additional conversion flags: `--config FILE` supplies portable configuration, `--fail-on-changes` gates diagnostics whose impact is not `NONE`, and `--fail-on-unresolved` gates missing output dependencies. See [migration](migration-2.md).
 
-New error codes are `EMPTY_INPUT`, `INVALID_OPTIONS`, `SCHEMA_VIOLATION`, and `UNKNOWN_NODE_REJECTED`. `CALLBACK_FAILED` is a warning. Java results expose `isSuccess()`, `hasErrors()`, and `hasWarnings()`.
+Java results expose `isSuccess()`, `hasErrors()`, and `hasWarnings()`.
 
 ## ADF to Markdown mapping
 
@@ -98,43 +98,83 @@ A media node is an image when its `__fileMimeType` or `mediaType` attribute says
 
 ## Diagnostics
 
-`Diagnostic` contains `code`, `message`, source `paths` as JSON Pointers, structured `details`, and an optional Java-only `cause`. `severity()` comes from the code, which fixes it. `MarkdownResult.diagnostics()` combines parse diagnostics with issues from content actually visited during rendering. `MarkdownResult.hasWarnings()` is true when any diagnostic is `WARNING`.
+A `Diagnostic` reports one occurrence of an issue. `MarkdownResult.diagnostics()` holds parse diagnostics first, then what rendering met, in rendering order. Content that rendering never visits reports nothing.
+
+| Accessor | Value |
+| --- | --- |
+| `code()` | The cause. Codes are stable; match on them. |
+| `severity()` | Fixed by the code. |
+| `impact()` | What this occurrence did to the output. |
+| `path()` | JSON Pointer to the occurrence. The empty pointer is the whole input. |
+| `message()` | English text for people. |
+| `details()` | Facts as strings. The tables below list the keys for each code. |
+| `cause()` | The exception behind the issue, or `null`. Java only. |
+
+### Severity
 
 | Severity | Meaning | Example |
 | --- | --- | --- |
-| `INFO` | Non-lossy note. | Unknown node preserved as raw JSON. |
-| `WARNING` | Content converted but changed or dropped. | Unsupported macro placeholdered. |
+| `INFO` | The output has all the content, perhaps with less style or a different structure. | Text color omitted. |
+| `WARNING` | Content was dropped or replaced, a dependency is missing, or the input is off-spec. | Unsupported macro replaced with a placeholder. |
 | `ERROR` | The operation failed. Empty output can also be a successful result. | Invalid JSON. |
 
-Parse codes:
+`hasWarnings()` is true when any diagnostic is a `WARNING`.
 
-| Code | Severity | Raised when |
-| --- | --- | --- |
-| `INVALID_JSON` | `ERROR` | Payload is not valid JSON, exceeds the depth-100 nesting cap, or holds a number too large to read. |
-| `INVALID_ROOT_TYPE` | `ERROR` | Root is not a JSON object. |
-| `INVALID_ROOT_NODE` | `ERROR` | Root `type` is not `"doc"`. |
-| `INVALID_VERSION` | `ERROR` | Root `version` is missing, fractional, or neither a number nor a numeric string. |
-| `INVALID_CONTENT` | `ERROR` | Root `content` is not an array. |
-| `UNSUPPORTED_VERSION` | `WARNING` | Root `version` is not `1`; parsing continues best effort. |
-| `UNPRESERVED_JSON` | `WARNING` | Malformed JSON has no place in the AST and would be lost on write; rendering is unaffected. A `version` that isn't the integer it reads as, such as `"1"` or `1.5`, is one case. |
+### Impact
 
-Any parse `ERROR` code means no document: `ParseResult.isSuccess()` is false and the body is empty. Blank input raises `EMPTY_INPUT`.
+| Impact | The output |
+| --- | --- |
+| `NONE` | Shows everything the occurrence stands for, or nothing was rendered. |
+| `STYLE_OMITTED` | Has the content without its visual style. |
+| `STRUCTURE_CHANGED` | Has the content in a different structure. |
+| `PLACEHOLDER` | Has a label, token, or synthetic reference instead of the content. |
+| `CONTENT_DROPPED` | Has no trace of the content. |
 
-Conversion codes:
+### Input codes
 
-| Code | Severity | Raised when |
-| --- | --- | --- |
-| `UNKNOWN_NODE_PLACEHOLDER` | `WARNING` | Unknown nodes rendered as placeholders under `PLACEHOLDER`. |
-| `UNKNOWN_NODE_SKIPPED` | `WARNING` | Unknown nodes dropped under `SKIP`. |
-| `UNKNOWN_NODE_PRESERVED` | `INFO` | Unknown nodes preserved as raw JSON under `PRESERVE_RAW`. |
-| `UNKNOWN_MARK_DROPPED` | `WARNING` | Unknown marks on text, media, paragraphs, or headings were dropped. |
-| `UNSUPPORTED_MACRO` | `WARNING` | Extensions rendered as `[Extension: ...]` placeholders. |
+These describe the input, so their impact is always `NONE`.
 
-Diagnostics include JSON Pointer `paths` and structured `details`; aggregated unknown-node, unknown-mark, macro, and parser issues carry one path per occurrence. `UnknownNodePolicy.FAIL` returns `UNKNOWN_NODE_REJECTED`. `toMarkdown()` and explicitly throwing conveniences raise `AdfException` on failure.
+| Code | Severity | Raised when | Details |
+| --- | --- | --- | --- |
+| `EMPTY_INPUT` | `ERROR` | Input is blank. | |
+| `INVALID_JSON` | `ERROR` | Payload is not valid JSON, exceeds the depth-100 nesting cap, or holds a number too large to read. | `line`, `column` when known |
+| `INVALID_ROOT_TYPE` | `ERROR` | Root is not a JSON object. | |
+| `INVALID_ROOT_NODE` | `ERROR` | Root `type` is not `"doc"`. | `type` when present |
+| `INVALID_VERSION` | `ERROR` | Root `version` is missing, fractional, or neither a number nor a numeric string. | |
+| `INVALID_CONTENT` | `ERROR` | Root `content` is not an array. | |
+| `UNSUPPORTED_VERSION` | `WARNING` | Root `version` is not `1`; parsing continues best effort. | `version` |
+| `UNPRESERVED_JSON` | `WARNING` | Malformed JSON has no place in the AST and would be lost on write; rendering is unaffected. A `version` that isn't the integer it reads as, such as `"1"` or `1.5`, is one case. | `type`, `field` |
+| `SCHEMA_VIOLATION` | `ERROR` | `AdfValidation` found content that the ADF schema rejects. | `keyword` |
+| `INVALID_OPTIONS` | `ERROR` | The portable configuration is malformed. | |
+
+Any parse `ERROR` means no document: `ParseResult.isSuccess()` is false and the body is empty.
+
+### Conversion codes
+
+| Code | Severity | Impact | Raised when | Details |
+| --- | --- | --- | --- | --- |
+| `UNKNOWN_NODE_PLACEHOLDER` | `WARNING` | `PLACEHOLDER` | An unknown node renders under `PLACEHOLDER`. | `type` |
+| `UNKNOWN_NODE_SKIPPED` | `WARNING` | `CONTENT_DROPPED` | An unknown node is dropped under `SKIP`. | `type` |
+| `UNKNOWN_NODE_PRESERVED` | `INFO` | `NONE` | An unknown node renders as raw JSON under `PRESERVE_RAW`. | `type` |
+| `UNKNOWN_NODE_REJECTED` | `ERROR` | `NONE` | An unknown node fails the conversion under `FAIL`. | `type` |
+| `UNKNOWN_MARK_DROPPED` | `WARNING` | `CONTENT_DROPPED` | An unknown mark on text, media, a paragraph, or a heading is dropped. | `type` |
+| `UNSUPPORTED_MACRO` | `WARNING` | `PLACEHOLDER` | An extension renders as an `[Extension: ...]` placeholder. | `extensionType`, `extensionKey` |
+| `CALLBACK_FAILED` | `WARNING` | `NONE` | A resolver or renderer threw. What the output shows instead has its own diagnostic. | `callback` |
+| `MEDIA_UNRESOLVED` | `WARNING` | `PLACEHOLDER` | A media node has no destination. | `id`, `reason` |
+| `ATTACHMENT_UNRESOLVED` | `WARNING` | `PLACEHOLDER` | An attachment is not in the inventory or has no destination. | `id`, `reason` |
+| `ATTACHMENT_INVENTORY_MISSING` | `WARNING` | `PLACEHOLDER`, or `NONE` when the macro carries its own fallback text | An `attachments` macro renders without an inventory. | `reason` |
+| `PAGE_TREE_UNRESOLVED` | `WARNING` | `PLACEHOLDER` | A `pagetree` or `children` macro has no entries to list. | `id`, `reason` |
+| `PAGE_UNRESOLVED` | `WARNING` | `NONE`, because the title renders as text; `CONTENT_DROPPED` for an untitled entry | A page-tree entry has no destination. | `id`, `reason` |
+| `EXCERPT_UNRESOLVED` | `WARNING` | `PLACEHOLDER` | An `excerpt-include` has no content. | `id`, `reason` |
+| `VISUAL_MARK_OMITTED` | `INFO` | `STYLE_OMITTED` | A visual mark has no form in the output. | `type` |
+| `TABLE_RESTRUCTURED` | `INFO` | `STRUCTURE_CHANGED` | A headerless table gets a header row. | `header`: `synthesized` or `promoted` |
+| `LAYOUT_FLATTENED` | `INFO` | `STRUCTURE_CHANGED` | Layout columns render one after another. | `columns` |
+
+`id` appears only when the document names one. `toMarkdown()` and the other throwing conveniences raise `AdfException` on failure.
 
 ## Lossy and by-design behaviours
 
-These outcomes are expected for the selected options or for GFM limits. They do not set `hasWarnings()` unless the row says they raise a `WARNING`.
+These outcomes are expected for the selected options or for GFM limits. The [conversion codes](#conversion-codes) say which ones raise a `WARNING`.
 
 | Behaviour | Detail |
 | --- | --- |
@@ -142,9 +182,9 @@ These outcomes are expected for the selected options or for GFM limits. They do 
 | Table HTML fallback | Tables with spans, number columns, block-level cell content, or non-canonical headers use raw HTML. |
 | `GFM_PROMOTE_FIRST_ROW` row promotion | Promotion is opt-in. The default `GFM_EMPTY_HEADER` synthesizes an empty header and keeps every original row as data. |
 | Media and attachment placeholders | Without an attachment inventory carrying `downloadUrl`s or resolvers, media and attachments render to inert `media:` or `attachment:` destinations. A media node with no `id` renders to a bare `media` destination. |
-| Unsupported macros | No built-in or custom renderer means the node's `text` when it has one, with no diagnostic. Otherwise a placeholder plus `WARNING`. A body still renders below the placeholder. |
-| Dynamic page-list macros | `pagetree` and `children` need caller-supplied hierarchy. Without it they emit tokens and are recorded in `unresolved()`, and produce placeholder effects. |
-| Excerpts | `excerpt` renders its body. `excerpt-include` needs `excerptResolver`; without it, the placeholder is recorded in `unresolved()` and produces a placeholder effect. |
+| Unsupported macros | No built-in or custom renderer means the node's `text` when it has one, with no diagnostic. Otherwise a placeholder. A body still renders below the placeholder. |
+| Dynamic page-list macros | `pagetree` and `children` need caller-supplied hierarchy. Without it they emit tokens and are recorded in `unresolved()`. |
+| Excerpts | `excerpt` renders its body. `excerpt-include` needs `excerptResolver`; without it, the placeholder is recorded in `unresolved()`. |
 | Charts | Bodied charts keep caption and body data. Modern charts keep caption only because their data table is a separate node. Legacy bodyless charts keep a label or a placeholder. |
 | Migration macros | `inline-media-image` follows normal media rendering and contributes its file ID to metadata. |
 | Adjacent lists | Two lists of the same Markdown kind that would merge are separated by an invisible `<!-- -->` comment, however they were produced. |
@@ -198,7 +238,7 @@ The CLI is built on [aesh](https://aeshell.github.io/), which also provides shel
 | Flag | Effect |
 | --- | --- |
 | `--to md` | Target output format (`md` is the default). |
-| `-f, --format body\|json` | `body`, the default, prints the rendered output. `json` prints body, `hasWarnings`, diagnostics, metadata, effects, and unresolved references. |
+| `-f, --format body\|json` | `body`, the default, prints the rendered output. `json` prints body, `hasWarnings`, diagnostics, metadata, and unresolved references. |
 | `--fail-on-warning` | Exit 4 when warnings are present. |
 | `--attachments FILE` | Supplies the attachment inventory. |
 | `-t, --title TITLE` | Prepend a level-1 heading. |
@@ -280,13 +320,13 @@ The CLI warns on stderr when `--excerpt-map` or `--extension-map` is used becaus
 
 | Command | Top-level keys |
 | --- | --- |
-| `convert -f json` | `ok`, `body`, `hasWarnings`, `diagnostics`, `metadata`, `effects`, `unresolved`, `error?` |
+| `convert -f json` | `ok`, `body`, `hasWarnings`, `diagnostics`, `metadata`, `unresolved`, `error?` |
 | `analyze` | `ok`, `hasWarnings`, `diagnostics`, `metadata`, `error?`; `--select` filters metadata sections. |
 | `validate -f json` | `ok`, `hasWarnings`, `diagnostics`, `error?` |
 
 | Key | Value |
 | --- | --- |
-| `diagnostics[]` | `{ code, severity, message, paths, details }` |
+| `diagnostics[]` | `{ code, severity, impact, path, message, details }` |
 | `pageIds`, `externalUrls`, `referencedFileIds` | Arrays of strings. |
 | `mentionRefs[]` | `{ id, text }` |
 | `attachmentRefs[]` | `{ fileId, title, mediaType, downloadUrl }` |

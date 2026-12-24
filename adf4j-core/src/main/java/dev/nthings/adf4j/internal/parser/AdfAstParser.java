@@ -68,6 +68,7 @@ import dev.nthings.adf4j.ast.Underline;
 import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.ast.UnknownInline;
 import dev.nthings.adf4j.ast.UnknownMark;
+import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.math.BigDecimal;
@@ -118,8 +119,7 @@ public final class AdfAstParser {
     private final @Nullable JsonNode root;
     // Built lazily: well-formed documents never need paths.
     private @Nullable Map<JsonNode, String> locations;
-    private final List<String> paths = new ArrayList<>();
-    private @Nullable String firstUnpreserved;
+    private final List<Diagnostic> issues = new ArrayList<>();
 
     Run(@Nullable JsonNode root) {
       this.root = root;
@@ -151,25 +151,19 @@ public final class AdfAstParser {
       return index.getOrDefault(node, "");
     }
 
-    private void unpreserved(String path, String description) {
-      if (paths.isEmpty()) {
-        firstUnpreserved = description;
-      }
-      paths.add(path);
+    // `field` of the `type` object holds JSON the AST cannot; `problem` completes "type.field ...".
+    private void unpreserved(String path, String type, String field, String problem) {
+      issues.add(
+          DiagnosticRecord.of(
+                  Diagnostic.Code.UNPRESERVED_JSON,
+                  path,
+                  "Malformed JSON is lost on write: " + type + "." + field + " " + problem + ".")
+              .withDetail("type", type)
+              .withDetail("field", field));
     }
 
     List<Diagnostic> issues() {
-      if (paths.isEmpty()) {
-        return List.of();
-      }
-      return List.of(
-          new Diagnostic(
-                  Diagnostic.Code.UNPRESERVED_JSON,
-                  paths.size()
-                      + " malformed JSON construct(s) have no place in the AST and would be lost"
-                      + " when writing the document, first: "
-                      + firstUnpreserved)
-              .at(paths));
+      return List.copyOf(issues);
     }
 
     AdfDocument document(@Nullable JsonNode root) {
@@ -182,7 +176,7 @@ public final class AdfAstParser {
       if (declared != null
           && !(declared.isNumber()
               && declared.decimalValue().compareTo(new BigDecimal(version)) == 0)) {
-        unpreserved("/version", "version is not an integer");
+        unpreserved("/version", "doc", "version", "is not an integer");
       }
       return new AdfDocument(version, blocks(root, "doc"));
     }
@@ -203,7 +197,7 @@ public final class AdfAstParser {
         return List.of();
       }
       if (!arrayNode.isArray()) {
-        unpreserved(path(parent) + "/" + field, parentType + "." + field + " is not an array");
+        unpreserved(path(parent) + "/" + field, parentType, field, "is not an array");
         return List.of();
       }
       var result = new ArrayList<T>(arrayNode.size());
@@ -213,8 +207,7 @@ public final class AdfAstParser {
           result.add(fn.apply(child));
         } else {
           unpreserved(
-              path(parent) + "/" + field + "/" + i,
-              parentType + "." + field + " has a non-object element");
+              path(parent) + "/" + field + "/" + i, parentType, field, "has a non-object element");
         }
       }
       return result;
@@ -309,7 +302,7 @@ public final class AdfAstParser {
       checkKeys(node, "text", TEXT_KEYS);
       var text = node.get("text");
       if (text == null || !text.isString()) {
-        unpreserved(path(node) + "/text", "text node without a string text");
+        unpreserved(path(node) + "/text", "text", "text", "is not a string");
       }
       return new Text(JsonFields.text(node, "text"), attributes(node, "text"), marks(node, "text"));
     }
@@ -354,8 +347,7 @@ public final class AdfAstParser {
                 || (NODE_FIELDS.contains(key) && isAbsent(value));
         if (!keptOrEquivalent) {
           unpreserved(
-              path(node) + "/" + Strings.pointerToken(key),
-              type + " has unexpected key '" + key + "'");
+              path(node) + "/" + Strings.pointerToken(key), type, key, "is not an expected key");
         }
       }
     }
@@ -366,7 +358,7 @@ public final class AdfAstParser {
         return Attributes.empty();
       }
       if (!attrs.isObject()) {
-        unpreserved(path(owner) + "/attrs", type + ".attrs is not an object");
+        unpreserved(path(owner) + "/attrs", type, "attrs", "is not an object");
         return Attributes.empty();
       }
       return new Attributes(plainObject(attrs));

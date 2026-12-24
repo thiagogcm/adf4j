@@ -24,14 +24,21 @@
               "ERROR"
             ]
           },
+          "impact": {
+            "enum": [
+              "NONE",
+              "STYLE_OMITTED",
+              "STRUCTURE_CHANGED",
+              "PLACEHOLDER",
+              "CONTENT_DROPPED"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "description": "JSON Pointer into the source. Empty for the whole input."
+          },
           "message": {
             "type": "string"
-          },
-          "paths": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
           },
           "details": {
             "type": "object",
@@ -43,8 +50,9 @@
         "required": [
           "code",
           "severity",
+          "impact",
+          "path",
           "message",
-          "paths",
           "details"
         ],
         "additionalProperties": false
@@ -252,34 +260,6 @@
       "additionalProperties": false,
       "description": "Source metadata. analyze --select may emit a subset of sections."
     },
-    "effects": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "enum": [
-              "CONTENT_DROPPED",
-              "PLACEHOLDER",
-              "STYLE_OMITTED",
-              "STRUCTURE_CHANGED"
-            ]
-          },
-          "path": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "path",
-          "message"
-        ],
-        "additionalProperties": false
-      }
-    },
     "unresolved": {
       "type": "array",
       "items": {
@@ -360,7 +340,6 @@
   "dependentRequired": {
     "body": [
       "metadata",
-      "effects",
       "unresolved"
     ]
   }

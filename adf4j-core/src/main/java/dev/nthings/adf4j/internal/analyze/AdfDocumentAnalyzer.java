@@ -25,9 +25,9 @@ public final class AdfDocumentAnalyzer {
   /// Facts plus the diagnostics that project Markdown's lossiness.
   public DocumentAnalysis analyze(
       AdfDocument document, UnknownNodePolicy unknownNodePolicy, AttachmentInventory attachments) {
-    var lossinessCollector = new AdfLossinessCollector();
+    var lossinessCollector = new AdfLossinessCollector(unknownNodePolicy);
     var facts = collectFacts(document, unknownNodePolicy, attachments, lossinessCollector);
-    return new DocumentAnalysis(facts, lossinessCollector.build(unknownNodePolicy));
+    return new DocumentAnalysis(facts, lossinessCollector.build());
   }
 
   private static DocumentFacts collectFacts(

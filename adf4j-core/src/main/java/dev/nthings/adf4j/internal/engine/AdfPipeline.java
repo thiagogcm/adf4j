@@ -13,7 +13,6 @@ import dev.nthings.adf4j.options.ResourceResolvers;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.AnalysisResult;
-import dev.nthings.adf4j.result.ConversionEffect;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.ParseResult;
 import dev.nthings.adf4j.result.UnresolvedResource;
@@ -24,15 +23,14 @@ import java.util.List;
 /// serves every renderer backend.
 public final class AdfPipeline {
 
-  /// Builds a backend's public result; failures get an empty body and no unresolved or effects.
+  /// Builds a backend's public result; failures get an empty body and nothing unresolved.
   @FunctionalInterface
   public interface ResultFactory<R> {
     R create(
         String body,
         ContentMetadata metadata,
         List<Diagnostic> diagnostics,
-        List<UnresolvedResource> unresolved,
-        List<ConversionEffect> effects);
+        List<UnresolvedResource> unresolved);
   }
 
   private final AdfDocumentAnalyzer analyzer;
@@ -86,8 +84,8 @@ public final class AdfPipeline {
     try {
       var body = renderer.render(document, environment);
       // Only visited content contributes render diagnostics.
-      var merged = mergeDiagnostics(diagnostics, events.diagnostics(unknownNodePolicy));
-      return factory.create(body, facts.metadata(), merged, events.unresolved(), events.effects());
+      var merged = mergeDiagnostics(diagnostics, events.diagnostics());
+      return factory.create(body, facts.metadata(), merged, events.unresolved());
     } catch (AdfException failure) {
       return failed(
           factory, facts.metadata(), mergeDiagnostics(diagnostics, failure.diagnostics()));
@@ -96,7 +94,7 @@ public final class AdfPipeline {
 
   private static <R> R failed(
       ResultFactory<R> factory, ContentMetadata metadata, List<Diagnostic> diagnostics) {
-    return factory.create("", metadata, diagnostics, List.of(), List.of());
+    return factory.create("", metadata, diagnostics, List.of());
   }
 
   private static List<Diagnostic> mergeDiagnostics(

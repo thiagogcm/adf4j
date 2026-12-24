@@ -7,14 +7,15 @@ import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.markdown.testing.Outcome;
+import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.List;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.FieldSource;
 
-/// A conversion reports diagnostics, effects, and unresolved dependencies. Severity decides
-/// `isSuccess` and `hasWarnings`, and each scenario pins the outcome so an extra report fails.
+/// A conversion reports diagnostics and unresolved dependencies. Severity decides `isSuccess`
+/// and `hasWarnings`, and each scenario pins the outcome so an extra report fails.
 class ReportingTests {
 
   private static final String MACROS = "com.atlassian.confluence.macro.core";
@@ -40,14 +41,14 @@ class ReportingTests {
               """
               Hi
               == diagnostics
-              WARNING UNSUPPORTED_VERSION [/version]"""),
+              WARNING UNSUPPORTED_VERSION NONE /version"""),
           scenario(
               "unreadable JSON is an error with an empty body",
               "{",
               """
 
               == diagnostics
-              ERROR INVALID_JSON []"""),
+              ERROR INVALID_JSON NONE"""),
           scenario(
               "an unknown node becomes a placeholder by default",
               doc(HI, UNKNOWN_BLOCK),
@@ -56,9 +57,7 @@ class ReportingTests {
 
               \\[Unsupported: mysteryBlock\\]
               == diagnostics
-              WARNING UNKNOWN_NODE_PLACEHOLDER [/content/1]
-              == effects
-              PLACEHOLDER /content/1"""),
+              WARNING UNKNOWN_NODE_PLACEHOLDER PLACEHOLDER /content/1"""),
           scenario(
               "a skipped unknown node is dropped content",
               doc(HI, UNKNOWN_BLOCK),
@@ -66,9 +65,7 @@ class ReportingTests {
               """
               Hi
               == diagnostics
-              WARNING UNKNOWN_NODE_SKIPPED [/content/1]
-              == effects
-              CONTENT_DROPPED /content/1"""),
+              WARNING UNKNOWN_NODE_SKIPPED CONTENT_DROPPED /content/1"""),
           scenario(
               "a preserved unknown node is only noted",
               doc(HI, UNKNOWN_BLOCK),
@@ -80,7 +77,7 @@ class ReportingTests {
               {"type":"mysteryBlock"}
               ```
               == diagnostics
-              INFO UNKNOWN_NODE_PRESERVED [/content/1]"""),
+              INFO UNKNOWN_NODE_PRESERVED NONE /content/1"""),
           scenario(
               "a rejected unknown node fails the conversion",
               doc(HI, UNKNOWN_BLOCK),
@@ -88,16 +85,14 @@ class ReportingTests {
               """
 
               == diagnostics
-              ERROR UNKNOWN_NODE_REJECTED [/content/1]"""),
+              ERROR UNKNOWN_NODE_REJECTED NONE /content/1"""),
           scenario(
               "an unknown mark is dropped while its text renders",
               doc(UNKNOWN_MARK),
               """
               hi
               == diagnostics
-              WARNING UNKNOWN_MARK_DROPPED [/content/0/content/0/marks/0]
-              == effects
-              CONTENT_DROPPED /content/0/content/0/marks/0"""),
+              WARNING UNKNOWN_MARK_DROPPED CONTENT_DROPPED /content/0/content/0/marks/0"""),
           scenario(
               "preserving raw nodes still reports dropped marks",
               doc(UNKNOWN_BLOCK, UNKNOWN_MARK),
@@ -109,10 +104,8 @@ class ReportingTests {
 
               hi
               == diagnostics
-              INFO UNKNOWN_NODE_PRESERVED [/content/0]
-              WARNING UNKNOWN_MARK_DROPPED [/content/1/content/0/marks/0]
-              == effects
-              CONTENT_DROPPED /content/1/content/0/marks/0"""),
+              INFO UNKNOWN_NODE_PRESERVED NONE /content/0
+              WARNING UNKNOWN_MARK_DROPPED CONTENT_DROPPED /content/1/content/0/marks/0"""),
           scenario(
               "a blank-typed unknown block and inline still render their placeholders",
               doc("{\"type\":\"\"}", paragraph("{\"type\":\"\"}")),
@@ -121,12 +114,10 @@ class ReportingTests {
 
               \\[Unsupported inline\\]
               == diagnostics
-              WARNING UNKNOWN_NODE_PLACEHOLDER [/content/0, /content/1/content/0]
-              == effects
-              PLACEHOLDER /content/0
-              PLACEHOLDER /content/1/content/0"""),
+              WARNING UNKNOWN_NODE_PLACEHOLDER PLACEHOLDER /content/0
+              WARNING UNKNOWN_NODE_PLACEHOLDER PLACEHOLDER /content/1/content/0"""),
           scenario(
-              "unsupported macros aggregate into one diagnostic with every occurrence",
+              "each unsupported macro occurrence has its own diagnostic",
               doc(
                   macro("extension", "widget", "{}"),
                   paragraph(text("See "), macro("inlineExtension", "widget", "{}")),
@@ -138,11 +129,9 @@ class ReportingTests {
 
               \\[Extension: com.atlassian.confluence.macro.core/detailssummary\\]
               == diagnostics
-              WARNING UNSUPPORTED_MACRO [/content/0, /content/1/content/1, /content/2]
-              == effects
-              PLACEHOLDER /content/0
-              PLACEHOLDER /content/1/content/1
-              PLACEHOLDER /content/2"""),
+              WARNING UNSUPPORTED_MACRO PLACEHOLDER /content/0
+              WARNING UNSUPPORTED_MACRO PLACEHOLDER /content/1/content/1
+              WARNING UNSUPPORTED_MACRO PLACEHOLDER /content/2"""),
           scenario(
               "a macro with fallback text is not unsupported",
               doc(
@@ -151,7 +140,7 @@ class ReportingTests {
                       + "\",\"extensionKey\":\"detailssummary\",\"text\":\"Static fallback\"}}"),
               "Static fallback"),
           scenario(
-              "handled macros raise no diagnostics; a children tree without a resolver is unresolved",
+              "an excerpt raises no diagnostic; a children tree without a resolver is unresolved",
               doc(
                   macro("extension", "children", "{}"),
                   macro("bodiedExtension", "excerpt", "{}", HI)),
@@ -159,8 +148,8 @@ class ReportingTests {
               {{children}}
 
               Hi
-              == effects
-              PLACEHOLDER /content/0
+              == diagnostics
+              WARNING PAGE_TREE_UNRESOLVED PLACEHOLDER /content/0
               == unresolved
               PAGE_TREE NO_ANSWER /content/0 id= fallback={{children}}"""),
           scenario(
@@ -191,8 +180,8 @@ class ReportingTests {
               doc(ROOTED_PAGETREE),
               """
               {{pagetree:Docs Home}}
-              == effects
-              PLACEHOLDER /content/0
+              == diagnostics
+              WARNING PAGE_TREE_UNRESOLVED PLACEHOLDER /content/0
               == unresolved
               PAGE_TREE NO_ANSWER /content/0 id=Docs Home fallback={{pagetree:Docs Home}}"""),
           scenario(
@@ -201,8 +190,8 @@ class ReportingTests {
               ConversionOptions.defaults().withPageTreeResolver(request -> null),
               """
               {{pagetree:Docs Home}}
-              == effects
-              PLACEHOLDER /content/0
+              == diagnostics
+              WARNING PAGE_TREE_UNRESOLVED PLACEHOLDER /content/0
               == unresolved
               PAGE_TREE NO_ANSWER /content/0 id=Docs Home fallback={{pagetree:Docs Home}}"""),
           scenario(
@@ -210,6 +199,32 @@ class ReportingTests {
               doc(ROOTED_PAGETREE),
               ConversionOptions.defaults().withPageTreeResolver(request -> List.of()),
               ""),
+          scenario(
+              "an unresolved page keeps its title, and an untitled one leaves the output",
+              doc(ROOTED_PAGETREE),
+              ConversionOptions.defaults()
+                  .withPageTreeResolver(
+                      request ->
+                          List.of(
+                              new PageTreeEntry(0, "Intro", "1"), new PageTreeEntry(0, "", "2"))),
+              """
+              - Intro
+              == diagnostics
+              WARNING PAGE_UNRESOLVED NONE /content/0
+              WARNING PAGE_UNRESOLVED CONTENT_DROPPED /content/0
+              == unresolved
+              PAGE NO_ANSWER /content/0 id=1 fallback=Intro
+              PAGE NO_ANSWER /content/0 id=2 fallback="""),
+          scenario(
+              "an attachments macro without an inventory is unresolved, not unsupported",
+              doc(macro("extension", "attachments", "{}")),
+              """
+              \\[Extension: com.atlassian.confluence.macro.core/attachments\\]
+              == diagnostics
+              WARNING ATTACHMENT_INVENTORY_MISSING PLACEHOLDER /content/0
+              == unresolved
+              ATTACHMENT_INVENTORY MISSING_INVENTORY /content/0 id= \
+              fallback=\\[Extension: com.atlassian.confluence.macro.core/attachments\\]"""),
           scenario(
               "a failing page tree resolver is reported with its failure",
               doc(ROOTED_PAGETREE),
@@ -221,9 +236,8 @@ class ReportingTests {
               """
               {{pagetree:Docs Home}}
               == diagnostics
-              WARNING CALLBACK_FAILED [/content/0]
-              == effects
-              PLACEHOLDER /content/0
+              WARNING CALLBACK_FAILED NONE /content/0
+              WARNING PAGE_TREE_UNRESOLVED PLACEHOLDER /content/0
               == unresolved
               PAGE_TREE CALLBACK_FAILED /content/0 id=Docs Home fallback={{pagetree:Docs Home}}"""));
 

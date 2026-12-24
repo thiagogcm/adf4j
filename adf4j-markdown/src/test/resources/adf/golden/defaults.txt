@@ -399,7 +399,9 @@ outline: []
 schema: conforms
 body: ```\nt\n```
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|3 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: codeBlock.content has a non-object element|[/content/0/content/0, /content/0/content/1, /content/0/content/2]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0|Malformed JSON is lost on write: codeBlock.content has a non-object element.|{field=content, type=codeBlock}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/1|Malformed JSON is lost on write: codeBlock.content has a non-object element.|{field=content, type=codeBlock}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/2|Malformed JSON is lost on write: codeBlock.content has a non-object element.|{field=content, type=codeBlock}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -424,7 +426,7 @@ outline: []
 schema: conforms
 body: ```\n5\n```
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: text node without a string text|[/content/0/content/0/text]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0/text|Malformed JSON is lost on write: text.text is not a string.|{field=text, type=text}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -449,7 +451,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -462,7 +464,7 @@ outline: []
 schema: conforms
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -475,7 +477,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -488,7 +490,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -525,7 +527,7 @@ outline: []
 schema: conforms
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -538,7 +540,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -551,7 +553,7 @@ outline: []
 schema: conforms
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -564,7 +566,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -577,7 +579,7 @@ outline: []
 schema: conforms
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -602,7 +604,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -615,7 +617,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -628,7 +630,7 @@ outline: []
 schema: conforms
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -856,11 +858,11 @@ outline: []
 ### deduplicate-references.json
 schema: conforms
 body: [Draft link](https://example.atlassian.net/wiki/spaces/OF/pages/edit-v2/12345?draftShareId=abc)[ Metadata link](https://example.atlassian.net/wiki/spaces/OF/pages/67890)[ Duplicate draft](https://example.atlassian.net/wiki/spaces/OF/pages/12345)[ External link](https://external.example.com/docs)\n\n<https://external.example.com/docs>\n\n![diagram.png](media:contentId-asset/asset-22)\n\n![diagram.png](media:contentId-asset/asset-22)\n\n![Diagram](https://cdn.example.com/diagram.png)\n\n\\[PDF: guide.pdf\\]\n\n\\[PDF: guide.pdf\\]
-warnings: false
-effect: PLACEHOLDER|/content/2/content/0|Media URL unresolved
-effect: PLACEHOLDER|/content/3/content/0|Media URL unresolved
-effect: PLACEHOLDER|/content/5|Attachment unavailable
-effect: PLACEHOLDER|/content/6|Attachment unavailable
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/2/content/0|Media 'asset-22' not resolved.|{id=asset-22, reason=NO_ANSWER}
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/3/content/0|Media 'asset-22' not resolved.|{id=asset-22, reason=NO_ANSWER}
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/5|Attachment 'guide.pdf' not resolved.|{id=guide.pdf, reason=MISSING_INVENTORY}
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/6|Attachment 'guide.pdf' not resolved.|{id=guide.pdf, reason=MISSING_INVENTORY}
 unresolved: [UnresolvedResource{kind=MEDIA, id=asset-22, path=/content/2/content/0, reason=NO_ANSWER, fallback=media:contentId-asset/asset-22}, UnresolvedResource{kind=MEDIA, id=asset-22, path=/content/3/content/0, reason=NO_ANSWER, fallback=media:contentId-asset/asset-22}, UnresolvedResource{kind=ATTACHMENT, id=guide.pdf, path=/content/5, reason=MISSING_INVENTORY, fallback=\\[PDF: guide.pdf\\]}, UnresolvedResource{kind=ATTACHMENT, id=guide.pdf, path=/content/6, reason=MISSING_INVENTORY, fallback=\\[PDF: guide.pdf\\]}]
 pageIds: [12345, 67890]
 externalUrls: [https://external.example.com/docs, https://cdn.example.com/diagram.png]
@@ -1101,7 +1103,7 @@ outline: []
 schema: conforms
 body: x
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: doc has unexpected key 'attrs'|[/attrs]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/attrs|Malformed JSON is lost on write: doc.attrs is not an expected key.|{field=attrs, type=doc}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -1114,7 +1116,7 @@ outline: []
 schema: conforms
 body: x
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: doc has unexpected key 'attrs'|[/attrs]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/attrs|Malformed JSON is lost on write: doc.attrs is not an expected key.|{field=attrs, type=doc}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -1151,7 +1153,7 @@ outline: []
 schema: conforms
 body: x
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: doc has unexpected key 'bar'|[/bar]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/bar|Malformed JSON is lost on write: doc.bar is not an expected key.|{field=bar, type=doc}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -1164,7 +1166,7 @@ outline: []
 schema: conforms
 body:
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: paragraph has unexpected key 'foo'|[/content/0/foo]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/foo|Malformed JSON is lost on write: paragraph.foo is not an expected key.|{field=foo, type=paragraph}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -1189,7 +1191,7 @@ outline: []
 schema: conforms
 body:
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: paragraph has unexpected key 'foo'|[/content/0/foo]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/foo|Malformed JSON is lost on write: paragraph.foo is not an expected key.|{field=foo, type=paragraph}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -1201,10 +1203,10 @@ outline: []
 ### especificacoes-reporte-children.json
 schema: conforms
 body: # [Reporting icon](media:contentId-reporting/children-reporting-icon) **Reporting Specifications**\n\n{{children}}
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
-effect: STYLE_OMITTED|/content/0/content/1/marks/0|Visual formatting omitted
-effect: PLACEHOLDER|/content/1|Page tree unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'children-reporting-icon' not resolved.|{id=children-reporting-icon, reason=NO_ANSWER}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/1/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: PAGE_TREE_UNRESOLVED|WARNING|PLACEHOLDER|/content/1|Page tree not resolved.|{reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=children-reporting-icon, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:contentId-reporting/children-reporting-icon}, UnresolvedResource{kind=PAGE_TREE, id=, path=/content/1, reason=NO_ANSWER, fallback={{children}}}]
 pageIds: []
 externalUrls: []
@@ -1397,8 +1399,7 @@ outline: []
 schema: off-schema
 body: \\[Extension\\]
 warnings: true
-diagnostic: UNSUPPORTED_MACRO|WARNING|1 unsupported macro(s) rendered as placeholders; original content not represented: Extension.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unsupported extension: null
+diagnostic: UNSUPPORTED_MACRO|WARNING|PLACEHOLDER|/content/0|Unsupported macro rendered as a placeholder.|{}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -1423,8 +1424,7 @@ outline: []
 schema: off-schema
 body: \\[Extension: /\\]
 warnings: true
-diagnostic: UNSUPPORTED_MACRO|WARNING|1 unsupported macro(s) rendered as placeholders; original content not represented: /.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unsupported extension: 
+diagnostic: UNSUPPORTED_MACRO|WARNING|PLACEHOLDER|/content/0|Unsupported macro '/' rendered as a placeholder.|{extensionKey=, extensionType=}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -1497,8 +1497,7 @@ outline: []
 schema: off-schema
 body: \\[Extension\\]
 warnings: true
-diagnostic: UNSUPPORTED_MACRO|WARNING|1 unsupported macro(s) rendered as placeholders; original content not represented: Extension.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unsupported extension: null
+diagnostic: UNSUPPORTED_MACRO|WARNING|PLACEHOLDER|/content/0|Unsupported macro rendered as a placeholder.|{}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -1511,8 +1510,7 @@ outline: []
 schema: off-schema
 body: \\[Extension\\]
 warnings: true
-diagnostic: UNSUPPORTED_MACRO|WARNING|1 unsupported macro(s) rendered as placeholders; original content not represented: Extension.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unsupported extension: null
+diagnostic: UNSUPPORTED_MACRO|WARNING|PLACEHOLDER|/content/0|Unsupported macro rendered as a placeholder.|{}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -2088,8 +2086,8 @@ outline: []
 ### inline/media-inline-file.json
 schema: conforms
 body: Download [bundle.zip](media:c1/media-zip)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/1|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/1|Media 'media-zip' not resolved.|{id=media-zip, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=media-zip, path=/content/0/content/1, reason=NO_ANSWER, fallback=media:c1/media-zip}]
 pageIds: []
 externalUrls: []
@@ -2101,8 +2099,8 @@ outline: []
 ### inline/media-inline.json
 schema: off-schema
 body: See badge ![badge.png](media:c1/media-1)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/1|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/1|Media 'media-1' not resolved.|{id=media-1, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=media-1, path=/content/0/content/1, reason=NO_ANSWER, fallback=media:c1/media-1}]
 pageIds: []
 externalUrls: []
@@ -2259,7 +2257,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -2272,7 +2270,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -2285,7 +2283,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -2298,7 +2296,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -2311,7 +2309,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -2324,7 +2322,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -2337,7 +2335,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -2350,7 +2348,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -2363,7 +2361,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -2376,7 +2374,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -2389,7 +2387,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -2402,7 +2400,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -2415,7 +2413,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -2428,7 +2426,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -2441,7 +2439,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -2633,8 +2631,8 @@ outline: []
 ### lista-participantes-viewpdf.json
 schema: conforms
 body: Participants can be consulted through the directory export.\n\n[Directory file](https://data.directory.openbankingbrasil.org.br/participants)[ and registration schema ](https://github.com/OpenBanking-Brasil/specs-directory/blob/main/swagger_participants.yaml)remain available for discovery.\n\n## **Participant registration guide**\n\nOpen the PDF instructions using the [attachment link](https://openfinancebrasil.atlassian.net/wiki/download/attachments/7996604/Open_Finance_cadastro_diretorio_passo_a_passo.pdf?api=v2).\n\n\\[PDF: Open_Finance_cadastro_diretorio_passo_a_passo.pdf\\]
-warnings: false
-effect: PLACEHOLDER|/content/4|Attachment unavailable
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/4|Attachment 'Open_Finance_cadastro_diretorio_passo_a_passo.pdf' not resolved.|{id=Open_Finance_cadastro_diretorio_passo_a_passo.pdf, reason=MISSING_INVENTORY}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=Open_Finance_cadastro_diretorio_passo_a_passo.pdf, path=/content/4, reason=MISSING_INVENTORY, fallback=\\[PDF: Open_Finance_cadastro_diretorio_passo_a_passo.pdf\\]}]
 pageIds: []
 externalUrls: [https://data.directory.openbankingbrasil.org.br/participants, https://github.com/OpenBanking-Brasil/specs-directory/blob/main/swagger_participants.yaml, https://openfinancebrasil.atlassian.net/wiki/download/attachments/7996604/Open_Finance_cadastro_diretorio_passo_a_passo.pdf?api=v2]
@@ -2646,8 +2644,8 @@ outline: [HeadingReference{level=2, text=Participant registration guide, anchor=
 ### macro-param-array
 schema: conforms
 body: \\[PDF\\]
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment unavailable
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment not resolved.|{reason=MISSING_INVENTORY}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=, path=/content/0, reason=MISSING_INVENTORY, fallback=\\[PDF\\]}]
 pageIds: []
 externalUrls: []
@@ -2659,8 +2657,8 @@ outline: []
 ### macro-param-beyond-int
 schema: conforms
 body: [PDF: 99999999999](attachment:99999999999)
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment URL unresolved
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '99999999999' not resolved.|{id=99999999999, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=99999999999, path=/content/0, reason=NO_ANSWER, fallback=attachment:99999999999}]
 pageIds: []
 externalUrls: []
@@ -2672,8 +2670,8 @@ outline: []
 ### macro-param-blank
 schema: conforms
 body: \\[PDF\\]
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment unavailable
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment not resolved.|{reason=MISSING_INVENTORY}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=, path=/content/0, reason=MISSING_INVENTORY, fallback=\\[PDF\\]}]
 pageIds: []
 externalUrls: []
@@ -2685,8 +2683,8 @@ outline: []
 ### macro-param-bool
 schema: conforms
 body: [PDF: true](attachment:true)
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment URL unresolved
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment 'true' not resolved.|{id=true, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=true, path=/content/0, reason=NO_ANSWER, fallback=attachment:true}]
 pageIds: []
 externalUrls: []
@@ -2698,8 +2696,8 @@ outline: []
 ### macro-param-float
 schema: conforms
 body: [PDF: 2.7](attachment:2.7)
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment URL unresolved
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '2.7' not resolved.|{id=2.7, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=2.7, path=/content/0, reason=NO_ANSWER, fallback=attachment:2.7}]
 pageIds: []
 externalUrls: []
@@ -2711,8 +2709,8 @@ outline: []
 ### macro-param-huge
 schema: conforms
 body: [PDF: 99](attachment:99)
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment URL unresolved
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '99' not resolved.|{id=99, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=99, path=/content/0, reason=NO_ANSWER, fallback=attachment:99}]
 pageIds: []
 externalUrls: []
@@ -2724,8 +2722,8 @@ outline: []
 ### macro-param-negative
 schema: conforms
 body: [PDF: -3](attachment:-3)
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment URL unresolved
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '-3' not resolved.|{id=-3, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=-3, path=/content/0, reason=NO_ANSWER, fallback=attachment:-3}]
 pageIds: []
 externalUrls: []
@@ -2737,8 +2735,8 @@ outline: []
 ### macro-param-nonnumeric
 schema: conforms
 body: [PDF: abc](attachment:abc)
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment URL unresolved
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment 'abc' not resolved.|{id=abc, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=abc, path=/content/0, reason=NO_ANSWER, fallback=attachment:abc}]
 pageIds: []
 externalUrls: []
@@ -2750,8 +2748,8 @@ outline: []
 ### macro-param-null
 schema: conforms
 body: \\[PDF\\]
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment unavailable
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment not resolved.|{reason=MISSING_INVENTORY}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=, path=/content/0, reason=MISSING_INVENTORY, fallback=\\[PDF\\]}]
 pageIds: []
 externalUrls: []
@@ -2763,8 +2761,8 @@ outline: []
 ### macro-param-object
 schema: conforms
 body: \\[PDF\\]
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment unavailable
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment not resolved.|{reason=MISSING_INVENTORY}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=, path=/content/0, reason=MISSING_INVENTORY, fallback=\\[PDF\\]}]
 pageIds: []
 externalUrls: []
@@ -2776,8 +2774,8 @@ outline: []
 ### macro-param-one
 schema: conforms
 body: [PDF: 1](attachment:1)
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment URL unresolved
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '1' not resolved.|{id=1, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=1, path=/content/0, reason=NO_ANSWER, fallback=attachment:1}]
 pageIds: []
 externalUrls: []
@@ -2789,8 +2787,8 @@ outline: []
 ### macro-param-string
 schema: conforms
 body: [PDF: 2](attachment:2)
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment URL unresolved
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '2' not resolved.|{id=2, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=2, path=/content/0, reason=NO_ANSWER, fallback=attachment:2}]
 pageIds: []
 externalUrls: []
@@ -2802,8 +2800,8 @@ outline: []
 ### macro-param-string-false
 schema: conforms
 body: [PDF: false](attachment:false)
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment URL unresolved
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment 'false' not resolved.|{id=false, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=false, path=/content/0, reason=NO_ANSWER, fallback=attachment:false}]
 pageIds: []
 externalUrls: []
@@ -2815,8 +2813,8 @@ outline: []
 ### macro-param-string-true
 schema: conforms
 body: [PDF: true](attachment:true)
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment URL unresolved
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment 'true' not resolved.|{id=true, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=true, path=/content/0, reason=NO_ANSWER, fallback=attachment:true}]
 pageIds: []
 externalUrls: []
@@ -2828,8 +2826,8 @@ outline: []
 ### macro-param-zero
 schema: conforms
 body: [PDF: 0](attachment:0)
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment URL unresolved
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '0' not resolved.|{id=0, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=0, path=/content/0, reason=NO_ANSWER, fallback=attachment:0}]
 pageIds: []
 externalUrls: []
@@ -3046,8 +3044,8 @@ outline: []
 schema: conforms
 body: ab
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/1/marks/0|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/1/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -3132,9 +3130,8 @@ outline: []
 schema: off-schema
 body: <details><summary>t</summary>\n\nx\n\n</details>\n\n|     |\n| --- |\n| x   |\n\n\\[Extension: k\\]
 warnings: true
-diagnostic: UNSUPPORTED_MACRO|WARNING|1 unsupported macro(s) rendered as placeholders; original content not represented: k.|[/content/2]|{}
-effect: STRUCTURE_CHANGED|/content/1|Empty table header synthesized
-effect: PLACEHOLDER|/content/2|Unsupported extension: k
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/1|Empty header row added to the table.|{header=synthesized}
+diagnostic: UNSUPPORTED_MACRO|WARNING|PLACEHOLDER|/content/2|Unsupported macro 'k' rendered as a placeholder.|{extensionKey=k}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -3146,8 +3143,8 @@ outline: []
 ### marks-on-inline-atoms
 schema: off-schema
 body: @1[[file](media:1)](http://kept)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/1|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/1|Media '1' not resolved.|{id=1, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=1, path=/content/0/content/1, reason=NO_ANSWER, fallback=media:1}]
 pageIds: []
 externalUrls: [http://kept]
@@ -3160,11 +3157,10 @@ outline: []
 schema: off-schema
 body: x\n\n# x\n\n[i](http://i)
 warnings: true
-diagnostic: UNKNOWN_MARK_DROPPED|WARNING|4 unsupported mark(s) dropped from the output.|[/content/0/marks/0, /content/1/marks/0, /content/2/marks/0, /content/2/content/0/marks/0]|{}
-effect: CONTENT_DROPPED|/content/0/marks/0|Unknown mark dropped
-effect: CONTENT_DROPPED|/content/1/marks/0|Unknown mark dropped
-effect: CONTENT_DROPPED|/content/2/marks/0|Unknown mark dropped
-effect: CONTENT_DROPPED|/content/2/content/0/marks/0|Unknown mark dropped
+diagnostic: UNKNOWN_MARK_DROPPED|WARNING|CONTENT_DROPPED|/content/0/marks/0|Unknown mark 'mystery' dropped from the output.|{type=mystery}
+diagnostic: UNKNOWN_MARK_DROPPED|WARNING|CONTENT_DROPPED|/content/1/marks/0|Unknown mark 'mystery' dropped from the output.|{type=mystery}
+diagnostic: UNKNOWN_MARK_DROPPED|WARNING|CONTENT_DROPPED|/content/2/marks/0|Unknown mark 'mystery' dropped from the output.|{type=mystery}
+diagnostic: UNKNOWN_MARK_DROPPED|WARNING|CONTENT_DROPPED|/content/2/content/0/marks/0|Unknown mark 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: [http://i]
@@ -3201,9 +3197,8 @@ outline: []
 schema: off-schema
 body: ab
 warnings: true
-diagnostic: UNKNOWN_MARK_DROPPED|WARNING|2 unsupported mark(s) dropped from the output.|[/content/0/content/0/marks/0, /content/0/content/1/marks/0]|{}
-effect: CONTENT_DROPPED|/content/0/content/0/marks/0|Unknown mark dropped
-effect: CONTENT_DROPPED|/content/0/content/1/marks/0|Unknown mark dropped
+diagnostic: UNKNOWN_MARK_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0/marks/0|Unknown mark 'mystery' dropped from the output.|{type=mystery}
+diagnostic: UNKNOWN_MARK_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/1/marks/0|Unknown mark 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -3216,9 +3211,8 @@ outline: []
 schema: off-schema
 body: ab
 warnings: true
-diagnostic: UNKNOWN_MARK_DROPPED|WARNING|2 unsupported mark(s) dropped from the output.|[/content/0/content/0/marks/0, /content/0/content/1/marks/0]|{}
-effect: CONTENT_DROPPED|/content/0/content/0/marks/0|Unknown mark dropped
-effect: CONTENT_DROPPED|/content/0/content/1/marks/0|Unknown mark dropped
+diagnostic: UNKNOWN_MARK_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0/marks/0|Unknown mark 'mystery' dropped from the output.|{type=mystery}
+diagnostic: UNKNOWN_MARK_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/1/marks/0|Unknown mark 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -3267,8 +3261,8 @@ outline: []
 schema: conforms
 body: Centered.\n\nAligned to end.
 warnings: false
-effect: STYLE_OMITTED|/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/1/marks/0|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/marks/0|Visual mark 'alignment' omitted from the output.|{type=alignment}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/1/marks/0|Visual mark 'alignment' omitted from the output.|{type=alignment}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -3293,7 +3287,7 @@ outline: []
 schema: conforms
 body: Yellow
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -3305,11 +3299,11 @@ outline: []
 ### marks/border-omitted.json
 schema: off-schema
 body: Boxed ![Bordered](media:contentId-1/media-bordered)\n\nOut of range ![Clamped](media:contentId-1/media-clamped)
-warnings: false
-effect: STYLE_OMITTED|/content/0/content/1/marks/0|Visual formatting omitted
-effect: PLACEHOLDER|/content/0/content/1|Media URL unresolved
-effect: STYLE_OMITTED|/content/1/content/1/marks/0|Visual formatting omitted
-effect: PLACEHOLDER|/content/1/content/1|Media URL unresolved
+warnings: true
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/1/marks/0|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/1|Media 'media-bordered' not resolved.|{id=media-bordered, reason=NO_ANSWER}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/1/content/1/marks/0|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/1/content/1|Media 'media-clamped' not resolved.|{id=media-clamped, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=media-bordered, path=/content/0/content/1, reason=NO_ANSWER, fallback=media:contentId-1/media-bordered}, UnresolvedResource{kind=MEDIA, id=media-clamped, path=/content/1/content/1, reason=NO_ANSWER, fallback=media:contentId-1/media-clamped}]
 pageIds: []
 externalUrls: []
@@ -3418,7 +3412,7 @@ outline: []
 schema: conforms
 body: <details><summary>Notes</summary>\n\nFootnote text\n\n</details>
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -3587,7 +3581,7 @@ outline: []
 schema: conforms
 body: Red text.
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -3623,8 +3617,8 @@ outline: []
 ### media-array
 schema: off-schema
 body: [file](media)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media not resolved.|{reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
 pageIds: []
 externalUrls: []
@@ -3648,8 +3642,8 @@ outline: []
 ### media-blank
 schema: off-schema
 body: [file](media)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media not resolved.|{reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
 pageIds: []
 externalUrls: []
@@ -3877,8 +3871,8 @@ outline: []
 ### media-inline-array
 schema: off-schema
 body: [file](media)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media not resolved.|{reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
 pageIds: []
 externalUrls: []
@@ -3890,8 +3884,8 @@ outline: []
 ### media-inline-beyond-int
 schema: off-schema
 body: [99999999999](media:99999999999)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media '99999999999' not resolved.|{id=99999999999, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=99999999999, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:99999999999}]
 pageIds: []
 externalUrls: []
@@ -3903,8 +3897,8 @@ outline: []
 ### media-inline-blank
 schema: off-schema
 body: [file](media)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media not resolved.|{reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
 pageIds: []
 externalUrls: []
@@ -3916,8 +3910,8 @@ outline: []
 ### media-inline-bool
 schema: off-schema
 body: [true](media:true)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'true' not resolved.|{id=true, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=true, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:true}]
 pageIds: []
 externalUrls: []
@@ -3929,8 +3923,8 @@ outline: []
 ### media-inline-float
 schema: off-schema
 body: [2.7](media:2.7)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media '2.7' not resolved.|{id=2.7, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=2.7, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:2.7}]
 pageIds: []
 externalUrls: []
@@ -3942,8 +3936,8 @@ outline: []
 ### media-inline-huge
 schema: off-schema
 body: [99](media:99)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media '99' not resolved.|{id=99, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=99, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:99}]
 pageIds: []
 externalUrls: []
@@ -3955,8 +3949,8 @@ outline: []
 ### media-inline-negative
 schema: off-schema
 body: [-3](media:-3)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media '-3' not resolved.|{id=-3, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=-3, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:-3}]
 pageIds: []
 externalUrls: []
@@ -3968,8 +3962,8 @@ outline: []
 ### media-inline-nonnumeric
 schema: off-schema
 body: [abc](media:abc)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'abc' not resolved.|{id=abc, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=abc, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:abc}]
 pageIds: []
 externalUrls: []
@@ -3981,8 +3975,8 @@ outline: []
 ### media-inline-null
 schema: off-schema
 body: [file](media)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media not resolved.|{reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
 pageIds: []
 externalUrls: []
@@ -3994,8 +3988,8 @@ outline: []
 ### media-inline-object
 schema: off-schema
 body: [file](media)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media not resolved.|{reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
 pageIds: []
 externalUrls: []
@@ -4007,8 +4001,8 @@ outline: []
 ### media-inline-one
 schema: off-schema
 body: [1](media:1)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media '1' not resolved.|{id=1, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=1, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:1}]
 pageIds: []
 externalUrls: []
@@ -4020,8 +4014,8 @@ outline: []
 ### media-inline-string
 schema: off-schema
 body: [2](media:2)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media '2' not resolved.|{id=2, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=2, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:2}]
 pageIds: []
 externalUrls: []
@@ -4033,8 +4027,8 @@ outline: []
 ### media-inline-string-false
 schema: off-schema
 body: [false](media:false)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'false' not resolved.|{id=false, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=false, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:false}]
 pageIds: []
 externalUrls: []
@@ -4046,8 +4040,8 @@ outline: []
 ### media-inline-string-true
 schema: off-schema
 body: [true](media:true)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'true' not resolved.|{id=true, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=true, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:true}]
 pageIds: []
 externalUrls: []
@@ -4059,8 +4053,8 @@ outline: []
 ### media-inline-zero
 schema: off-schema
 body: [0](media:0)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media '0' not resolved.|{id=0, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=0, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:0}]
 pageIds: []
 externalUrls: []
@@ -4096,8 +4090,8 @@ outline: []
 ### media-null
 schema: off-schema
 body: [file](media)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media not resolved.|{reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
 pageIds: []
 externalUrls: []
@@ -4109,8 +4103,8 @@ outline: []
 ### media-object
 schema: off-schema
 body: [file](media)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media not resolved.|{reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
 pageIds: []
 externalUrls: []
@@ -4746,8 +4740,8 @@ outline: [HeadingReference{level=2, text=a b, anchor=a-b}]
 ### nodes/heading-with-inline-image.json
 schema: off-schema
 body: # ![icon](media:c1/icon-1) Title
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'icon-1' not resolved.|{id=icon-1, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=icon-1, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:c1/icon-1}]
 pageIds: []
 externalUrls: []
@@ -4760,7 +4754,7 @@ outline: [HeadingReference{level=1, text=icon Title, anchor=icon-title}]
 schema: conforms
 body: Wide column.\n\nNarrow column.
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=2}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -4868,8 +4862,8 @@ outline: []
 ### nodes/media-single-file.json
 schema: conforms
 body: [Local image](media:contentId-1/file-abc)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'file-abc' not resolved.|{id=file-abc, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=file-abc, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:contentId-1/file-abc}]
 pageIds: []
 externalUrls: []
@@ -4881,8 +4875,8 @@ outline: []
 ### nodes/media-single-image-png.json
 schema: off-schema
 body: ![Screenshot](media:contentId-2/file-png)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'file-png' not resolved.|{id=file-png, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=file-png, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:contentId-2/file-png}]
 pageIds: []
 externalUrls: []
@@ -4894,8 +4888,8 @@ outline: []
 ### nodes/media-single-pdf.json
 schema: conforms
 body: [report.pdf](media:contentId-1/file-pdf)
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'file-pdf' not resolved.|{id=file-pdf, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=file-pdf, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:contentId-1/file-pdf}]
 pageIds: []
 externalUrls: []
@@ -4932,8 +4926,7 @@ outline: []
 schema: off-schema
 body: \\[Extension: com.atlassian.confluence.macro.core/tabs-group\\]\n\nFirst tab body.\n\nSecond tab body.
 warnings: true
-diagnostic: UNSUPPORTED_MACRO|WARNING|1 unsupported macro(s) rendered as placeholders; original content not represented: com.atlassian.confluence.macro.core/tabs-group.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unsupported extension: tabs-group
+diagnostic: UNSUPPORTED_MACRO|WARNING|PLACEHOLDER|/content/0|Unsupported macro 'com.atlassian.confluence.macro.core/tabs-group' rendered as a placeholder.|{extensionKey=tabs-group, extensionType=com.atlassian.confluence.macro.core}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5186,7 +5179,7 @@ outline: []
 schema: conforms
 body: |        |         |\n| ------ | ------- |\n| # hash | > quote |\n| - item | 1. one  |\n| plain  | + plus  |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5235,7 +5228,7 @@ outline: []
 schema: conforms
 body: |     |     |\n| --- | --- |\n| a1  | a2  |\n| b1  | b2  |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5475,7 +5468,7 @@ outline: [HeadingReference{level=1, text=x, anchor=x}]
 ### number-attr-unparseable-exponent
 body:
 warnings: false
-diagnostic: INVALID_JSON|ERROR|Failed to parse ADF JSON payload.|[]|{}
+diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload.|{column=84, line=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5488,7 +5481,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5513,7 +5506,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5538,7 +5531,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5575,7 +5568,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5588,7 +5581,7 @@ outline: []
 schema: conforms
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5601,7 +5594,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5626,7 +5619,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5639,7 +5632,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5664,7 +5657,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5796,7 +5789,7 @@ outline: []
 ### number-media-width-unparseable-exponent
 body:
 warnings: false
-diagnostic: INVALID_JSON|ERROR|Failed to parse ADF JSON payload.|[]|{}
+diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload.|{column=156, line=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5928,7 +5921,7 @@ outline: []
 ### number-parameters-unparseable-exponent
 body:
 warnings: false
-diagnostic: INVALID_JSON|ERROR|Failed to parse ADF JSON payload.|[]|{}
+diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload.|{column=173, line=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5941,8 +5934,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: mystery\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node 'mystery' rendered as a placeholder.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5955,8 +5947,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: mystery\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node 'mystery' rendered as a placeholder.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5969,8 +5960,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: mystery\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node 'mystery' rendered as a placeholder.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5983,8 +5973,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: mystery\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node 'mystery' rendered as a placeholder.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -5997,8 +5986,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: mystery\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node 'mystery' rendered as a placeholder.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -6011,8 +5999,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: mystery\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node 'mystery' rendered as a placeholder.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -6025,8 +6012,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: mystery\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node 'mystery' rendered as a placeholder.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -6039,8 +6025,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: mystery\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node 'mystery' rendered as a placeholder.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -6053,8 +6038,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: mystery\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node 'mystery' rendered as a placeholder.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -6067,8 +6051,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: mystery\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node 'mystery' rendered as a placeholder.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -6080,7 +6063,7 @@ outline: []
 ### number-unknown-node-unparseable-exponent
 body:
 warnings: false
-diagnostic: INVALID_JSON|ERROR|Failed to parse ADF JSON payload.|[]|{}
+diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload.|{column=82, line=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -6656,8 +6639,8 @@ outline: []
 ### params-inline-media-image
 schema: conforms
 body: ![media](media:c/123)
-warnings: false
-effect: PLACEHOLDER|/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Media '123' not resolved.|{id=123, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=123, path=/content/0, reason=NO_ANSWER, fallback=media:c/123}]
 pageIds: []
 externalUrls: []
@@ -6670,8 +6653,7 @@ outline: []
 schema: conforms
 body: \\[Extension: x/k\\]
 warnings: true
-diagnostic: UNSUPPORTED_MACRO|WARNING|1 unsupported macro(s) rendered as placeholders; original content not represented: x/k.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unsupported extension: k
+diagnostic: UNSUPPORTED_MACRO|WARNING|PLACEHOLDER|/content/0|Unsupported macro 'x/k' rendered as a placeholder.|{extensionKey=k, extensionType=x}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -6996,8 +6978,7 @@ outline: [HeadingReference{level=2, text=http://a, anchor=httpa}]
 schema: off-schema
 body: \\[Unsupported inline: extension\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0/content/0]|{}
-effect: PLACEHOLDER|/content/0/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0/content/0|Unknown node 'extension' rendered as a placeholder.|{type=extension}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7010,8 +6991,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: inlineCard\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node 'inlineCard' rendered as a placeholder.|{type=inlineCard}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7024,8 +7004,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: inlineExtension\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node 'inlineExtension' rendered as a placeholder.|{type=inlineExtension}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7086,8 +7065,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported inline: media\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0/content/0]|{}
-effect: PLACEHOLDER|/content/0/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0/content/0|Unknown node 'media' rendered as a placeholder.|{type=media}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7148,7 +7126,7 @@ outline: []
 schema: off-schema
 body:
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=0}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7197,8 +7175,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported inline: paragraph\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0/content/0]|{}
-effect: PLACEHOLDER|/content/0/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0/content/0|Unknown node 'paragraph' rendered as a placeholder.|{type=paragraph}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7223,7 +7200,7 @@ outline: []
 schema: off-schema
 body:
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7296,8 +7273,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: text\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node 'text' rendered as a placeholder.|{type=text}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7322,7 +7298,7 @@ outline: [HeadingReference{level=2, text=Flow, anchor=flow}]
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7335,7 +7311,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7348,7 +7324,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7361,7 +7337,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7398,7 +7374,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7411,7 +7387,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7424,7 +7400,7 @@ outline: []
 schema: conforms
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7437,7 +7413,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7450,7 +7426,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7475,7 +7451,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7488,7 +7464,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7501,7 +7477,7 @@ outline: []
 schema: off-schema
 body: |     |\n| --- |\n| x   |\n| x   |
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7514,7 +7490,7 @@ outline: []
 schema: off-schema
 body: # x
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: heading.attrs is not an object|[/content/0/attrs]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/attrs|Malformed JSON is lost on write: heading.attrs is not an object.|{field=attrs, type=heading}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7539,7 +7515,7 @@ outline: []
 schema: off-schema
 body: > [!NOTE]\n> x
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: panel.attrs is not an object|[/content/0/attrs]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/attrs|Malformed JSON is lost on write: panel.attrs is not an object.|{field=attrs, type=panel}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7551,7 +7527,7 @@ outline: []
 ### shape-blank
 body:
 warnings: false
-diagnostic: EMPTY_INPUT|ERROR|ADF input is blank.|[]|{}
+diagnostic: EMPTY_INPUT|ERROR|NONE||ADF input is blank.|{}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7564,7 +7540,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: bulletList.content is not an array|[/content/0/content]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content|Malformed JSON is lost on write: bulletList.content is not an array.|{field=content, type=bulletList}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7577,9 +7553,9 @@ outline: []
 schema: off-schema
 body: ---\n\n\\[Extension: k\\]
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|2 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: rule has unexpected key 'content'|[/content/0/content, /content/1/content]|{}
-diagnostic: UNSUPPORTED_MACRO|WARNING|1 unsupported macro(s) rendered as placeholders; original content not represented: k.|[/content/1]|{}
-effect: PLACEHOLDER|/content/1|Unsupported extension: k
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content|Malformed JSON is lost on write: rule.content is not an expected key.|{field=content, type=rule}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/1/content|Malformed JSON is lost on write: extension.content is not an expected key.|{field=content, type=extension}
+diagnostic: UNSUPPORTED_MACRO|WARNING|PLACEHOLDER|/content/1|Unsupported macro 'k' rendered as a placeholder.|{extensionKey=k}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7592,7 +7568,7 @@ outline: []
 schema: conforms
 body: x
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: text has unexpected key 'content'|[/content/0/content/0/content]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0/content|Malformed JSON is lost on write: text.content is not an expected key.|{field=content, type=text}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7605,7 +7581,7 @@ outline: []
 schema: conforms
 body:
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: paragraph.content is not an array|[/content/0/content]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content|Malformed JSON is lost on write: paragraph.content is not an array.|{field=content, type=paragraph}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7618,7 +7594,9 @@ outline: []
 schema: conforms
 body: x
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|3 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: doc.content has a non-object element|[/content/0, /content/2, /content/3]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0|Malformed JSON is lost on write: doc.content has a non-object element.|{field=content, type=doc}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/2|Malformed JSON is lost on write: doc.content has a non-object element.|{field=content, type=doc}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/3|Malformed JSON is lost on write: doc.content has a non-object element.|{field=content, type=doc}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7631,7 +7609,8 @@ outline: []
 schema: conforms
 body: - x
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|2 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: bulletList.content has a non-object element|[/content/0/content/0, /content/0/content/1/content/0]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0|Malformed JSON is lost on write: bulletList.content has a non-object element.|{field=content, type=bulletList}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/1/content/0|Malformed JSON is lost on write: listItem.content has a non-object element.|{field=content, type=listItem}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7644,7 +7623,8 @@ outline: []
 schema: conforms
 body: x
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|2 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: paragraph.content has a non-object element|[/content/0/content/0, /content/0/content/2]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0|Malformed JSON is lost on write: paragraph.content has a non-object element.|{field=content, type=paragraph}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/2|Malformed JSON is lost on write: paragraph.content has a non-object element.|{field=content, type=paragraph}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7657,7 +7637,7 @@ outline: []
 schema: off-schema
 body:
 warnings: false
-effect: STRUCTURE_CHANGED|/content/7|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/7|Layout columns flattened into sequential blocks.|{columns=0}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7669,7 +7649,7 @@ outline: []
 ### shape-invalid-json
 body:
 warnings: false
-diagnostic: INVALID_JSON|ERROR|Failed to parse ADF JSON payload.|[]|{}
+diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload.|{column=15, line=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7694,7 +7674,8 @@ outline: []
 schema: conforms
 body: **x**
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|2 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: text.marks has a non-object element|[/content/0/content/0/marks/0, /content/0/content/0/marks/1]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0/marks/0|Malformed JSON is lost on write: text.marks has a non-object element.|{field=marks, type=text}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0/marks/1|Malformed JSON is lost on write: text.marks has a non-object element.|{field=marks, type=text}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7707,8 +7688,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: true
-diagnostic: UNKNOWN_MARK_DROPPED|WARNING|1 unsupported mark(s) dropped from the output.|[/content/0/content/0/marks/0]|{}
-effect: CONTENT_DROPPED|/content/0/content/0/marks/0|Unknown mark dropped
+diagnostic: UNKNOWN_MARK_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0/marks/0|Untyped mark dropped from the output.|{type=}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7721,7 +7701,7 @@ outline: []
 schema: conforms
 body: x
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: paragraph.marks is not an array|[/content/0/marks]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/marks|Malformed JSON is lost on write: paragraph.marks is not an array.|{field=marks, type=paragraph}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7734,8 +7714,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: text\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node 'text' rendered as a placeholder.|{type=text}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7759,7 +7738,7 @@ outline: []
 ### shape-root-array
 body:
 warnings: false
-diagnostic: INVALID_ROOT_TYPE|ERROR|ADF root must be an object.|[]|{}
+diagnostic: INVALID_ROOT_TYPE|ERROR|NONE||ADF root must be an object.|{}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7772,7 +7751,8 @@ outline: []
 schema: conforms
 body: x
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|2 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: doc has unexpected key 'attrs'|[/attrs, /marks]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/attrs|Malformed JSON is lost on write: doc.attrs is not an expected key.|{field=attrs, type=doc}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/marks|Malformed JSON is lost on write: doc.marks is not an expected key.|{field=marks, type=doc}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7784,7 +7764,7 @@ outline: []
 ### shape-root-content-object
 body:
 warnings: false
-diagnostic: INVALID_CONTENT|ERROR|ADF root must contain array field 'content'.|[/content]|{}
+diagnostic: INVALID_CONTENT|ERROR|NONE|/content|ADF root must contain array field 'content'.|{}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7796,9 +7776,9 @@ outline: []
 ### shape-root-empty-object
 body:
 warnings: false
-diagnostic: INVALID_ROOT_NODE|ERROR|ADF root node must have type 'doc'.|[/type]|{}
-diagnostic: INVALID_VERSION|ERROR|ADF root must contain integer version.|[/version]|{}
-diagnostic: INVALID_CONTENT|ERROR|ADF root must contain array field 'content'.|[/content]|{}
+diagnostic: INVALID_ROOT_NODE|ERROR|NONE|/type|ADF root node must have type 'doc'.|{}
+diagnostic: INVALID_VERSION|ERROR|NONE|/version|ADF root must contain integer version.|{}
+diagnostic: INVALID_CONTENT|ERROR|NONE|/content|ADF root must contain array field 'content'.|{}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7810,7 +7790,7 @@ outline: []
 ### shape-root-no-content
 body:
 warnings: false
-diagnostic: INVALID_CONTENT|ERROR|ADF root must contain array field 'content'.|[/content]|{}
+diagnostic: INVALID_CONTENT|ERROR|NONE|/content|ADF root must contain array field 'content'.|{}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7822,7 +7802,7 @@ outline: []
 ### shape-root-string
 body:
 warnings: false
-diagnostic: INVALID_ROOT_TYPE|ERROR|ADF root must be an object.|[]|{}
+diagnostic: INVALID_ROOT_TYPE|ERROR|NONE||ADF root must be an object.|{}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7834,7 +7814,7 @@ outline: []
 ### shape-root-trailing-garbage
 body:
 warnings: false
-diagnostic: INVALID_JSON|ERROR|Failed to parse ADF JSON payload.|[]|{}
+diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload.|{column=41, line=1}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7847,7 +7827,7 @@ outline: []
 schema: conforms
 body: x
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: doc has unexpected key 'foo'|[/foo]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/foo|Malformed JSON is lost on write: doc.foo is not an expected key.|{field=foo, type=doc}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7859,7 +7839,7 @@ outline: []
 ### shape-root-wrong-type
 body:
 warnings: false
-diagnostic: INVALID_ROOT_NODE|ERROR|ADF root node must have type 'doc'.|[/type]|{}
+diagnostic: INVALID_ROOT_NODE|ERROR|NONE|/type|ADF root node must have type 'doc'.|{type=paragraph}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7872,7 +7852,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: text node without a string text|[/content/0/content/0/text]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0/text|Malformed JSON is lost on write: text.text is not a string.|{field=text, type=text}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7885,7 +7865,7 @@ outline: []
 schema: conforms
 body: true
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: text node without a string text|[/content/0/content/0/text]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0/text|Malformed JSON is lost on write: text.text is not a string.|{field=text, type=text}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7898,7 +7878,7 @@ outline: []
 schema: conforms
 body: 1\\.0E8
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: text node without a string text|[/content/0/content/0/text]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0/text|Malformed JSON is lost on write: text.text is not a string.|{field=text, type=text}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7911,7 +7891,7 @@ outline: []
 schema: conforms
 body: x
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: paragraph has unexpected key 'text'|[/content/0/text]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/text|Malformed JSON is lost on write: paragraph.text is not an expected key.|{field=text, type=paragraph}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7924,7 +7904,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: text node without a string text|[/content/0/content/0/text]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0/text|Malformed JSON is lost on write: text.text is not a string.|{field=text, type=text}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7937,7 +7917,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: text node without a string text|[/content/0/content/0/text]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0/text|Malformed JSON is lost on write: text.text is not a string.|{field=text, type=text}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7950,7 +7930,7 @@ outline: []
 schema: conforms
 body: 5
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: text node without a string text|[/content/0/content/0/text]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0/text|Malformed JSON is lost on write: text.text is not a string.|{field=text, type=text}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7963,7 +7943,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: text node without a string text|[/content/0/content/0/text]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0/text|Malformed JSON is lost on write: text.text is not a string.|{field=text, type=text}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7976,8 +7956,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: 1.0E8\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node '1.0E8' rendered as a placeholder.|{type=1.0E8}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -7990,8 +7969,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Untyped node rendered as a placeholder.|{type=}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8004,8 +7982,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: 5\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node '5' rendered as a placeholder.|{type=5}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8018,8 +7995,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Untyped node rendered as a placeholder.|{type=}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8032,7 +8008,7 @@ outline: []
 schema: conforms
 body: **x**
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: strong has unexpected key 'foo'|[/content/0/content/0/marks/0/foo]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0/marks/0/foo|Malformed JSON is lost on write: strong.foo is not an expected key.|{field=foo, type=strong}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8045,7 +8021,7 @@ outline: []
 schema: conforms
 body: x
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: paragraph has unexpected key 'foo'|[/content/0/foo]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/foo|Malformed JSON is lost on write: paragraph.foo is not an expected key.|{field=foo, type=paragraph}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8058,7 +8034,7 @@ outline: []
 schema: conforms
 body: x
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: text has unexpected key 'foo'|[/content/0/content/0/foo]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0/foo|Malformed JSON is lost on write: text.foo is not an expected key.|{field=foo, type=text}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8070,7 +8046,7 @@ outline: []
 ### shape-version-big
 body:
 warnings: false
-diagnostic: INVALID_JSON|ERROR|Failed to parse ADF JSON payload.|[]|{}
+diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload.|{}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8082,7 +8058,7 @@ outline: []
 ### shape-version-float
 body:
 warnings: false
-diagnostic: INVALID_VERSION|ERROR|ADF root must contain integer version.|[/version]|{}
+diagnostic: INVALID_VERSION|ERROR|NONE|/version|ADF root must contain integer version.|{}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8106,7 +8082,7 @@ outline: []
 ### shape-version-null
 body:
 warnings: false
-diagnostic: INVALID_VERSION|ERROR|ADF root must contain integer version.|[/version]|{}
+diagnostic: INVALID_VERSION|ERROR|NONE|/version|ADF root must contain integer version.|{}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8119,7 +8095,7 @@ outline: []
 schema: conforms
 body: x
 warnings: true
-diagnostic: UNPRESERVED_JSON|WARNING|1 malformed JSON construct(s) have no place in the AST and would be lost when writing the document, first: version is not an integer|[/version]|{}
+diagnostic: UNPRESERVED_JSON|WARNING|NONE|/version|Malformed JSON is lost on write: doc.version is not an integer.|{field=version, type=doc}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8132,7 +8108,7 @@ outline: []
 schema: off-schema
 body: x
 warnings: true
-diagnostic: UNSUPPORTED_VERSION|WARNING|ADF version must be 1.|[/version]|{}
+diagnostic: UNSUPPORTED_VERSION|WARNING|NONE|/version|ADF version must be 1.|{version=2}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8685,8 +8661,7 @@ outline: []
 schema: off-schema
 body: \\[Unsupported: mysteryBlock\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|1 unsupported node(s) rendered as placeholders; original content not represented.|[/content/0]|{}
-effect: PLACEHOLDER|/content/0|Unknown node replaced with a placeholder
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node 'mysteryBlock' rendered as a placeholder.|{type=mysteryBlock}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8710,8 +8685,8 @@ outline: []
 ### viewpdf-macros.json
 schema: conforms
 body: \\[PDF: guide.pdf\\]
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment unavailable
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment 'guide.pdf' not resolved.|{id=guide.pdf, reason=MISSING_INVENTORY}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=guide.pdf, path=/content/0, reason=MISSING_INVENTORY, fallback=\\[PDF: guide.pdf\\]}]
 pageIds: []
 externalUrls: []
@@ -8724,10 +8699,10 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/1|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/2|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8740,10 +8715,10 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/1|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/2|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8756,10 +8731,10 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/1|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/2|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8772,10 +8747,10 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/1|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/2|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8788,10 +8763,10 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/1|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/2|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8804,10 +8779,10 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/1|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/2|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8820,10 +8795,10 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/1|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/2|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8836,10 +8811,10 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/1|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/2|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8852,10 +8827,10 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/1|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/2|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8868,10 +8843,10 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/1|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/2|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8884,10 +8859,10 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/1|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/2|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8900,10 +8875,10 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/1|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/2|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8916,10 +8891,10 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/1|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/2|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8932,10 +8907,10 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/1|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/2|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8948,10 +8923,10 @@ outline: []
 schema: off-schema
 body: x
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/1|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/2|Visual formatting omitted
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -8988,7 +8963,7 @@ outline: []
 schema: off-schema
 body:
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Columns flattened into sequential blocks
+diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=0}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -9049,7 +9024,7 @@ outline: []
 schema: off-schema
 body:
 warnings: false
-effect: STRUCTURE_CHANGED|/content/0|Empty table header synthesized
+diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
 unresolved: []
 pageIds: []
 externalUrls: []

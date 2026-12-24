@@ -15,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.TableFallback;
+import dev.nthings.adf4j.result.Diagnostic;
 import java.util.ArrayList;
 import java.util.List;
 import org.jsoup.Jsoup;
@@ -268,7 +269,10 @@ class InlineMarkdownOracleTests {
                     text("b", mark("futureMark", "{\"k\":2}")))));
 
     assertThat(result.body()).isEqualTo("ab");
-    assertThat(result.diagnostics().getFirst().message()).startsWith("2 unsupported mark(s)");
+    assertThat(result.diagnostics())
+        .extracting(Diagnostic::code)
+        .containsExactly(
+            Diagnostic.Code.UNKNOWN_MARK_DROPPED, Diagnostic.Code.UNKNOWN_MARK_DROPPED);
   }
 
   @Test

@@ -17,10 +17,9 @@ import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.ast.UnknownInline;
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.Located;
+import dev.nthings.adf4j.internal.analyze.AdfLossinessCollector;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.AdfException;
-import dev.nthings.adf4j.result.ConversionEffect;
-import dev.nthings.adf4j.result.Diagnostic;
 import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -153,41 +152,24 @@ final class InlineRenderer {
 
   // Block and inline unknowns share one policy; only wording and raw form differ.
   String renderUnknown(AdfUnknown node, RenderContext context) {
-    var isBlock = node instanceof UnknownBlock;
-    var nodeType = node.type();
-    var label = nodeType.isBlank() ? "<empty>" : nodeType;
-    var events = context.session().events();
     var policy = context.session().unknownNodePolicy();
-    if (policy != UnknownNodePolicy.FAIL) {
-      events.unknownNode(context.path());
+    if (policy == UnknownNodePolicy.FAIL) {
+      throw new AdfException(
+          List.of(AdfLossinessCollector.unknownNode(node, context.path(), policy)));
     }
+    context.session().events().unknownNode(node, context.path(), policy);
     return switch (policy) {
-      case SKIP -> {
-        events.effect(
-            ConversionEffect.Kind.CONTENT_DROPPED, context.path(), "Unknown node dropped");
-        yield "";
-      }
-      case FAIL ->
-          throw new AdfException(
-              List.of(
-                  new Diagnostic(Diagnostic.Code.UNKNOWN_NODE_REJECTED, "Unknown node: " + label)
-                      .at(context.path())));
+      case SKIP, FAIL -> "";
       case PRESERVE_RAW -> {
         var rawJson = node.rawJson();
         if (rawJson.isBlank()) {
           yield "";
         }
-        yield isBlock
+        yield node instanceof UnknownBlock
             ? MarkdownText.fencedCodeBlock(rawJson, "json")
             : MarkdownText.inlineCodeSpan(rawJson);
       }
-      case PLACEHOLDER -> {
-        events.effect(
-            ConversionEffect.Kind.PLACEHOLDER,
-            context.path(),
-            "Unknown node replaced with a placeholder");
-        yield context.session().writer().label(AdfText.unsupportedLabel(node));
-      }
+      case PLACEHOLDER -> context.session().writer().label(AdfText.unsupportedLabel(node));
     };
   }
 }

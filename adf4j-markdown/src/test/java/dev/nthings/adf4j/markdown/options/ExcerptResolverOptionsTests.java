@@ -99,7 +99,7 @@ class ExcerptResolverOptionsTests {
 
     assertThat(result.body()).isEqualTo("**Shared** notice body");
     assertThat(result.unresolved().isEmpty()).isTrue();
-    assertThat(result.diagnostics()).noneMatch(d -> d.code() == Diagnostic.Code.UNSUPPORTED_MACRO);
+    assertThat(result.diagnostics()).isEmpty();
   }
 
   @Test
@@ -141,7 +141,9 @@ class ExcerptResolverOptionsTests {
     assertThat(result.unresolved())
         .singleElement()
         .satisfies(reference -> assertThat(reference.id()).isEqualTo("Shared Notices"));
-    assertThat(result.diagnostics()).noneMatch(d -> d.code() == Diagnostic.Code.UNSUPPORTED_MACRO);
+    assertThat(result.diagnostics())
+        .extracting(Diagnostic::code)
+        .containsExactly(Diagnostic.Code.EXCERPT_UNRESOLVED);
   }
 
   @Test

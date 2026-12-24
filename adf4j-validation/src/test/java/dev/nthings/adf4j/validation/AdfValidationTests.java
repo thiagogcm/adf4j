@@ -35,7 +35,7 @@ class AdfValidationTests {
     var validation = AdfValidation.validate(json);
     assertThat(validation.isSuccess()).isFalse();
     assertThat(validation.diagnostics())
-        .anySatisfy(d -> assertThat(d.paths()).contains("/content/0/content/0/marks"));
+        .anySatisfy(d -> assertThat(d.path()).isEqualTo("/content/0/content/0/marks"));
     assertThatThrownBy(() -> AdfValidation.requireValid(invalid)).isInstanceOf(AdfException.class);
   }
 

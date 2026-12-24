@@ -33,7 +33,7 @@ import org.junit.jupiter.api.function.Executable;
 import tools.jackson.databind.json.JsonMapper;
 
 /// Every fixture under `adf/spec` and every off-spec case in `adf/corpus.tsv` converts
-/// under an option matrix. The golden pins the body, diagnostics with paths and details, effects,
+/// under an option matrix. The golden pins the body, diagnostics with impact, path and details,
 /// unresolved dependencies, metadata, excerpts, and ADF schema conformance of the written
 /// document. A fixture's sibling `.md` holds the default body in readable form. Every result
 /// serializes to JSON that conforms to `operation-result.schema.json`.
@@ -197,12 +197,10 @@ class ConversionGoldenTests {
                 "|",
                 diagnostic.code().name(),
                 diagnostic.severity().name(),
+                diagnostic.impact().name(),
+                diagnostic.path(),
                 diagnostic.message(),
-                describe(diagnostic.paths()),
                 describe(diagnostic.details())));
-      }
-      for (var effect : result.effects()) {
-        line(builder, "effect", effect.kind() + "|" + effect.path() + "|" + effect.message());
       }
       line(builder, "unresolved", describe(result.unresolved()));
       var metadata = result.metadata();

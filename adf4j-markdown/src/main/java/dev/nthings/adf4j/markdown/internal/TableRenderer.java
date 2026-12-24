@@ -8,7 +8,6 @@ import dev.nthings.adf4j.ast.Paragraph;
 import dev.nthings.adf4j.ast.Table;
 import dev.nthings.adf4j.ast.TableCell;
 import dev.nthings.adf4j.ast.TableRow;
-import dev.nthings.adf4j.result.ConversionEffect;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -49,17 +48,13 @@ final class TableRenderer {
     return switch (context.session().markdown().tableFallback()) {
       case HTML -> htmlTableRenderer.renderHtmlTable(node, context, numberColumn);
       case GFM_PROMOTE_FIRST_ROW -> {
-        events.effect(
-            ConversionEffect.Kind.STRUCTURE_CHANGED,
-            context.path(),
-            "First data row promoted to header");
+        events.tableRestructured(
+            context.path(), "promoted", "First table row promoted to the header.");
         yield renderGfmTable(node, context, false);
       }
       case GFM_EMPTY_HEADER -> {
-        events.effect(
-            ConversionEffect.Kind.STRUCTURE_CHANGED,
-            context.path(),
-            "Empty table header synthesized");
+        events.tableRestructured(
+            context.path(), "synthesized", "Empty header row added to the table.");
         yield renderGfmTable(node, context, true);
       }
     };

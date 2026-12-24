@@ -82,6 +82,8 @@ class ParseTests {
               assertThat(issue.code()).isEqualTo(Code.INVALID_JSON);
               assertThat(issue.severity()).isEqualTo(Diagnostic.Severity.ERROR);
               assertThat(issue.cause()).isNotNull();
+              assertThat(issue.path()).isEmpty();
+              assertThat(issue.details()).containsOnlyKeys("line", "column");
             });
   }
 
@@ -93,7 +95,7 @@ class ParseTests {
     assertThat(result.document()).isNull();
     assertThat(result.isSuccess()).isFalse();
     assertThat(result.diagnostics())
-        .map(issue -> new Issue(issue.code(), issue.paths().getFirst()))
+        .map(issue -> new Issue(issue.code(), issue.path()))
         .containsExactlyElementsOf(root.issues());
   }
 
@@ -109,7 +111,7 @@ class ParseTests {
         .satisfies(
             issue -> {
               assertThat(issue.code()).isEqualTo(Code.UNPRESERVED_JSON);
-              assertThat(issue.paths()).containsExactly("/version");
+              assertThat(issue.path()).isEqualTo("/version");
             });
   }
 

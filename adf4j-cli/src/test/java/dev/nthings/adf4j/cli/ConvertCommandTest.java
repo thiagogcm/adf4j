@@ -89,7 +89,6 @@ class ConvertCommandTest {
                   "anchor" : "hello"
                 } ]
               },
-              "effects" : [ ],
               "unresolved" : [ ]
             }
             """);
@@ -126,7 +125,6 @@ class ConvertCommandTest {
                 } ],
                 "outline" : [ ]
               },
-              "effects" : [ ],
               "unresolved" : [ ]
             }
             """);
@@ -163,7 +161,6 @@ class ConvertCommandTest {
                 "excerpts" : [ ],
                 "outline" : [ ]
               },
-              "effects" : [ ],
               "unresolved" : [ ]
             }
             """);
@@ -192,7 +189,7 @@ class ConvertCommandTest {
     assertThat(result.out())
         .isEqualTo(
             """
-            {"ok":true,"body":"# Hello\\n\\nWorld","hasWarnings":false,"diagnostics":[],"metadata":{"pageIds":[],"externalUrls":[],"mentionRefs":[],"attachmentRefs":[],"referencedFileIds":[],"pageTreeRefs":[],"excerptRefs":[],"excerpts":[],"outline":[{"level":1,"text":"Hello","anchor":"hello"}]},"effects":[],"unresolved":[]}
+            {"ok":true,"body":"# Hello\\n\\nWorld","hasWarnings":false,"diagnostics":[],"metadata":{"pageIds":[],"externalUrls":[],"mentionRefs":[],"attachmentRefs":[],"referencedFileIds":[],"pageTreeRefs":[],"excerptRefs":[],"excerpts":[],"outline":[{"level":1,"text":"Hello","anchor":"hello"}]},"unresolved":[]}
             """);
   }
 
@@ -279,14 +276,18 @@ class ConvertCommandTest {
               "diagnostics" : [ {
                 "code" : "INVALID_ROOT_NODE",
                 "severity" : "ERROR",
+                "impact" : "NONE",
+                "path" : "/type",
                 "message" : "ADF root node must have type 'doc'.",
-                "paths" : [ "/type" ],
-                "details" : { }
+                "details" : {
+                  "type" : "paragraph"
+                }
               }, {
                 "code" : "INVALID_CONTENT",
                 "severity" : "ERROR",
+                "impact" : "NONE",
+                "path" : "/content",
                 "message" : "ADF root must contain array field 'content'.",
-                "paths" : [ "/content" ],
                 "details" : { }
               } ],
               "metadata" : {
@@ -300,7 +301,6 @@ class ConvertCommandTest {
                 "excerpts" : [ ],
                 "outline" : [ ]
               },
-              "effects" : [ ],
               "unresolved" : [ ],
               "error" : "ADF root node must have type 'doc'."
             }

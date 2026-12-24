@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.ast.MacroParams;
+import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.result.AnalysisResult;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.LinkedHashMap;
@@ -47,8 +48,13 @@ class StableIterationOrderTests {
     details.put("reason", "boom");
     details.put("path", "/content/0");
     var diagnostic =
-        new Diagnostic(
-            Diagnostic.Code.CALLBACK_FAILED, "failed", null, List.of("/content/0"), details);
+        new DiagnosticRecord(
+            Diagnostic.Code.CALLBACK_FAILED,
+            Diagnostic.Impact.NONE,
+            "/content/0",
+            "failed",
+            details,
+            null);
 
     assertThat(AdfJson.writeResult(AnalysisResult.failed(List.of(diagnostic))))
         .contains(

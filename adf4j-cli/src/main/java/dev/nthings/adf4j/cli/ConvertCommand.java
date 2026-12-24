@@ -76,11 +76,15 @@ public class ConvertCommand extends Adf4jSubcommand {
       return ExitCodes.CONTENT_FAILURE;
     }
     if ((failOnWarning && result.hasWarnings())
-        || (failOnChanges && !result.effects().isEmpty())
+        || (failOnChanges && changesOutput(result.diagnostics()))
         || (failOnUnresolved && !result.unresolved().isEmpty())) {
       return ExitCodes.QUALITY_GATE;
     }
     return ExitCodes.OK;
+  }
+
+  private static boolean changesOutput(List<Diagnostic> diagnostics) {
+    return diagnostics.stream().anyMatch(d -> d.impact() != Diagnostic.Impact.NONE);
   }
 
   private void printSummary(List<Diagnostic> diagnostics) {

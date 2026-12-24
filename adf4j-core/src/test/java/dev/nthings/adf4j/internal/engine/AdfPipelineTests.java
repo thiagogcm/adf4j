@@ -11,7 +11,6 @@ import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.ResourceResolvers;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
-import dev.nthings.adf4j.result.ConversionEffect;
 import dev.nthings.adf4j.result.ConversionResult;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.ParseResult;
@@ -27,8 +26,7 @@ class AdfPipelineTests {
       String body,
       ContentMetadata metadata,
       List<Diagnostic> diagnostics,
-      List<UnresolvedResource> unresolved,
-      List<ConversionEffect> effects)
+      List<UnresolvedResource> unresolved)
       implements ConversionResult {}
 
   @Test

@@ -23,13 +23,15 @@ export interface Adf4jConfig {
   };
 }
 
-/** A conversion or analysis finding. */
+/** One occurrence of a conversion or analysis finding. */
 export interface Adf4jDiagnostic {
   code: string;
   severity: 'INFO' | 'WARNING' | 'ERROR';
+  /** What this occurrence did to the output. */
+  impact: 'NONE' | 'STYLE_OMITTED' | 'STRUCTURE_CHANGED' | 'PLACEHOLDER' | 'CONTENT_DROPPED';
+  /** JSON Pointer into the source document; empty for the whole input. */
+  path: string;
   message: string;
-  /** JSON Pointers into the source document. */
-  paths: string[];
   details: Record<string, string>;
 }
 
@@ -71,13 +73,6 @@ export interface Adf4jUnresolvedResource {
   fallback: string;
 }
 
-/** A visible change in the output, such as dropped content or a placeholder. */
-export interface Adf4jEffect {
-  kind: 'CONTENT_DROPPED' | 'PLACEHOLDER' | 'STYLE_OMITTED' | 'STRUCTURE_CHANGED';
-  path: string;
-  message: string;
-}
-
 interface Outcome {
   hasWarnings: boolean;
   diagnostics: Adf4jDiagnostic[];
@@ -88,7 +83,6 @@ type Status = { ok: true; error?: never } | { ok: false; error: string };
 /** Conversion result. `ok: false` carries an `error` and an empty `body`. */
 export type Adf4jResult = Outcome & {
   metadata: Adf4jMetadata;
-  effects: Adf4jEffect[];
   unresolved: Adf4jUnresolvedResource[];
 } & ({ ok: true; body: string; error?: never } | { ok: false; body: ''; error: string });
 

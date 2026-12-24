@@ -3,6 +3,7 @@ package dev.nthings.adf4j.json;
 import static dev.nthings.adf4j.testing.AdfJsonComparison.MAPPER;
 import static dev.nthings.adf4j.testing.AdfJsonComparison.canonical;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 import dev.nthings.adf4j.AdfJson;
@@ -12,6 +13,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -98,7 +100,7 @@ class RoundTripTests {
   }
 
   @Test
-  void the_warning_names_the_first_construct_and_counts_them_all() {
+  void each_lost_construct_has_its_own_warning() {
     var parsed =
         AdfJson.parse(
             """
@@ -109,15 +111,14 @@ class RoundTripTests {
 
     assertThat(parsed.isSuccess()).isTrue();
     assertThat(parsed.diagnostics())
-        .singleElement()
-        .satisfies(
-            issue -> {
-              assertThat(issue.code()).isEqualTo(UNPRESERVED);
-              assertThat(issue.severity()).isEqualTo(Diagnostic.Severity.WARNING);
-              assertThat(issue.message())
-                  .startsWith("2 ")
-                  .contains("paragraph has unexpected key 'stray'");
-            });
+        .allSatisfy(issue -> assertThat(issue.severity()).isEqualTo(Diagnostic.Severity.WARNING))
+        .extracting(Diagnostic::code, Diagnostic::path, Diagnostic::details)
+        .containsExactly(
+            tuple(UNPRESERVED, "/content/0/stray", Map.of("type", "paragraph", "field", "stray")),
+            tuple(
+                UNPRESERVED,
+                "/content/0/content/0",
+                Map.of("type", "paragraph", "field", "content")));
   }
 
   private static Stream<Arguments> fixtures() {
