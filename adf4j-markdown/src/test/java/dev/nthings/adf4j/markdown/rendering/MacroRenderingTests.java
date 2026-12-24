@@ -225,7 +225,7 @@ class MacroRenderingTests {
         }
         """;
 
-    var markdown = processor.toMarkdown(adf);
+    var markdown = processor.convert(adf).body();
 
     assertThat(markdown).isEqualToNormalizingNewlines("\\# Important\n\nBody text");
   }
@@ -253,7 +253,7 @@ class MacroRenderingTests {
         }
         """;
 
-    var markdown = processor.toMarkdown(adf);
+    var markdown = processor.convert(adf).body();
 
     assertThat(markdown).isEqualTo("Only this survives");
   }
@@ -279,7 +279,7 @@ class MacroRenderingTests {
         }
         """;
 
-    var markdown = processor.toMarkdown(adf);
+    var markdown = processor.convert(adf).body();
 
     assertThat(markdown)
         .isEqualToNormalizingNewlines("\\[Sync block: abc-123\\]\n\nSynced paragraph");
@@ -320,29 +320,30 @@ class MacroRenderingTests {
         }
         """;
 
-    assertThat(processor.toMarkdown(adf)).contains("(<#a b>)");
+    assertThat(processor.convert(adf).body()).contains("(<#a b>)");
   }
 
   @Test
   void convert_renders_a_pagetree_macro_as_a_placeholder() {
-    assertThat(processor.toMarkdown(pageTreeMacro(null))).isEqualTo("{{pagetree}}");
+    assertThat(processor.convert(pageTreeMacro(null)).body()).isEqualTo("{{pagetree}}");
   }
 
   @Test
   void convert_treats_a_self_rooted_pagetree_as_the_bare_placeholder() {
-    assertThat(processor.toMarkdown(pageTreeMacro("@self"))).isEqualTo("{{pagetree}}");
+    assertThat(processor.convert(pageTreeMacro("@self")).body()).isEqualTo("{{pagetree}}");
   }
 
   @Test
   void convert_surfaces_a_named_pagetree_root() {
-    assertThat(processor.toMarkdown(pageTreeMacro("Getting Started")))
+    assertThat(processor.convert(pageTreeMacro("Getting Started")).body())
         .isEqualTo("{{pagetree:Getting Started}}");
   }
 
   @Test
   void convert_keeps_a_named_pagetree_root_token_well_formed() {
     // Newlines/braces in the title must not break out of the {{pagetree:…}} token.
-    assertThat(processor.toMarkdown(pageTreeMacro("a {b}\\nc"))).isEqualTo("{{pagetree:a b c}}");
+    assertThat(processor.convert(pageTreeMacro("a {b}\\nc")).body())
+        .isEqualTo("{{pagetree:a b c}}");
   }
 
   @Test
@@ -378,7 +379,7 @@ class MacroRenderingTests {
 
   @Test
   void a_legacy_bodyless_chart_keeps_its_labelled_placeholder() {
-    var markdown = AdfToMarkdown.create().toMarkdown(LEGACY_BODYLESS_CHART).strip();
+    var markdown = AdfToMarkdown.create().convert(LEGACY_BODYLESS_CHART).body().strip();
 
     assertThat(markdown).isEqualTo("\\[Chart: Monthly metrics\\]");
   }
@@ -396,7 +397,7 @@ class MacroRenderingTests {
                                 + ")"
                             : null));
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(MODERN_CHART).strip();
+    var markdown = AdfToMarkdown.with(options).convert(MODERN_CHART).body().strip();
 
     assertThat(markdown).isEqualTo("custom chart block (Gráfico)");
   }

@@ -75,7 +75,7 @@ class ExcerptMetadataTests {
 
   @Test
   void the_excerpt_body_still_renders_transparently_on_the_source_page() {
-    var markdown = AdfToMarkdown.create().toMarkdown(SOURCE_PAGE_WITH_EXCERPT);
+    var markdown = AdfToMarkdown.create().convert(SOURCE_PAGE_WITH_EXCERPT).body();
 
     assertThat(markdown)
         .isEqualTo(

@@ -9,4 +9,10 @@ public sealed interface AnalysisResult extends OperationResult permits Results.A
 
   /// What the source contains; empty when the analysis failed.
   ContentMetadata metadata();
+
+  @Override
+  default AnalysisResult requireSuccess() {
+    OperationResult.super.requireSuccess();
+    return this;
+  }
 }

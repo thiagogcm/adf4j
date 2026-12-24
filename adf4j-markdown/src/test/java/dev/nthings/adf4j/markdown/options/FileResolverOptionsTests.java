@@ -110,14 +110,14 @@ class FileResolverOptionsTests {
   void file_link_takes_its_label_from_the_resolved_destinations_file_name() {
     var options =
         ConversionOptions.defaults().withFileResolver(request -> "attachments/report.pdf");
-    var markdown = AdfToMarkdown.with(options).toMarkdown(UNLABELLED_FILE_MEDIA).strip();
+    var markdown = AdfToMarkdown.with(options).convert(UNLABELLED_FILE_MEDIA).body().strip();
 
     assertThat(markdown).isEqualTo("[report.pdf](attachments/report.pdf)");
   }
 
   @Test
   void file_link_falls_back_to_file_when_only_the_synthetic_placeholder_is_available() {
-    var markdown = AdfToMarkdown.create().toMarkdown(UNLABELLED_FILE_MEDIA).strip();
+    var markdown = AdfToMarkdown.create().convert(UNLABELLED_FILE_MEDIA).body().strip();
 
     assertThat(markdown).isEqualTo("[file](media:c-42/abc-123)");
   }
@@ -127,7 +127,7 @@ class FileResolverOptionsTests {
     var options =
         ConversionOptions.defaults()
             .withFileResolver(request -> "attachments/" + request.media().alt() + ".png");
-    var markdown = AdfToMarkdown.with(options).toMarkdown(UNTYPED_FILE_MEDIA).strip();
+    var markdown = AdfToMarkdown.with(options).convert(UNTYPED_FILE_MEDIA).body().strip();
 
     assertThat(markdown).isEqualTo("![diagram](attachments/diagram.png)");
   }
@@ -136,14 +136,14 @@ class FileResolverOptionsTests {
   void untyped_media_renders_as_a_link_when_the_resolved_path_is_not_an_image() {
     var options =
         ConversionOptions.defaults().withFileResolver(request -> "attachments/report.pdf");
-    var markdown = AdfToMarkdown.with(options).toMarkdown(UNTYPED_FILE_MEDIA).strip();
+    var markdown = AdfToMarkdown.with(options).convert(UNTYPED_FILE_MEDIA).body().strip();
 
     assertThat(markdown).isEqualTo("[diagram](attachments/report.pdf)");
   }
 
   @Test
   void media_without_a_resolver_keeps_the_synthetic_placeholder() {
-    var markdown = AdfToMarkdown.create().toMarkdown(FILE_MEDIA).strip();
+    var markdown = AdfToMarkdown.create().convert(FILE_MEDIA).body().strip();
 
     assertThat(markdown).isEqualTo("![diagram](media:contentId-42/abc-123)");
   }
@@ -153,7 +153,7 @@ class FileResolverOptionsTests {
     var options =
         ConversionOptions.defaults()
             .withFileResolver(request -> "https://cdn.example.com/" + request.fileId());
-    var markdown = AdfToMarkdown.with(options).toMarkdown(FILE_MEDIA).strip();
+    var markdown = AdfToMarkdown.with(options).convert(FILE_MEDIA).body().strip();
 
     assertThat(markdown).isEqualTo("![diagram](https://cdn.example.com/abc-123)");
   }
@@ -161,7 +161,7 @@ class FileResolverOptionsTests {
   @Test
   void resolver_returning_null_falls_back_to_the_media_placeholder() {
     var options = ConversionOptions.defaults().withFileResolver(request -> null);
-    var markdown = AdfToMarkdown.with(options).toMarkdown(FILE_MEDIA).strip();
+    var markdown = AdfToMarkdown.with(options).convert(FILE_MEDIA).body().strip();
 
     assertThat(markdown).isEqualTo("![diagram](media:contentId-42/abc-123)");
   }
@@ -174,7 +174,7 @@ class FileResolverOptionsTests {
                 request -> {
                   throw new RuntimeException("boom");
                 });
-    var markdown = AdfToMarkdown.with(options).toMarkdown(FILE_MEDIA).strip();
+    var markdown = AdfToMarkdown.with(options).convert(FILE_MEDIA).body().strip();
 
     assertThat(markdown).isEqualTo("![diagram](media:contentId-42/abc-123)");
   }
@@ -207,7 +207,7 @@ class FileResolverOptionsTests {
   void an_attachment_without_a_resolver_keeps_the_synthetic_placeholder() {
     var options = withGuidePdf(null);
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(VIEWPDF).strip();
+    var markdown = AdfToMarkdown.with(options).convert(VIEWPDF).body().strip();
 
     assertThat(markdown).isEqualTo("[PDF: guide.pdf](attachment:file-pdf-1)");
   }
@@ -218,7 +218,7 @@ class FileResolverOptionsTests {
         withGuidePdf(
             request -> "/blobs/" + request.fileId() + "?type=" + request.attachment().mediaType());
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(VIEWPDF).strip();
+    var markdown = AdfToMarkdown.with(options).convert(VIEWPDF).body().strip();
 
     assertThat(markdown).isEqualTo("[PDF: guide.pdf](/blobs/file-pdf-1?type=application/pdf)");
   }
@@ -227,7 +227,7 @@ class FileResolverOptionsTests {
   void resolver_returning_blank_falls_back_to_the_attachment_placeholder() {
     var options = withGuidePdf(request -> "  ");
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(VIEWPDF).strip();
+    var markdown = AdfToMarkdown.with(options).convert(VIEWPDF).body().strip();
 
     assertThat(markdown).isEqualTo("[PDF: guide.pdf](attachment:file-pdf-1)");
   }
@@ -259,7 +259,7 @@ class FileResolverOptionsTests {
                         .withTitle("Report [final]*.pdf")
                         .withMediaType("application/pdf")));
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(hostileViewpdf).strip();
+    var markdown = AdfToMarkdown.with(options).convert(hostileViewpdf).body().strip();
 
     assertThat(markdown).isEqualTo("[PDF: Report \\[final\\]\\*.pdf](attachment:file-pdf-1)");
   }

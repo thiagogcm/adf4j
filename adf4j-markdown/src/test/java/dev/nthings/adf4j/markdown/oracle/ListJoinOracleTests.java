@@ -72,7 +72,7 @@ class ListJoinOracleTests {
     var first = markedParagraph(CENTER, text("one"));
     var second = markedParagraph(CENTER, text("two"));
 
-    var markdown = VISUAL.toMarkdown(doc(bulletList(item(first, second))));
+    var markdown = VISUAL.convert(doc(bulletList(item(first, second)))).body();
 
     assertThat(markdown)
         .isEqualTo(
@@ -94,12 +94,14 @@ class ListJoinOracleTests {
   @Test
   void the_first_paragraph_of_an_item_keeps_its_indentation() {
     var markdown =
-        CONVERTER.toMarkdown(
-            doc(
-                bulletList(
-                    item(
-                        markedParagraph(INDENT, text("one")),
-                        markedParagraph(INDENT, text("two"))))));
+        CONVERTER
+            .convert(
+                doc(
+                    bulletList(
+                        item(
+                            markedParagraph(INDENT, text("one")),
+                            markedParagraph(INDENT, text("two"))))))
+            .body();
 
     assertThat(markdown).isEqualTo("- " + NBSP_RUN + "one\n\n  " + NBSP_RUN + "two");
   }
@@ -112,18 +114,18 @@ class ListJoinOracleTests {
             "{}",
             node("blockTaskItem", "{\"state\":\"TODO\"}", markedParagraph(INDENT, text("- one"))));
 
-    assertThat(CONVERTER.toMarkdown(doc(task))).isEqualTo("- [ ] " + NBSP_RUN + "- one");
+    assertThat(CONVERTER.convert(doc(task)).body()).isEqualTo("- [ ] " + NBSP_RUN + "- one");
   }
 
   @Test
   void a_list_item_first_paragraph_still_neutralizes_leading_markers() {
-    assertThat(CONVERTER.toMarkdown(doc(bulletList(item(paragraph(text("# no")))))))
+    assertThat(CONVERTER.convert(doc(bulletList(item(paragraph(text("# no")))))).body())
         .isEqualTo("- \\# no");
   }
 
   @Test
   void no_separator_follows_an_empty_first_list() {
-    var markdown = CONVERTER.toMarkdown(doc(bulletList(item(bulletList(), bullets("a")))));
+    var markdown = CONVERTER.convert(doc(bulletList(item(bulletList(), bullets("a"))))).body();
 
     assertThat(markdown).isEqualTo("-\n  - a");
     assertThat(parsed(markdown).select("ul ul li").eachText()).containsExactly("a");
@@ -131,7 +133,7 @@ class ListJoinOracleTests {
 
   @Test
   void a_separator_still_follows_a_first_list_that_rendered() {
-    var markdown = CONVERTER.toMarkdown(doc(bulletList(item(bullets("a"), bullets("b")))));
+    var markdown = CONVERTER.convert(doc(bulletList(item(bullets("a"), bullets("b"))))).body();
 
     assertThat(markdown).isEqualTo("-\n  - a\n\n  " + SEPARATOR + "\n\n  - b");
     assertThat(parsed(markdown).select("li > ul")).hasSize(2);
@@ -140,7 +142,10 @@ class ListJoinOracleTests {
   @Test
   void a_paragraph_after_an_empty_first_block_stays_in_its_item() {
     var markdown =
-        CONVERTER.toMarkdown(doc(bulletList(item(paragraph(), paragraph(text("kept"))))));
+        CONVERTER
+            .convert(doc(bulletList(item(paragraph(), paragraph(text("kept"))))))
+            .requireSuccess()
+            .body();
 
     assertThat(parsed(markdown).select("li").eachText()).containsExactly("kept");
     assertThat(parsed(markdown).select("body > p")).isEmpty();
@@ -148,7 +153,7 @@ class ListJoinOracleTests {
 
   @Test
   void lists_across_layout_columns_stay_separate() {
-    var markdown = CONVERTER.toMarkdown(doc(columns(bullets("a"), bullets("b"))));
+    var markdown = CONVERTER.convert(doc(columns(bullets("a"), bullets("b")))).body();
 
     assertThat(markdown).isEqualTo("- a\n\n" + SEPARATOR + "\n\n- b");
     assertThat(parsed(markdown).select("ul")).hasSize(2);
@@ -156,7 +161,7 @@ class ListJoinOracleTests {
 
   @Test
   void ordered_lists_across_layout_columns_stay_separate() {
-    var markdown = CONVERTER.toMarkdown(doc(columns(numbers("a"), numbers("b"))));
+    var markdown = CONVERTER.convert(doc(columns(numbers("a"), numbers("b")))).body();
 
     assertThat(parsed(markdown).select("ol")).hasSize(2);
   }
@@ -164,7 +169,7 @@ class ListJoinOracleTests {
   @Test
   void a_bodied_excerpt_opening_with_a_list_stays_separate_from_the_list_before_it() {
     var markdown =
-        CONVERTER.toMarkdown(doc(bullets("a"), excerpt(bullets("b"), paragraph(text("c")))));
+        CONVERTER.convert(doc(bullets("a"), excerpt(bullets("b"), paragraph(text("c"))))).body();
 
     assertThat(markdown).isEqualTo("- a\n\n" + SEPARATOR + "\n\n- b\n\nc");
     assertThat(parsed(markdown).select("ul")).hasSize(2);
@@ -173,7 +178,7 @@ class ListJoinOracleTests {
   @Test
   void a_bodied_excerpt_closing_with_a_list_stays_separate_from_the_list_after_it() {
     var markdown =
-        CONVERTER.toMarkdown(doc(excerpt(paragraph(text("c")), bullets("a")), bullets("b")));
+        CONVERTER.convert(doc(excerpt(paragraph(text("c")), bullets("a")), bullets("b"))).body();
 
     assertThat(parsed(markdown).select("ul")).hasSize(2);
   }
@@ -181,7 +186,7 @@ class ListJoinOracleTests {
   @Test
   void a_layout_closing_with_a_list_stays_separate_from_the_list_after_it() {
     var markdown =
-        CONVERTER.toMarkdown(doc(columns(paragraph(text("p")), bullets("a")), bullets("b")));
+        CONVERTER.convert(doc(columns(paragraph(text("p")), bullets("a")), bullets("b"))).body();
 
     assertThat(parsed(markdown).select("ul")).hasSize(2);
   }
@@ -189,8 +194,10 @@ class ListJoinOracleTests {
   @Test
   void a_transparent_join_inside_a_list_item_stays_separate() {
     var markdown =
-        CONVERTER.toMarkdown(
-            doc(bulletList(item(paragraph(text("p")), bullets("a"), excerpt(bullets("b"))))));
+        CONVERTER
+            .convert(
+                doc(bulletList(item(paragraph(text("p")), bullets("a"), excerpt(bullets("b"))))))
+            .body();
 
     assertThat(parsed(markdown).select("li > ul")).hasSize(2);
   }
@@ -199,14 +206,14 @@ class ListJoinOracleTests {
   void an_empty_column_between_two_lists_does_not_hide_the_join() {
     var section = columns(bullets("a"), paragraph(), bullets("b"));
 
-    assertThat(parsed(CONVERTER.toMarkdown(doc(section))).select("ul")).hasSize(2);
+    assertThat(parsed(CONVERTER.convert(doc(section)).body()).select("ul")).hasSize(2);
   }
 
   @Test
   void a_nested_list_ending_a_block_is_not_a_trailing_list_of_another_kind() {
     var nested = bulletList(item(paragraph(text("a")), numbers("n")));
 
-    var markdown = CONVERTER.toMarkdown(doc(nested, numbers("b")));
+    var markdown = CONVERTER.convert(doc(nested, numbers("b"))).requireSuccess().body();
 
     assertThat(markdown).doesNotContain(SEPARATOR);
     assertThat(parsed(markdown).select("body > ol li").eachText()).containsExactly("b");
@@ -214,15 +221,31 @@ class ListJoinOracleTests {
 
   @Test
   void lists_of_different_kinds_and_non_lists_need_no_separator() {
-    assertThat(CONVERTER.toMarkdown(doc(columns(bullets("a"), numbers("b")))))
+    assertThat(CONVERTER.convert(doc(columns(bullets("a"), numbers("b")))).requireSuccess().body())
         .doesNotContain(SEPARATOR);
-    assertThat(CONVERTER.toMarkdown(doc(columns(bullets("a"), paragraph(text("- b"))))))
+    assertThat(
+            CONVERTER
+                .convert(doc(columns(bullets("a"), paragraph(text("- b")))))
+                .requireSuccess()
+                .body())
         .doesNotContain(SEPARATOR);
-    assertThat(CONVERTER.toMarkdown(doc(columns(paragraph(text("1. a")), numbers("b")))))
+    assertThat(
+            CONVERTER
+                .convert(doc(columns(paragraph(text("1. a")), numbers("b"))))
+                .requireSuccess()
+                .body())
         .doesNotContain(SEPARATOR);
-    assertThat(CONVERTER.toMarkdown(doc(bullets("a"), atom("rule", "{}"), bullets("b"))))
+    assertThat(
+            CONVERTER
+                .convert(doc(bullets("a"), atom("rule", "{}"), bullets("b")))
+                .requireSuccess()
+                .body())
         .doesNotContain(SEPARATOR);
-    assertThat(CONVERTER.toMarkdown(doc(node("blockquote", "{}", bullets("a")), bullets("b"))))
+    assertThat(
+            CONVERTER
+                .convert(doc(node("blockquote", "{}", bullets("a")), bullets("b")))
+                .requireSuccess()
+                .body())
         .doesNotContain(SEPARATOR);
   }
 
@@ -230,12 +253,13 @@ class ListJoinOracleTests {
   void code_that_looks_like_a_list_is_not_a_list() {
     var code = node("codeBlock", "{}", text("- a"));
 
-    assertThat(CONVERTER.toMarkdown(doc(code, bullets("b")))).doesNotContain(SEPARATOR);
+    assertThat(CONVERTER.convert(doc(code, bullets("b"))).requireSuccess().body())
+        .doesNotContain(SEPARATOR);
   }
 
   @Test
   void a_macro_list_is_kept_apart_from_a_list_after_it() {
-    var markdown = CONVERTER.toMarkdown(doc(heading(2, text("H")), toc(), bullets("b")));
+    var markdown = CONVERTER.convert(doc(heading(2, text("H")), toc(), bullets("b"))).body();
 
     assertThat(markdown).contains("- [H](#h)\n\n" + SEPARATOR + "\n\n- b");
   }

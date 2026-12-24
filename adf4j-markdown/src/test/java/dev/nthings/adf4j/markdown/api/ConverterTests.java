@@ -74,7 +74,6 @@ class ConverterTests {
     assertThat(fromJson.body()).isEqualTo("[file](media:c/asset-1)\n\n\\[PDF: guide.pdf\\]");
     assertThat(CONVERTER.convert(parsed)).isEqualTo(fromJson);
     assertThat(CONVERTER.convert(parsed.document())).isEqualTo(fromJson);
-    assertThat(CONVERTER.toMarkdown(MEDIA_AND_MACRO)).isEqualTo(fromJson.body());
   }
 
   @Test
@@ -101,13 +100,27 @@ class ConverterTests {
   }
 
   @Test
-  void to_markdown_throws_the_failure_that_convert_reports() {
+  void require_success_returns_the_result_or_throws_the_failure_it_reports() {
+    var converted = CONVERTER.convert(MEDIA_AND_MACRO);
+    var analyzed = CONVERTER.analyze(MEDIA_AND_MACRO);
+    var parsed = AdfJson.parse(MEDIA_AND_MACRO);
+    var blank = CONVERTER.convert("");
+
+    assertThat(converted.requireSuccess()).isSameAs(converted);
+    assertThat(analyzed.requireSuccess()).isSameAs(analyzed);
+    assertThat(parsed.requireSuccess()).isSameAs(parsed);
     assertThatExceptionOfType(AdfException.class)
-        .isThrownBy(() -> CONVERTER.toMarkdown(null))
+        .isThrownBy(blank::requireSuccess)
         .isNotInstanceOf(IllegalArgumentException.class)
-        .satisfies(
-            failure ->
-                assertThat(failure.diagnostics()).isEqualTo(CONVERTER.convert("").diagnostics()));
+        .satisfies(failure -> assertThat(failure.diagnostics()).isEqualTo(blank.diagnostics()));
+  }
+
+  @Test
+  void null_input_fails_like_blank_input() {
+    String missing = null;
+
+    assertThat(CONVERTER.convert(missing)).isEqualTo(CONVERTER.convert(""));
+    assertThat(CONVERTER.analyze(missing)).isEqualTo(CONVERTER.analyze(""));
   }
 
   @Test

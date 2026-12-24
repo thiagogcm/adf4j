@@ -101,7 +101,7 @@ Public methods expose the pipeline at different depths:
 
 - `AdfJson.parse()` runs parse only.
 - `analyze(ParseResult|AdfDocument)` runs analyze only, on input already parsed.
-- `convert(String)` and `toMarkdown()` run all three phases.
+- `convert(String)` runs all three phases.
 - `convert(ParseResult|AdfDocument|ExcerptDefinition)` runs analyze and render.
 
 `convert(ParseResult)` lets callers parse once and render many times, under different converters, while preserving parse diagnostics in every render result.

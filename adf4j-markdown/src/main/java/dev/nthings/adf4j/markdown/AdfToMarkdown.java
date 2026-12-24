@@ -17,8 +17,14 @@ import org.jspecify.annotations.Nullable;
 
 /// Converts ADF to Markdown and analyzes its metadata. Immutable and cheap to create.
 ///
-/// Expected input failures return diagnostics. `convertOrThrow` and `toMarkdown` throw
-/// `AdfException`. The caller keeps callbacks thread-safe.
+/// Bad input never throws. A failed result holds the error diagnostics, and its
+/// {@link MarkdownResult#requireSuccess} throws them:
+///
+/// ```java
+/// String markdown = AdfToMarkdown.create().convert(json).requireSuccess().body();
+/// ```
+///
+/// The caller keeps callbacks thread-safe.
 public final class AdfToMarkdown {
   private static final AdfPipeline PIPELINE = AdfPipeline.createDefault();
   private static final MarkdownAdfRenderer RENDERER = MarkdownAdfRenderer.createDefault();
@@ -40,7 +46,7 @@ public final class AdfToMarkdown {
     return new AdfToMarkdown(options);
   }
 
-  /// Blank or invalid input yields an empty body and error diagnostics.
+  /// Null, blank, or invalid input yields an empty body and an error diagnostic.
   public MarkdownResult convert(@Nullable String json) {
     return convert(AdfJson.parse(json));
   }
@@ -72,8 +78,9 @@ public final class AdfToMarkdown {
         MarkdownOutput::new);
   }
 
-  /// Extracts metadata without invoking render callbacks.
-  public AnalysisResult analyze(String json) {
+  /// Extracts metadata without invoking render callbacks. Null, blank, or invalid input yields
+  /// empty metadata and an error diagnostic.
+  public AnalysisResult analyze(@Nullable String json) {
     return analyze(AdfJson.parse(json));
   }
 
@@ -85,16 +92,5 @@ public final class AdfToMarkdown {
   public AnalysisResult analyze(AdfDocument document) {
     return PIPELINE.analyze(
         Objects.requireNonNull(document), options.context(), options.unknownNodePolicy());
-  }
-
-  public MarkdownResult convertOrThrow(String json) {
-    var result = convert(json);
-    result.requireSuccess();
-    return result;
-  }
-
-  /// The Markdown body; throws AdfException on failure.
-  public String toMarkdown(@Nullable String json) {
-    return convert(json).requireBody();
   }
 }

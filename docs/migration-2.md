@@ -16,7 +16,7 @@
 | One `Diagnostic` for all occurrences of a cause, with a `String` code | One `Diagnostic` per occurrence, with a `Diagnostic.Code`, an `impact()`, one `path()`, and `details()`. `diagnosticsByCode()` groups them. Only the library creates them. |
 | `analyze(...)` returning metadata alone | `AnalysisResult` retains diagnostics; read `metadata()` after checking `isSuccess()`. JSON input is also accepted. |
 | Blank input silently returning empty Markdown | `EMPTY_INPUT` error. Failed conversion has an empty body, even with a configured title. |
-| `toMarkdown(...)` returning a string on invalid input | Throws `AdfException`. `convert(...)` returns failure as data; `convertOrThrow(...)` is explicit. |
+| `toMarkdown(json)` returning a string, on invalid input too | `convert(json).requireSuccess().body()` throws `AdfException` on invalid input. `convert(json)` alone returns the failure as data. |
 | `UnknownNodePolicy.FAIL` throwing `UnknownNodeException` | Failed conversion with `UNKNOWN_NODE_REJECTED` and a JSON Pointer. |
 | `AdfJson.write(...)` throwing `IllegalArgumentException` for an unknown node that is not JSON | Throws `AdfException`, which extends `RuntimeException`. `IllegalArgumentException` now only means a misused API. |
 | Resolver exceptions visible only in logs | `CALLBACK_FAILED` diagnostic; conversion can still succeed using a fallback. |
@@ -42,15 +42,13 @@ var options = ConversionOptions.defaults()
     .withFileResolver(file -> "downloads/" + file.fileId());
 
 var converter = AdfToMarkdown.with(options);
-var result = converter.convert(adfJson);
-result.requireSuccess();
-String markdown = result.body();
+String markdown = converter.convert(adfJson).requireSuccess().body();
 
 var document = AdfJson.parse(adfJson).requireDocument();
 AdfValidation.requireValid(document); // Before submitting generated/edited ADF.
 ```
 
-`AdfValidation.validate(json)` checks the original JSON against the bundled ADF schema. `validate(document)` checks serialized AST content. `requireValid(document)` returns the document or throws. Schema conformance does not guarantee acceptance by a particular Atlassian product.
+`AdfValidation.validate(json)` checks the original JSON against the bundled ADF schema. `validate(document)` checks serialized AST content. `requireValid(...)` takes either one and returns the document or throws. Schema conformance does not guarantee acceptance by a particular Atlassian product.
 
 Authoring factories reject out-of-range heading/indentation levels, border sizes, and incompatible code marks. Contextual constraints, such as alignment inside a panel, are checked by `AdfValidation`. Raw records and parsing remain tolerant to preserve existing content.
 

@@ -24,10 +24,10 @@ public final class ConversionConfig {
 
   private ConversionConfig() {}
 
-  /// Blank input means defaults. Malformed JSON, unknown keys or wrong types throw an
+  /// Null or blank input means defaults. Malformed JSON, unknown keys or wrong types throw an
   /// {@link AdfException} with one `INVALID_OPTIONS` diagnostic.
-  public static ConversionOptions read(String json) {
-    if (json.isBlank()) {
+  public static ConversionOptions read(@Nullable String json) {
+    if (json == null || json.isBlank()) {
       return ConversionOptions.defaults();
     }
     try {

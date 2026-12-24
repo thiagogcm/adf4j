@@ -168,7 +168,7 @@ Any parse `ERROR` means no document: `ParseResult.isSuccess()` is false and the 
 | `TABLE_RESTRUCTURED` | `INFO` | `STRUCTURE_CHANGED` | A headerless table gets a header row. | `header`: `synthesized` or `promoted` |
 | `LAYOUT_FLATTENED` | `INFO` | `STRUCTURE_CHANGED` | Layout columns render one after another. | `columns` |
 
-`id` appears only when the document names one. Methods that return a value instead of a result, such as `toMarkdown()` and `AdfJson.write(...)`, throw `AdfException` with these diagnostics.
+`id` appears only when the document names one. `requireSuccess()`, and methods that return a value instead of a result, such as `AdfJson.write(...)`, throw `AdfException` with these diagnostics.
 
 ## Lossy and by-design behaviours
 

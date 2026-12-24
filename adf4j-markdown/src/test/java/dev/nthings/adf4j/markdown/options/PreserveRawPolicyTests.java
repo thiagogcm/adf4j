@@ -42,7 +42,7 @@ class PreserveRawPolicyTests {
     var options =
         ConversionOptions.defaults().withUnknownNodePolicy(UnknownNodePolicy.PRESERVE_RAW);
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(UNKNOWN_BLOCK).strip();
+    var markdown = AdfToMarkdown.with(options).convert(UNKNOWN_BLOCK).body().strip();
 
     assertThat(markdown)
         .isEqualTo("```json\n{\"type\":\"mysteryBlock\",\"attrs\":{\"foo\":\"bar\"}}\n```");
@@ -53,7 +53,7 @@ class PreserveRawPolicyTests {
     var options =
         ConversionOptions.defaults().withUnknownNodePolicy(UnknownNodePolicy.PRESERVE_RAW);
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(UNKNOWN_INLINE).strip();
+    var markdown = AdfToMarkdown.with(options).convert(UNKNOWN_INLINE).body().strip();
 
     assertThat(markdown).isEqualTo("Before `{\"type\":\"mysteryInline\",\"attrs\":{\"x\":\"1\"}}`");
   }

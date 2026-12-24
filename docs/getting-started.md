@@ -38,7 +38,7 @@ Confluence Cloud exposes ADF at `body.atlas_doc_format.value` when the REST API 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 
 AdfToMarkdown converter = AdfToMarkdown.create();
-String markdown = converter.toMarkdown(adfJson);
+String markdown = converter.convert(adfJson).requireSuccess().body();
 ```
 
 `AdfToMarkdown` is immutable, thread-safe, and cheap to create: a converter holds only its options. When resolver state differs by document, bind a converter per document with `AdfToMarkdown.with(options)`.
@@ -133,7 +133,7 @@ The warning panel becomes a GFM alert, the link renders inline, and the code mar
 
 ## Inspect diagnostics and metadata
 
-`toMarkdown(...)` returns only the body string. Use `convert(...)` when you need diagnostics, metadata, or unresolved references:
+`requireSuccess()` throws `AdfException` when the conversion fails. Keep the result instead when you need its diagnostics, metadata, or unresolved references:
 
 ```java
 import dev.nthings.adf4j.markdown.MarkdownResult;

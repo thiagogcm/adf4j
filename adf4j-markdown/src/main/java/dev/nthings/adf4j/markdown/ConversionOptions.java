@@ -30,9 +30,9 @@ public record ConversionOptions(
   /// Reads the portable `{ unknownNodePolicy, markdown, context }` JSON shared with the CLI and
   /// WASM.
   ///
-  /// Blank input yields defaults. Invalid input throws `AdfException` with one `INVALID_OPTIONS`
-  /// diagnostic.
-  public static ConversionOptions fromJson(String json) {
+  /// Null or blank input yields defaults. Invalid input throws `AdfException` with one
+  /// `INVALID_OPTIONS` diagnostic.
+  public static ConversionOptions fromJson(@Nullable String json) {
     return ConversionConfig.read(json);
   }
 

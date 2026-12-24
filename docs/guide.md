@@ -19,7 +19,6 @@ Analysis runs before rendering because rendering may need information from the w
 | `AdfJson.parse(json)` | parse | `ParseResult` | You need the typed AST and parse diagnostics. |
 | `analyze(parsed)` | analyze | `AnalysisResult` | You need references, attachments, excerpts, or headings without Markdown. |
 | `convert(...)` | parse, analyze, render | `MarkdownResult` | You need Markdown plus metadata and diagnostics. |
-| `toMarkdown(json)` | parse, analyze, render | `String` | You only need the Markdown body. |
 
 ## Choosing an entry point
 
@@ -29,7 +28,7 @@ Create a converter with `create()` for the defaults, or `with(options)` to bind 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 
 AdfToMarkdown converter = AdfToMarkdown.create();
-String markdown = converter.toMarkdown(adfJson);
+String markdown = converter.convert(adfJson).requireSuccess().body();
 ```
 
 `AdfToMarkdown` is immutable and thread-safe. An instance is just its bound options over one pipeline shared by the whole process, so creating one per document is cheap. See [Options per document](#options-per-document).
@@ -41,7 +40,7 @@ Method details:
 - `AdfJson.writeResult(result, pretty)` writes any result in the portable JSON contract the CLI and WASM emit. `AdfJson.METADATA_SECTIONS` lists the keys of its `metadata` object in output order.
 - `analyze(String|ParseResult|AdfDocument)` returns `AnalysisResult` with metadata and diagnostics. Check `isSuccess()` before using the metadata.
 - `convert(String|ParseResult|AdfDocument|ExcerptDefinition)` returns `MarkdownResult`.
-- `toMarkdown(String)` is convenience for `convert(json).requireBody()` and throws on failure.
+- `requireSuccess()` on any result returns that result, or throws `AdfException` with its diagnostics on failure.
 
 When rendering the same document with different options, parse once:
 
@@ -55,7 +54,7 @@ MarkdownResult asOfJanuary = AdfToMarkdown.with(januaryOptions).convert(parsed);
 MarkdownResult asOfToday = AdfToMarkdown.with(todayOptions).convert(parsed);
 ```
 
-Prefer `convert(ParseResult)` over `convert(AdfDocument)` when the input came from `AdfJson.parse(...)`; the `ParseResult` carries parse diagnostics into the final result. Blank input produces an `EMPTY_INPUT` error. `isSuccess()` is false and the body is empty. `toMarkdown()` throws on failure; `convert()` returns diagnostics.
+Prefer `convert(ParseResult)` over `convert(AdfDocument)` when the input came from `AdfJson.parse(...)`; the `ParseResult` carries parse diagnostics into the final result. Null or blank input produces an `EMPTY_INPUT` error: `isSuccess()` is false and the body is empty.
 
 ## Results and diagnostics
 
@@ -388,9 +387,7 @@ import java.util.List;
 import java.util.Map;
 
 ParseResult parsed = AdfJson.parse(adfJson);
-var analysis = AdfToMarkdown.create().analyze(parsed);
-analysis.requireSuccess();
-ContentMetadata metadata = analysis.metadata();
+ContentMetadata metadata = AdfToMarkdown.create().analyze(parsed).requireSuccess().metadata();
 
 List<String> fileIds = metadata.referencedFileIds();
 Map<String, String> urls = myStorage.fetchAll(fileIds);
@@ -499,6 +496,8 @@ import dev.nthings.adf4j.validation.AdfValidation;
 AdfValidation.requireValid(document);
 ```
 
+Pass a JSON string instead to check the original payload and get the parsed document back.
+
 Parsing and raw record construction preserve imported data even when it is outside the schema. Schema validity does not guarantee acceptance by every Atlassian product.
 
 Text carries its marks: `text("bold", strong())`, `text("docs", link(url))`, `text("x", strong(), em())`. A paragraph or heading takes block marks with `withMarks`, as in `paragraph("Centered").withMarks(alignment(TextAlign.CENTER))`.
@@ -558,7 +557,7 @@ for (Page page : pages) {
         .withAttachments(page.attachments())
         .withFileResolver(file -> page.fileUrl(file.fileId()));
 
-    String md = AdfToMarkdown.with(perPage).toMarkdown(page.adfJson());
+    String md = AdfToMarkdown.with(perPage).convert(page.adfJson()).requireSuccess().body();
 }
 ```
 

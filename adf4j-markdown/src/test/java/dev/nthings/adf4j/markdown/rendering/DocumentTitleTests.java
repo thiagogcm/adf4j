@@ -32,13 +32,14 @@ class DocumentTitleTests {
   @Test
   void document_title_is_prepended_as_an_h1_above_the_body() {
     var titled = AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("My Page"));
-    assertThat(titled.toMarkdown(ONE_PARAGRAPH)).isEqualToNormalizingNewlines("# My Page\n\nbody");
+    assertThat(titled.convert(ONE_PARAGRAPH).body())
+        .isEqualToNormalizingNewlines("# My Page\n\nbody");
   }
 
   @Test
   void document_title_on_an_empty_document_renders_just_the_heading() {
     var titled = AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("My Page"));
-    assertThat(titled.toMarkdown(EMPTY_DOC)).isEqualToNormalizingNewlines("# My Page");
+    assertThat(titled.convert(EMPTY_DOC).body()).isEqualToNormalizingNewlines("# My Page");
   }
 
   @Test
@@ -48,7 +49,7 @@ class DocumentTitleTests {
       var result = titled.convert(input);
       assertThat(result.isSuccess()).isFalse();
       assertThat(result.body()).isEmpty();
-      assertThatThrownBy(result::requireBody).isInstanceOf(AdfException.class);
+      assertThatThrownBy(result::requireSuccess).isInstanceOf(AdfException.class);
     }
   }
 
@@ -56,33 +57,33 @@ class DocumentTitleTests {
   void document_title_collapses_newlines_to_a_single_line_heading() {
     var titled =
         AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("Line one\nLine two"));
-    assertThat(titled.toMarkdown(ONE_PARAGRAPH))
+    assertThat(titled.convert(ONE_PARAGRAPH).body())
         .isEqualToNormalizingNewlines("# Line one Line two\n\nbody");
   }
 
   @Test
   void blank_document_title_emits_no_heading() {
     var blank = AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("   "));
-    assertThat(blank.toMarkdown(ONE_PARAGRAPH)).isEqualToNormalizingNewlines("body");
+    assertThat(blank.convert(ONE_PARAGRAPH).body()).isEqualToNormalizingNewlines("body");
   }
 
   @Test
   void document_title_escapes_markdown_and_html_punctuation() {
     var titled = AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("<b> & *x*"));
-    assertThat(titled.toMarkdown(ONE_PARAGRAPH))
+    assertThat(titled.convert(ONE_PARAGRAPH).body())
         .isEqualToNormalizingNewlines("# \\<b> \\& \\*x\\*\n\nbody");
   }
 
   @Test
   void document_title_of_dashes_stays_literal_text_not_a_thematic_break() {
     var titled = AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("---"));
-    assertThat(titled.toMarkdown(ONE_PARAGRAPH)).isEqualToNormalizingNewlines("# ---\n\nbody");
+    assertThat(titled.convert(ONE_PARAGRAPH).body()).isEqualToNormalizingNewlines("# ---\n\nbody");
   }
 
   @Test
   void document_title_ending_in_a_backslash_escapes_it_and_cannot_escape_the_line_end() {
     var titled = AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("Title\\"));
-    assertThat(titled.toMarkdown(ONE_PARAGRAPH))
+    assertThat(titled.convert(ONE_PARAGRAPH).body())
         .isEqualToNormalizingNewlines("# Title\\\\\n\nbody");
   }
 
@@ -91,7 +92,8 @@ class DocumentTitleTests {
     var titled =
         AdfToMarkdown.with(
             ConversionOptions.defaults().withDocumentTitle("My Page").withHtmlVisualMarks(true));
-    assertThat(titled.toMarkdown(ONE_PARAGRAPH)).isEqualToNormalizingNewlines("# My Page\n\nbody");
+    assertThat(titled.convert(ONE_PARAGRAPH).body())
+        .isEqualToNormalizingNewlines("# My Page\n\nbody");
   }
 
   @Test
@@ -111,6 +113,7 @@ class DocumentTitleTests {
         }
         """;
     var titled = AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("My Page"));
-    assertThat(titled.toMarkdown(adf)).isEqualToNormalizingNewlines("# My Page\n\n# Body Heading");
+    assertThat(titled.convert(adf).body())
+        .isEqualToNormalizingNewlines("# My Page\n\n# Body Heading");
   }
 }

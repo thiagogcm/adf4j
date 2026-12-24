@@ -9,6 +9,7 @@ import java.util.List;
 /// serialization and quality-gate semantics.
 public non-sealed interface ConversionResult extends OperationResult {
 
+  /// The rendered document; empty when the conversion failed.
   String body();
 
   ContentMetadata metadata();
@@ -16,8 +17,9 @@ public non-sealed interface ConversionResult extends OperationResult {
   /// Dependencies missing from the output. Each one also has a warning in {@link #diagnostics}.
   List<UnresolvedResource> unresolved();
 
-  default String requireBody() {
-    requireSuccess();
-    return body();
+  @Override
+  default ConversionResult requireSuccess() {
+    OperationResult.super.requireSuccess();
+    return this;
   }
 }
