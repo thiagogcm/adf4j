@@ -88,11 +88,15 @@ Gate on `hasWarnings()` when lost content matters:
 
 ```java
 if (result.hasWarnings()) {
-    result.diagnostics().stream()
-        .filter(d -> d.severity() == Diagnostic.Severity.WARNING)
-        .forEach(d -> log.warn("Conversion issue [{}]: {}", d.code(), d.message()));
+    result.diagnosticsByCode().forEach((code, occurrences) -> {
+        if (code.severity() == Diagnostic.Severity.WARNING) {
+            log.warn("{} x{}, first: {}", code, occurrences.size(), occurrences.getFirst().message());
+        }
+    });
 }
 ```
+
+`diagnosticsByCode()` groups the same diagnostics by cause, so a page with 40 unresolved images logs one line.
 
 Gate on impact when any difference from the source matters, including style and structure:
 
