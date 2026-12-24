@@ -6,6 +6,8 @@ import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.Diagnostic.Severity;
 import dev.nthings.adf4j.result.ParseResult;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.BiFunction;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
@@ -83,6 +85,19 @@ public final class AdfParsingService {
       return new Results.Parsed(parsed.document(), allIssues);
     } catch (JacksonException | NumberFormatException exception) {
       return new Results.Parsed(null, invalidJson(exception));
+    }
+  }
+
+  /// Reads the JSON object of one node or mark. Throws IllegalArgumentException for anything else.
+  <T> T element(String json, BiFunction<AdfAstParser, JsonNode, T> read) {
+    try {
+      var node = mapper.readTree(Objects.requireNonNull(json, "rawJson"));
+      if (!node.isObject()) {
+        throw new IllegalArgumentException("Not a JSON object");
+      }
+      return read.apply(astParser, node);
+    } catch (JacksonException | NumberFormatException exception) {
+      throw new IllegalArgumentException("Not readable as JSON", exception);
     }
   }
 

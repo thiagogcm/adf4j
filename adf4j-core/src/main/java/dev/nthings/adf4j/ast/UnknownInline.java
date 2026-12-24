@@ -1,13 +1,15 @@
 package dev.nthings.adf4j.ast;
 
-/// An inline `type` the parser does not recognize. The node keeps the original `type` and the full
-/// `rawJson`. An `UnknownNodePolicy` controls emission. A complete match on {@link AdfInline}
-/// includes this node.
-public record UnknownInline(String type, String rawJson) implements AdfInline, AdfUnknown {
+import dev.nthings.adf4j.internal.parser.UnknownNodes;
 
-  /// Always empty; attributes are inside `rawJson`.
-  @Override
-  public Attributes attrs() {
-    return Attributes.empty();
+/// An inline `type` the parser does not recognize. An `UnknownNodePolicy` controls emission. A
+/// complete match on {@link AdfInline} includes this node.
+public sealed interface UnknownInline extends AdfInline, AdfUnknown permits UnknownNodes.Inline {
+
+  /// Reads the JSON object of one inline, such as `{"type": "future", "attrs": {}}`. Throws
+  /// `IllegalArgumentException` when `rawJson` is not an object with a `type`, or when the type is
+  /// one that the parser reads as another inline.
+  static UnknownInline of(String rawJson) {
+    return UnknownNodes.inline(rawJson);
   }
 }

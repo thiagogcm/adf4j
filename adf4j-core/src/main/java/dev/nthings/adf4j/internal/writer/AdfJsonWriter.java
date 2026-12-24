@@ -49,11 +49,6 @@ import dev.nthings.adf4j.ast.TaskList;
 import dev.nthings.adf4j.ast.Text;
 import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.ast.UnknownInline;
-import dev.nthings.adf4j.internal.DiagnosticRecord;
-import dev.nthings.adf4j.result.AdfException;
-import dev.nthings.adf4j.result.Diagnostic;
-import java.util.List;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -175,17 +170,6 @@ public final class AdfJsonWriter {
   }
 
   private JsonNode raw(AdfUnknown unknown) {
-    try {
-      return mapper.readTree(unknown.rawJson());
-    } catch (JacksonException exception) {
-      throw new AdfException(
-          List.of(
-              DiagnosticRecord.of(
-                      Diagnostic.Code.INVALID_JSON,
-                      "",
-                      "Unknown '" + unknown.type() + "' holds text that is not JSON.")
-                  .withDetail("type", unknown.type())
-                  .withCause(exception)));
-    }
+    return mapper.readTree(unknown.rawJson());
   }
 }

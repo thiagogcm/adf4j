@@ -44,7 +44,7 @@ public final class AdfJson {
     return ResultJson.write(Objects.requireNonNull(result, "result"), pretty);
   }
 
-  /// Writes ADF JSON; throws AdfException when an unknown node holds text that is not JSON.
+  /// Writes ADF JSON on one line.
   public static String write(AdfDocument document) {
     return WRITER.write(Objects.requireNonNull(document, "document"));
   }

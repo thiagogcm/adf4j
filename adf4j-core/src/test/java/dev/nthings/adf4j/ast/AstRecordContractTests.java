@@ -169,7 +169,7 @@ class AstRecordContractTests {
 
   @Test
   void filtered_accessors_hide_off_schema_children_that_content_keeps() {
-    var stray = new UnknownBlock("mystery", "{}");
+    var stray = UnknownBlock.of("{\"type\":\"mystery\"}");
     var item = new ListItem(Attributes.empty(), List.of(), List.of());
 
     var list = new BulletList(Attributes.empty(), List.of(stray, item), List.of());

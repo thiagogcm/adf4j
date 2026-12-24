@@ -1,13 +1,15 @@
 package dev.nthings.adf4j.ast;
 
-/// A mark `type` the parser does not recognize. The node keeps the original `type` and the full
-/// `rawJson`. The renderer leaves the marked text unformatted by default. A complete match on
-/// {@link AdfMark} includes this mark.
-public record UnknownMark(String type, String rawJson) implements AdfMark, AdfUnknown {
+import dev.nthings.adf4j.internal.parser.UnknownNodes;
 
-  /// Always empty; attributes are inside `rawJson`.
-  @Override
-  public Attributes attrs() {
-    return Attributes.empty();
+/// A mark `type` the parser does not recognize. The renderer leaves the marked text unformatted. A
+/// complete match on {@link AdfMark} includes this mark.
+public sealed interface UnknownMark extends AdfMark, AdfUnknown permits UnknownNodes.Mark {
+
+  /// Reads the JSON object of one mark, such as `{"type": "future", "attrs": {}}`. Throws
+  /// `IllegalArgumentException` when `rawJson` is not an object with a `type`, or when the type is
+  /// one that the parser reads as another mark.
+  static UnknownMark of(String rawJson) {
+    return UnknownNodes.mark(rawJson);
   }
 }

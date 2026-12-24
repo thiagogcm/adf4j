@@ -89,15 +89,15 @@ class AdfJsonWriterTests {
 
   @Test
   void unknown_nodes_and_marks_write_their_raw_json() {
-    var inline = new Text("x", List.of(new UnknownMark("m", "{\"type\":\"m\",\"a\":1}")));
+    var inline = new Text("x", List.of(UnknownMark.of("{\"type\":\"m\",\"a\":1}")));
     var document =
         new AdfDocument(
             1,
             List.of(
-                new UnknownBlock("b", "{\"type\":\"b\",\"x\":[1]}"),
+                UnknownBlock.of("{\"type\":\"b\",\"x\":[1]}"),
                 new Paragraph(
                     Attributes.empty(),
-                    List.of(inline, new UnknownInline("i", "{\"type\":\"i\"}")),
+                    List.of(inline, UnknownInline.of("{\"type\":\"i\"}")),
                     List.of())));
 
     assertThat(writer.write(document))

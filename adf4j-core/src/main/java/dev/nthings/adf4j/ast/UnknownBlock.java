@@ -1,13 +1,15 @@
 package dev.nthings.adf4j.ast;
 
-/// A block `type` the parser does not recognize. The node keeps the original `type` and the full
-/// `rawJson`, so newer nodes survive parsing. An `UnknownNodePolicy` controls emission. A complete
-/// match on {@link AdfBlock} includes this node.
-public record UnknownBlock(String type, String rawJson) implements AdfBlock, AdfUnknown {
+import dev.nthings.adf4j.internal.parser.UnknownNodes;
 
-  /// Always empty; attributes are inside `rawJson`.
-  @Override
-  public Attributes attrs() {
-    return Attributes.empty();
+/// A block `type` the parser does not recognize. An `UnknownNodePolicy` controls emission. A
+/// complete match on {@link AdfBlock} includes this node.
+public sealed interface UnknownBlock extends AdfBlock, AdfUnknown permits UnknownNodes.Block {
+
+  /// Reads the JSON object of one block, such as `{"type": "future", "attrs": {}}`. Throws
+  /// `IllegalArgumentException` when `rawJson` is not an object with a `type`, or when the type is
+  /// one that the parser reads as another block.
+  static UnknownBlock of(String rawJson) {
+    return UnknownNodes.block(rawJson);
   }
 }
