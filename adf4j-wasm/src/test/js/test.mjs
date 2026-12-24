@@ -16,7 +16,13 @@ await test('a failed load rejects with its cause, and can be retried', async () 
   await assert.rejects(loadAdf4j({ wasmUrl }), /ENOENT.*missing\.wasm/);
 });
 
+// A browser exposes a page element with this id as a property of the window.
+globalThis.adf4j = { id: 'adf4j' };
 const adf4j = await loadAdf4j();
+
+test('a page element with the id "adf4j" is not the module', () => {
+  assert.equal(typeof adf4j.convert, 'function');
+});
 
 test('later calls reuse the module', async () => {
   assert.equal(await loadAdf4j(), adf4j);

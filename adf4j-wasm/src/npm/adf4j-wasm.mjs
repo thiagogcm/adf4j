@@ -18,7 +18,7 @@ export function loadAdf4j(options = {}) {
 
 async function load({ imageUrl, wasmUrl }) {
   // Another copy of this module may have loaded it already.
-  if (globalThis.adf4j) {
+  if (isLoaded()) {
     return globalThis.adf4j;
   }
   // A service worker cannot load scripts later, so it imports the image itself.
@@ -29,10 +29,15 @@ async function load({ imageUrl, wasmUrl }) {
   // Without a path, the image looks for the module beside itself.
   config.wasm_path = wasmPath(wasmUrl ?? (imageUrl ? undefined : bundledWasm));
   await globalThis.AdfVM.run([], config);
-  if (!globalThis.adf4j) {
+  if (!isLoaded()) {
     throw new Error('the adf4j wasm image did not start');
   }
   return globalThis.adf4j;
+}
+
+// In a page, globalThis.adf4j can also be the element with that id.
+function isLoaded() {
+  return typeof globalThis.adf4j?.convert === 'function';
 }
 
 // Node reads the module with fs, which takes a file: URL as an object but not as a string.
