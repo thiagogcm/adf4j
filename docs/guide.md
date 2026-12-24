@@ -75,7 +75,7 @@ Each `Diagnostic` describes one occurrence, so three unknown nodes yield three d
 | Question | Accessor |
 | --- | --- |
 | What happened? | `code()` names the cause and fixes `severity()`. `details()` holds its facts, such as the `type` of an unknown node. |
-| Where? | `path()` is one JSON Pointer into the source. |
+| Where? | `path()` is one JSON Pointer into the source. Content that an `excerpt-include` macro embeds is reported at the macro. |
 | What did it do to the output? | `impact()` is `NONE`, `STYLE_OMITTED`, `STRUCTURE_CHANGED`, `PLACEHOLDER`, or `CONTENT_DROPPED`. |
 
 Severity separates lost content from cosmetic loss:
@@ -422,6 +422,8 @@ AdfToMarkdown converter = AdfToMarkdown.builder()
 | `SKIP` | Drop the node and record a `WARNING`. |
 | `PRESERVE_RAW` | Emit the node's original JSON, as a fenced block or an inline code span, and record an `INFO` diagnostic. |
 | `FAIL` | Return a failed conversion with `UNKNOWN_NODE_REJECTED` and its source JSON Pointer. |
+
+Where a parent has no place for a placeholder, such as a list between its items, every policy but `FAIL` acts as `SKIP`.
 
 Unknown marks on rendered text, media, paragraphs, and headings are dropped with a `WARNING`. `FAIL` is the only hard-failure rendering policy.
 

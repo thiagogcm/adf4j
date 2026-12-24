@@ -206,7 +206,8 @@ headings: []
 ### code-hardbreak-child
 schema: off-schema
 body: ```\nab\n```
-warnings: false
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/1|Node 'hardBreak' dropped from the output, because 'codeBlock' cannot hold it.|{parent=codeBlock, type=hardBreak}
 unresolved: []
 pages: []
 links: []
@@ -413,7 +414,8 @@ headings: []
 ### code-non-text-child
 schema: off-schema
 body: ```\nt\n```
-warnings: false
+warnings: true
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
 pages: []
 links: []
@@ -438,7 +440,8 @@ headings: []
 ### code-untyped-child
 schema: off-schema
 body: ```\nt\n```
-warnings: false
+warnings: true
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Untyped node dropped from the output.|{type=}
 unresolved: []
 pages: []
 links: []
@@ -2257,7 +2260,6 @@ headings: []
 schema: off-schema
 body: x
 warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pages: []
 links: []
@@ -2270,7 +2272,6 @@ headings: []
 schema: off-schema
 body: x
 warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pages: []
 links: []
@@ -2283,7 +2284,6 @@ headings: []
 schema: off-schema
 body: x
 warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pages: []
 links: []
@@ -2296,7 +2296,6 @@ headings: []
 schema: off-schema
 body: x
 warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pages: []
 links: []
@@ -2309,7 +2308,6 @@ headings: []
 schema: off-schema
 body: x
 warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pages: []
 links: []
@@ -2322,7 +2320,6 @@ headings: []
 schema: off-schema
 body: x
 warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pages: []
 links: []
@@ -2335,7 +2332,6 @@ headings: []
 schema: off-schema
 body: x
 warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pages: []
 links: []
@@ -2348,7 +2344,6 @@ headings: []
 schema: off-schema
 body: x
 warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pages: []
 links: []
@@ -2361,7 +2356,6 @@ headings: []
 schema: off-schema
 body: x
 warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pages: []
 links: []
@@ -2374,7 +2368,6 @@ headings: []
 schema: off-schema
 body: x
 warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pages: []
 links: []
@@ -2387,7 +2380,6 @@ headings: []
 schema: off-schema
 body: x
 warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pages: []
 links: []
@@ -2400,7 +2392,6 @@ headings: []
 schema: off-schema
 body: x
 warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pages: []
 links: []
@@ -2413,7 +2404,6 @@ headings: []
 schema: off-schema
 body: x
 warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pages: []
 links: []
@@ -2426,7 +2416,6 @@ headings: []
 schema: off-schema
 body: x
 warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pages: []
 links: []
@@ -2439,7 +2428,6 @@ headings: []
 schema: off-schema
 body: x
 warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=1}
 unresolved: []
 pages: []
 links: []
@@ -7077,7 +7065,8 @@ headings: []
 ### pos-mention-in-bulletlist-ignored
 schema: off-schema
 body:
-warnings: false
+warnings: true
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Unknown node 'text' dropped from the output.|{type=text}
 unresolved: []
 pages: []
 links: []
@@ -7089,7 +7078,8 @@ headings: []
 ### pos-mystery-in-bulletlist
 schema: off-schema
 body: - x
-warnings: false
+warnings: true
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
 pages: []
 links: []
@@ -7101,7 +7091,8 @@ headings: []
 ### pos-paragraph-in-bulletlist
 schema: off-schema
 body:
-warnings: false
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Node 'paragraph' dropped from the output, because 'bulletList' cannot hold it.|{parent=bulletList, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -7113,7 +7104,8 @@ headings: []
 ### pos-paragraph-in-decisionlist
 schema: off-schema
 body:
-warnings: false
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Node 'paragraph' dropped from the output, because 'decisionList' cannot hold it.|{parent=decisionList, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -7125,8 +7117,8 @@ headings: []
 ### pos-paragraph-in-layoutsection
 schema: off-schema
 body:
-warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=0}
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Node 'paragraph' dropped from the output, because 'layoutSection' cannot hold it.|{parent=layoutSection, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -7138,7 +7130,8 @@ headings: []
 ### pos-paragraph-in-mediagroup
 schema: off-schema
 body:
-warnings: false
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Node 'paragraph' dropped from the output, because 'mediaGroup' cannot hold it.|{parent=mediaGroup, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -7150,7 +7143,8 @@ headings: []
 ### pos-paragraph-in-mediasingle
 schema: off-schema
 body:
-warnings: false
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Node 'paragraph' dropped from the output, because 'mediaSingle' cannot hold it.|{parent=mediaSingle, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -7162,7 +7156,8 @@ headings: []
 ### pos-paragraph-in-orderedlist
 schema: off-schema
 body: 3. x
-warnings: false
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Node 'paragraph' dropped from the output, because 'orderedList' cannot hold it.|{parent=orderedList, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -7187,7 +7182,8 @@ headings: []
 ### pos-paragraph-in-table
 schema: off-schema
 body:
-warnings: false
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Node 'paragraph' dropped from the output, because 'table' cannot hold it.|{parent=table, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -7199,8 +7195,8 @@ headings: []
 ### pos-paragraph-in-tablerow
 schema: off-schema
 body:
-warnings: false
-diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0/content/0|Node 'paragraph' dropped from the output, because 'tableRow' cannot hold it.|{parent=tableRow, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -7212,7 +7208,8 @@ headings: []
 ### pos-paragraph-in-tasklist
 schema: off-schema
 body:
-warnings: false
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Node 'paragraph' dropped from the output, because 'taskList' cannot hold it.|{parent=taskList, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -7637,7 +7634,6 @@ headings: []
 schema: off-schema
 body:
 warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/7|Layout columns flattened into sequential blocks.|{columns=0}
 unresolved: []
 pages: []
 links: []
@@ -8703,6 +8699,7 @@ diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -8719,6 +8716,7 @@ diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -8735,6 +8733,7 @@ diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -8751,6 +8750,7 @@ diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -8767,6 +8767,7 @@ diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -8783,6 +8784,7 @@ diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -8799,6 +8801,7 @@ diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -8815,6 +8818,7 @@ diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -8831,6 +8835,7 @@ diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -8847,6 +8852,7 @@ diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -8863,6 +8869,7 @@ diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -8879,6 +8886,7 @@ diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -8895,6 +8903,7 @@ diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -8911,6 +8920,7 @@ diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -8927,6 +8937,7 @@ diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/0|
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/1|Visual mark 'backgroundColor' omitted from the output.|{type=backgroundColor}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/2|Visual mark 'fontSize' omitted from the output.|{type=fontSize}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -8938,7 +8949,8 @@ headings: []
 ### walk-mention-in-bulletlist
 schema: off-schema
 body:
-warnings: false
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Node 'paragraph' dropped from the output, because 'bulletList' cannot hold it.|{parent=bulletList, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -8950,7 +8962,8 @@ headings: []
 ### walk-mention-in-decisionlist
 schema: off-schema
 body:
-warnings: false
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Node 'paragraph' dropped from the output, because 'decisionList' cannot hold it.|{parent=decisionList, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -8962,8 +8975,8 @@ headings: []
 ### walk-mention-in-layoutsection
 schema: off-schema
 body:
-warnings: false
-diagnostic: LAYOUT_FLATTENED|INFO|STRUCTURE_CHANGED|/content/0|Layout columns flattened into sequential blocks.|{columns=0}
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Node 'paragraph' dropped from the output, because 'layoutSection' cannot hold it.|{parent=layoutSection, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -8975,7 +8988,8 @@ headings: []
 ### walk-mention-in-mediagroup
 schema: off-schema
 body:
-warnings: false
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Node 'paragraph' dropped from the output, because 'mediaGroup' cannot hold it.|{parent=mediaGroup, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -8987,7 +9001,8 @@ headings: []
 ### walk-mention-in-mediasingle
 schema: off-schema
 body:
-warnings: false
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Node 'paragraph' dropped from the output, because 'mediaSingle' cannot hold it.|{parent=mediaSingle, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -8999,7 +9014,8 @@ headings: []
 ### walk-mention-in-orderedlist
 schema: off-schema
 body:
-warnings: false
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Node 'paragraph' dropped from the output, because 'orderedList' cannot hold it.|{parent=orderedList, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -9011,7 +9027,8 @@ headings: []
 ### walk-mention-in-table
 schema: off-schema
 body:
-warnings: false
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Node 'paragraph' dropped from the output, because 'table' cannot hold it.|{parent=table, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -9023,8 +9040,8 @@ headings: []
 ### walk-mention-in-tablerow
 schema: off-schema
 body:
-warnings: false
-diagnostic: TABLE_RESTRUCTURED|INFO|STRUCTURE_CHANGED|/content/0|Empty header row added to the table.|{header=synthesized}
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0/content/0|Node 'paragraph' dropped from the output, because 'tableRow' cannot hold it.|{parent=tableRow, type=paragraph}
 unresolved: []
 pages: []
 links: []
@@ -9036,7 +9053,8 @@ headings: []
 ### walk-mention-in-tasklist
 schema: off-schema
 body:
-warnings: false
+warnings: true
+diagnostic: MISPLACED_NODE_DROPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Node 'paragraph' dropped from the output, because 'taskList' cannot hold it.|{parent=taskList, type=paragraph}
 unresolved: []
 pages: []
 links: []

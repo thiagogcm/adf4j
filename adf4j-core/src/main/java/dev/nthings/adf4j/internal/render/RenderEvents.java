@@ -13,7 +13,6 @@ import dev.nthings.adf4j.ast.Text;
 import dev.nthings.adf4j.ast.UnknownMark;
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.DiagnosticRecord;
-import dev.nthings.adf4j.internal.Located;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.resource.CallbackTracker;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
@@ -25,6 +24,7 @@ import dev.nthings.adf4j.result.UnresolvedResource.Reason;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
@@ -36,22 +36,24 @@ public final class RenderEvents {
   private final List<UnresolvedResource> unresolved = new ArrayList<>();
   private final CallbackTracker callbacks = new CallbackTracker(diagnostics::add);
 
-  /// Records the marks of the node at `path` that the output loses: unknown marks, and visual
-  /// marks the backend's `omitsVisualMark` drops. Called once per rendered node, before its
-  /// content renders; nodes whose marks rendering ignores record nothing.
-  public void observeMarks(AdfNode node, String path, Predicate<AdfMark> omitsVisualMark) {
+  /// Records the marks of `node` that the output loses: unknown marks, and visual marks the
+  /// backend's `omitsVisualMark` drops. `pathOf` gives the pointer of the mark at an index. Called
+  /// once per rendered node, before its content renders; nodes whose marks rendering ignores record
+  /// nothing.
+  public void observeMarks(
+      AdfNode node, IntFunction<String> pathOf, Predicate<AdfMark> omitsVisualMark) {
     if (!rendersMarks(node)) {
       return;
     }
     for (var i = 0; i < node.marks().size(); i++) {
       var mark = node.marks().get(i);
       if (mark instanceof UnknownMark unknown) {
-        diagnostics.add(unknownMark(unknown, Located.mark(path, i)));
+        diagnostics.add(unknownMark(unknown, pathOf.apply(i)));
       } else if (omitsVisualMark.test(mark)) {
         diagnostics.add(
             DiagnosticRecord.of(
                     Code.VISUAL_MARK_OMITTED,
-                    Located.mark(path, i),
+                    pathOf.apply(i),
                     "Visual mark '" + mark.type() + "' omitted from the output.")
                 .withImpact(Impact.STYLE_OMITTED)
                 .withDetail("type", mark.type()));
@@ -66,6 +68,30 @@ public final class RenderEvents {
       throw new RenderRejected(diagnostic);
     }
     diagnostics.add(diagnostic);
+  }
+
+  /// Records a child that `parent` has no place for in the output. It leaves no trace whatever
+  /// `policy` says, except that `FAIL` stops the rendering when the child is unknown.
+  public void droppedChild(AdfNode child, AdfNode parent, String path, UnknownNodePolicy policy) {
+    if (child instanceof AdfUnknown unknown) {
+      unknownNode(
+          unknown,
+          path,
+          policy == UnknownNodePolicy.FAIL ? UnknownNodePolicy.FAIL : UnknownNodePolicy.SKIP);
+      return;
+    }
+    diagnostics.add(
+        DiagnosticRecord.of(
+                Code.MISPLACED_NODE_DROPPED,
+                path,
+                "Node '"
+                    + child.type()
+                    + "' dropped from the output, because '"
+                    + parent.type()
+                    + "' cannot hold it.")
+            .withImpact(Impact.CONTENT_DROPPED)
+            .withDetail("type", child.type())
+            .withDetail("parent", parent.type()));
   }
 
   /// Records an extension rendered as a placeholder.

@@ -29,14 +29,14 @@ final class HtmlTableRenderer {
     var dataRowIndex = 0;
 
     for (var row : context.children(node, TableRow.class)) {
-      var cells = row.node().cells();
+      var rowContext = context.at(row);
+      var cells = rowContext.children(row.node(), TableCell.class);
       if (cells.isEmpty()) {
         continue;
       }
-      var rowContext = context.at(row);
 
       var tableRow = new Element(Tag.valueOf("tr"), "");
-      var rowIsHeader = TableRenderer.isHeaderRow(cells);
+      var rowIsHeader = TableRenderer.isHeaderRow(row.node().cells());
 
       if (numberColumn) {
         var leading = new Element(Tag.valueOf(rowIsHeader ? "th" : "td"), "");
@@ -47,7 +47,7 @@ final class HtmlTableRenderer {
         tableRow.appendChild(leading);
       }
 
-      for (var cell : rowContext.children(row.node(), TableCell.class)) {
+      for (var cell : cells) {
         tableRow.appendChild(renderHtmlTableCell(cell.node(), rowContext.at(cell)));
       }
       table.appendChild(tableRow);

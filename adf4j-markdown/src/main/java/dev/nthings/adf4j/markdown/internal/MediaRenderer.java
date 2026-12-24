@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.markdown.internal;
 
+import dev.nthings.adf4j.ast.AdfBlock;
 import dev.nthings.adf4j.ast.AdfMedia;
 import dev.nthings.adf4j.ast.Caption;
 import dev.nthings.adf4j.ast.Media;
@@ -27,16 +28,19 @@ final class MediaRenderer {
   String renderMediaSingle(MediaSingle node, RenderContext context) {
     // A link can't span the blank line between images, so each wrapper covers one image.
     var blocks = new ArrayList<String>();
-    for (var media : context.children(node, Media.class)) {
-      var image = blockRenderer.renderBlock(media.node(), context.at(media));
-      blocks.add(markRenderer.applyMarks(image, node.marks(), context));
-    }
-    for (var caption : context.children(node, Caption.class)) {
-      var rendered = blockRenderer.renderCaption(caption.node(), context.at(caption));
-      if (!rendered.isBlank()) {
-        blocks.add(rendered);
+    var captions = new ArrayList<String>();
+    for (var child : context.children(node, AdfBlock.class)) {
+      switch (child.node()) {
+        case Media media -> {
+          var image = blockRenderer.renderBlock(media, context.at(child));
+          blocks.add(markRenderer.applyMarks(image, node.marks(), context));
+        }
+        case Caption caption ->
+            captions.add(blockRenderer.renderCaption(caption, context.at(child)));
+        default -> context.reportDropped(child, node);
       }
     }
+    captions.stream().filter(caption -> !caption.isBlank()).forEach(blocks::add);
     return String.join("\n\n", blocks);
   }
 

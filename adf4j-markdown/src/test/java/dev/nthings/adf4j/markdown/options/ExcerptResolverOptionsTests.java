@@ -1,6 +1,7 @@
 package dev.nthings.adf4j.markdown.options;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import dev.nthings.adf4j.ast.Adf;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
@@ -300,5 +301,45 @@ class ExcerptResolverOptionsTests {
 
     assertThat(result.body()).isEqualTo("Notice\n\nNotice");
     assertThat(calls).hasValue(1);
+  }
+
+  @Test
+  void content_from_another_page_is_reported_at_the_macro_that_includes_it() {
+    var linked = Adf.link("https://x.example/wiki/spaces/S/pages/12345/Spec");
+    var excerpt =
+        new ExcerptDefinition(
+            null,
+            List.of(
+                Adf.paragraph(Adf.text("red", Adf.textColor("#ff0000")), Adf.text("spec", linked)),
+                Adf.mediaSingle(Adf.media("file-1", "c"))));
+    var linkPaths = new ArrayList<String>();
+    var filePaths = new ArrayList<String>();
+    var converter =
+        AdfToMarkdown.builder()
+            .resolvers(
+                r ->
+                    r.excerpts(request -> excerpt)
+                        .pageLinks(
+                            request -> {
+                              linkPaths.add(request.path());
+                              return null;
+                            })
+                        .files(
+                            request -> {
+                              filePaths.add(request.path());
+                              return null;
+                            }))
+            .build();
+
+    var result = converter.convert(BLOCK_EXCERPT_INCLUDE);
+
+    assertThat(result.diagnostics())
+        .extracting(Diagnostic::code, Diagnostic::path)
+        .containsExactly(
+            tuple(Diagnostic.Code.VISUAL_MARK_OMITTED, "/content/0"),
+            tuple(Diagnostic.Code.MEDIA_UNRESOLVED, "/content/0"));
+    assertThat(result.unresolved()).extracting(UnresolvedResource::path).containsOnly("/content/0");
+    assertThat(linkPaths).containsExactly("/content/0");
+    assertThat(filePaths).containsExactly("/content/0");
   }
 }

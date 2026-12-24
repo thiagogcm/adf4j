@@ -28,8 +28,9 @@ final class TableRenderer {
 
   String renderTable(Table node, RenderContext context) {
     var rows = node.rows();
-    if (rows.isEmpty()) {
-      return "";
+    // Without cells there is no table to restructure, only children to report as dropped.
+    if (rows.stream().allMatch(row -> row.cells().isEmpty())) {
+      return renderGfmTable(node, context, false);
     }
 
     var numberColumn = node.numberColumnEnabled();

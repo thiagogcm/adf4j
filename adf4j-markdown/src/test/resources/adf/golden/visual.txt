@@ -572,18 +572,6 @@ attachments: [AttachmentReferenceRecord{fileId=123, title=null, mediaType=image,
 pageTrees: []
 excerptIncludes: []
 headings: []
-### pos-paragraph-in-tablerow
-schema: off-schema
-body: <table></table>
-warnings: false
-unresolved: []
-pages: []
-links: []
-mentions: []
-attachments: []
-pageTrees: []
-excerptIncludes: []
-headings: []
 ### rowspan-array
 schema: off-schema
 body: <table><tr><td>x</td></tr><tr><td>x</td></tr></table>
@@ -732,6 +720,7 @@ headings: []
 schema: off-schema
 body: <span style="font-size:99999999999; color:99999999999; background-color:99999999999; border:99999999999px solid 99999999999">x</span>
 warnings: false
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -745,6 +734,7 @@ schema: off-schema
 body: <span style="font-size:true; color:true; background-color:true">x</span>
 warnings: false
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -757,6 +747,7 @@ headings: []
 schema: off-schema
 body: <span style="font-size:2.7; color:2.7; background-color:2.7; border:2.7px solid 2.7">x</span>
 warnings: false
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -769,6 +760,7 @@ headings: []
 schema: off-schema
 body: <span style="font-size:99; color:99; background-color:99; border:99px solid 99">x</span>
 warnings: false
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -782,6 +774,7 @@ schema: off-schema
 body: <span style="font-size:abc; color:abc; background-color:abc">x</span>
 warnings: false
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -794,6 +787,7 @@ headings: []
 schema: off-schema
 body: <span style="font-size:1; color:1; background-color:1; border:1px solid 1">x</span>
 warnings: false
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -806,6 +800,7 @@ headings: []
 schema: off-schema
 body: <span style="font-size:2; color:2; background-color:2; border:2px solid 2">x</span>
 warnings: false
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -819,6 +814,7 @@ schema: off-schema
 body: <span style="font-size:false; color:false; background-color:false">x</span>
 warnings: false
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -832,6 +828,7 @@ schema: off-schema
 body: <span style="font-size:true; color:true; background-color:true">x</span>
 warnings: false
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []
@@ -844,18 +841,7 @@ headings: []
 schema: off-schema
 body: <span style="font-size:0; color:0; background-color:0; border:0px solid 0">x</span>
 warnings: false
-unresolved: []
-pages: []
-links: []
-mentions: []
-attachments: []
-pageTrees: []
-excerptIncludes: []
-headings: []
-### walk-mention-in-tablerow
-schema: off-schema
-body: <table></table>
-warnings: false
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/4|Visual mark 'subsup' omitted from the output.|{type=subsup}
 unresolved: []
 pages: []
 links: []

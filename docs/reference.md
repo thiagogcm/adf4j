@@ -121,7 +121,7 @@ A `Diagnostic` reports one occurrence of an issue. `MarkdownResult.diagnostics()
 | `code()` | The cause. Codes are stable; match on them. |
 | `severity()` | Fixed by the code. |
 | `impact()` | What this occurrence did to the output. |
-| `path()` | JSON Pointer to the occurrence. The empty pointer is the whole input. |
+| `path()` | JSON Pointer to the occurrence. The empty pointer is the whole input. Content that an `excerpt-include` macro brings from another page has the pointer of that macro. |
 | `message()` | English text for people. |
 | `details()` | Facts as strings. The tables below list the keys for each code. |
 | `cause()` | The exception behind the issue, or `null`. Java only. |
@@ -172,9 +172,10 @@ Only a conversion reports these.
 | Code | Severity | Impact | Raised when | Details |
 | --- | --- | --- | --- | --- |
 | `UNKNOWN_NODE_PLACEHOLDER` | `WARNING` | `PLACEHOLDER` | An unknown node renders under `PLACEHOLDER`. | `type` |
-| `UNKNOWN_NODE_SKIPPED` | `WARNING` | `CONTENT_DROPPED` | An unknown node is dropped under `SKIP`. | `type` |
+| `UNKNOWN_NODE_SKIPPED` | `WARNING` | `CONTENT_DROPPED` | An unknown node is dropped, either under `SKIP` or because its parent has no place for a placeholder, such as a list between its items. | `type` |
 | `UNKNOWN_NODE_PRESERVED` | `INFO` | `NONE` | An unknown node renders as raw JSON under `PRESERVE_RAW`. | `type` |
 | `UNKNOWN_NODE_REJECTED` | `ERROR` | `NONE` | An unknown node fails the conversion under `FAIL`. | `type` |
+| `MISPLACED_NODE_DROPPED` | `WARNING` | `CONTENT_DROPPED` | A known node is dropped because its parent cannot hold it, such as a paragraph directly in a list. | `type`, `parent` |
 | `UNKNOWN_MARK_DROPPED` | `WARNING` | `CONTENT_DROPPED` | An unknown mark on text, media, a paragraph, or a heading is dropped. | `type` |
 | `UNSUPPORTED_MACRO` | `WARNING` | `PLACEHOLDER` | An extension renders as an `[Extension: ...]` placeholder. | `extensionType`, `extensionKey` |
 | `CALLBACK_FAILED` | `WARNING` | `NONE` | A resolver or renderer threw. What the output shows instead has its own diagnostic. | `callback` |
@@ -184,9 +185,9 @@ Only a conversion reports these.
 | `PAGE_TREE_UNRESOLVED` | `WARNING` | `PLACEHOLDER` | A `pagetree` or `children` macro has no entries to list. | `macro`, `root`, `reason` |
 | `PAGE_UNRESOLVED` | `WARNING` | `NONE`, because the title renders as text; `CONTENT_DROPPED` for an untitled entry | A page-tree entry has no destination. | `pageId`, `reason` |
 | `EXCERPT_UNRESOLVED` | `WARNING` | `PLACEHOLDER` | An `excerpt-include` has no content. | `page`, `excerptName`, `reason` |
-| `VISUAL_MARK_OMITTED` | `INFO` | `STYLE_OMITTED` | A visual mark has no form in the output. | `type` |
+| `VISUAL_MARK_OMITTED` | `INFO` | `STYLE_OMITTED` | A visual mark has no form in the output, or a formatting mark sits beside `code`. | `type` |
 | `TABLE_RESTRUCTURED` | `INFO` | `STRUCTURE_CHANGED` | A headerless table gets a header row. | `header`: `synthesized` or `promoted` |
-| `LAYOUT_FLATTENED` | `INFO` | `STRUCTURE_CHANGED` | Layout columns render one after another. | `columns` |
+| `LAYOUT_FLATTENED` | `INFO` | `STRUCTURE_CHANGED` | Two or more layout columns render one after another. | `columns` |
 
 `id` appears only when the document names one. `requireSuccess()`, and methods that return a value instead of a result, such as `AdfJson.write(...)`, throw `AdfException` with these diagnostics.
 
@@ -197,6 +198,8 @@ These outcomes are expected for the selected options or for GFM limits. The [con
 | Behaviour | Detail |
 | --- | --- |
 | Visual marks dropped | Color, background, border, font size, and alignment have no GFM equivalent unless `htmlVisualMarks` is enabled. Even then, a value outside the CSS allowlist stays dropped. |
+| Formatting beside `code` | Code is literal, so `strong`, `em`, and every other formatting mark on the same text is dropped. A `link` stays. |
+| Misplaced nodes | A node in a parent that cannot hold it, such as a paragraph directly in a list or a table row, is dropped with a `WARNING`. Unknown nodes there are dropped too, unless the policy is `FAIL`. |
 | Table HTML fallback | Tables with spans, number columns, block-level cell content, or non-canonical headers use raw HTML. |
 | `GFM_PROMOTE_FIRST_ROW` row promotion | Promotion is opt-in. The default `GFM_EMPTY_HEADER` synthesizes an empty header and keeps every original row as data. |
 | Media and attachment placeholders | Without an attachment inventory carrying `downloadUrl`s or resolvers, media and attachments render to inert `media:` or `attachment:` destinations. A media node with no `id` renders to a bare `media` destination. |
@@ -206,7 +209,7 @@ These outcomes are expected for the selected options or for GFM limits. The [con
 | Charts | Bodied charts keep caption and body data. Modern charts keep caption only because their data table is a separate node. Legacy bodyless charts keep a label or a placeholder. |
 | Migration macros | `inline-media-image` follows normal media rendering and contributes its file ID to metadata. |
 | Adjacent lists | Two lists of the same Markdown kind that would merge are separated by an invisible `<!-- -->` comment, however they were produced. |
-| Metadata scope | `ContentMetadata` reports what renders. A stray child the renderer ignores contributes nothing, and a macro with a body adds no reference of its own, except an `excerpt`, which is a definition. |
+| Metadata scope | `ContentMetadata` reports what renders. A misplaced child contributes nothing, and a macro with a body adds no reference of its own, except an `excerpt`, which is a definition. |
 | Heading anchors | Explicit anchors are reserved first, so a generated slug never collides with one. `ContentMetadata.headings()` covers all rendered inlines, with a macro counted by its fallback label. |
 
 ## URL handling and safety

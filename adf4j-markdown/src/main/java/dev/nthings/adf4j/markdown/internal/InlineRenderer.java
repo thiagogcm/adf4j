@@ -3,7 +3,6 @@ package dev.nthings.adf4j.markdown.internal;
 import dev.nthings.adf4j.ast.AdfCard;
 import dev.nthings.adf4j.ast.AdfInline;
 import dev.nthings.adf4j.ast.AdfUnknown;
-import dev.nthings.adf4j.ast.Code;
 import dev.nthings.adf4j.ast.Date;
 import dev.nthings.adf4j.ast.Emoji;
 import dev.nthings.adf4j.ast.HardBreak;
@@ -51,12 +50,12 @@ final class InlineRenderer {
     var builder = new StringBuilder();
     var atLineStart = hasLines && startAtLineStart;
     @Nullable AdfInline previous = null;
-    for (var run : coalesceAdjacentText(nodes, context.session())) {
-      for (var source : run.sources()) {
-        context.session().observeMarks(source.node(), source.path());
+    for (var run : runs(nodes, context.session())) {
+      for (var source : run) {
+        context.at(source).observeMarks(source.node());
       }
-      var node = run.node().node();
-      var rendered = renderInline(node, context.at(run.node()), atLineStart);
+      var node = merged(run);
+      var rendered = renderInline(node, context.at(run.getFirst()), atLineStart);
       if (rendered.isEmpty()) {
         continue;
       }
@@ -70,29 +69,37 @@ final class InlineRenderer {
     return builder.toString();
   }
 
-  /// A node to render and the source nodes it stands for, in document order.
-  private record Run(Located<AdfInline> node, List<Located<AdfInline>> sources) {}
-
-  /// Merges adjacent {@link Text} runs that render alike, so they share one set of delimiters.
-  /// A merged run keeps its first pointer.
-  private List<Run> coalesceAdjacentText(List<Located<AdfInline>> nodes, RenderSession session) {
-    var result = new ArrayList<Run>(nodes.size());
+  /// Groups adjacent {@link Text} nodes that render alike, so they share one set of delimiters.
+  /// Every other node is a run of its own.
+  private List<List<Located<AdfInline>>> runs(
+      List<Located<AdfInline>> nodes, RenderSession session) {
+    var runs = new ArrayList<List<Located<AdfInline>>>(nodes.size());
     for (var located : nodes) {
       if (located.node() instanceof Text text
-          && !result.isEmpty()
-          && result.getLast().node().node() instanceof Text last
-          && markRenderer.rendersAlike(last.marks(), text.marks(), session)) {
-        var previous = result.getLast();
-        var sources = new ArrayList<>(previous.sources());
-        sources.add(located);
-        var merged = new Text(last.text() + text.text(), last.marks());
-        result.set(
-            result.size() - 1, new Run(new Located<>(merged, previous.node().path()), sources));
+          && !runs.isEmpty()
+          && runs.getLast().getFirst().node() instanceof Text first
+          && markRenderer.rendersAlike(first.marks(), text.marks(), session)) {
+        runs.getLast().add(located);
       } else {
-        result.add(new Run(located, List.of(located)));
+        var run = new ArrayList<Located<AdfInline>>();
+        run.add(located);
+        runs.add(run);
       }
     }
-    return result;
+    return runs;
+  }
+
+  /// The one node a run renders as.
+  private static AdfInline merged(List<Located<AdfInline>> run) {
+    var first = run.getFirst().node();
+    if (run.size() == 1) {
+      return first;
+    }
+    var text = new StringBuilder();
+    for (var located : run) {
+      text.append(((Text) located.node()).text());
+    }
+    return new Text(text.toString(), first.marks());
   }
 
   private String renderInline(AdfInline node, RenderContext context, boolean atLineStart) {
@@ -127,13 +134,11 @@ final class InlineRenderer {
   }
 
   private String renderText(Text text, RenderContext context, boolean atLineStart) {
-    // Code is literal (applyMarks wraps it in backticks), so it is not escaped.
-    var hasCodeMark = text.marks().stream().anyMatch(Code.class::isInstance);
-    if (hasCodeMark) {
-      return markRenderer.applyMarks(text.text(), text.marks(), context);
-    }
-    var escaped = context.session().writer().text(text.text(), atLineStart);
-    return markRenderer.applyMarks(escaped, text.marks(), context);
+    var value =
+        TextMarkRenderer.hasCode(text.marks())
+            ? text.text()
+            : context.session().writer().text(text.text(), atLineStart);
+    return markRenderer.applyMarks(value, text.marks(), context);
   }
 
   private String hardBreakMarker(RenderContext context) {

@@ -1,6 +1,5 @@
-/// Atlassian Document Format AST, parsing, writing and analysis. The qualified exports serve only
-// the
-/// sibling adf4j modules and are not API.
+/// Atlassian Document Format AST, parsing, writing and analysis. The qualified exports are not
+/// API. They serve only the sibling adf4j modules.
 @SuppressWarnings("module") // The sibling modules compile after this one.
 module dev.nthings.adf4j.core {
   requires org.jspecify;

@@ -56,6 +56,8 @@ public sealed interface Diagnostic permits DiagnosticRecord {
     UNKNOWN_NODE_PLACEHOLDER(Severity.WARNING),
     UNKNOWN_NODE_SKIPPED(Severity.WARNING),
     UNKNOWN_NODE_PRESERVED(Severity.INFO),
+    /// A known node sits in a parent that cannot hold it, such as a paragraph directly in a list.
+    MISPLACED_NODE_DROPPED(Severity.WARNING),
     UNKNOWN_MARK_DROPPED(Severity.WARNING),
     UNSUPPORTED_MACRO(Severity.WARNING),
     /// A media node has no destination.
@@ -95,7 +97,8 @@ public sealed interface Diagnostic permits DiagnosticRecord {
 
   Impact impact();
 
-  /// JSON Pointer to the occurrence in the source. The empty pointer is the whole input.
+  /// JSON Pointer to the occurrence in the source. The empty pointer is the whole input. Content
+  /// that an `excerpt-include` macro brings from another page has the pointer of that macro.
   String path();
 
   /// English text for people. Match on {@link #code} and {@link #details} instead.
