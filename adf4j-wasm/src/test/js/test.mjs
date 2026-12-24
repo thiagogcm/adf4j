@@ -217,7 +217,7 @@ check('portable rendering policy is honored', () => {
 check('unresolved media carries its source location', () => {
   const result = adf4j.convert(mediaDoc('file-1'));
   assert.equal(result.ok, true);
-  assert.equal(result.unresolved[0].id, 'file-1');
+  assert.equal(result.unresolved[0].media.id, 'file-1');
   assert.equal(result.unresolved[0].path, '/content/0/content/0');
 });
 

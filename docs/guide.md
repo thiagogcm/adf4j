@@ -105,7 +105,44 @@ boolean changed = result.diagnostics().stream()
     .anyMatch(d -> d.impact() != Diagnostic.Impact.NONE);
 ```
 
-`result.unresolved()` lists the missing dependencies as `UnresolvedResource` entries, so you can fetch them and convert again. Each identifies a resource kind and ID, source JSON Pointer, reason, and emitted fallback, and each also has a warning in `diagnostics()`. It covers missing files, attachment inventories, page-tree entries, and excerpts. Keeping an existing usable page URL after a resolver declines does not create an unresolved dependency.
+## Unresolved resources
+
+`result.unresolved()` lists the dependencies missing from the output. Each `UnresolvedResource` has the JSON Pointer of the node that needs it (`path()`), the `reason()`, and the `fallback()` that the output shows instead. Each also has a warning in `diagnostics()`. A page URL that stays usable after a resolver declines is not unresolved.
+
+The kind of entry decides which value identifies it. Where a hook exists, that value is the one the hook receives:
+
+| Kind | Value | Hook |
+| --- | --- | --- |
+| `Media` | `media()` | `MediaResolver` |
+| `Attachment` | `reference()` | `AttachmentResolver` |
+| `UnlistedAttachment` | `name()`, or `null` if the macro names no file | None. Add the file to `withAttachments`. |
+| `AttachmentInventory` | None | None. Supply `withAttachments`. |
+| `Page` | `pageId()` | `PageLinkResolver` |
+| `PageTree` | `reference()` | `PageTreeResolver` |
+| `Excerpt` | `reference()` | `ExcerptResolver` |
+
+You can therefore convert once to learn what is missing, fetch it, and convert again:
+
+```java
+Map<String, String> pageUrls = new HashMap<>();
+Map<ExcerptIncludeReference, String> excerpts = new HashMap<>();
+
+for (UnresolvedResource missing : converter.convert(parsed).unresolved()) {
+    switch (missing) {
+        case UnresolvedResource.Page page -> pageUrls.put(page.pageId(), wiki.url(page.pageId()));
+        case UnresolvedResource.Excerpt excerpt ->
+            excerpts.put(excerpt.reference(), wiki.excerpt(excerpt.reference()));
+        default -> log.warn("Missing at {}: {}", missing.path(), missing.reason());
+    }
+}
+
+MarkdownResult complete = AdfToMarkdown.with(ConversionOptions.defaults()
+        .withPageLinkResolver(pageUrls::get)
+        .withExcerptResolver(excerpts::get))
+    .convert(parsed);
+```
+
+Keep the `default` branch: a new resolver can add a kind. A second pass can report entries that the first could not see, such as the pages of a page tree it has just expanded.
 
 ## The resolver model
 

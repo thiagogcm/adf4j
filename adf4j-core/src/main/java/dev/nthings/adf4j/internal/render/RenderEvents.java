@@ -16,8 +16,10 @@ import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.Diagnostic.Code;
 import dev.nthings.adf4j.result.Diagnostic.Impact;
 import dev.nthings.adf4j.result.UnresolvedResource;
+import dev.nthings.adf4j.result.UnresolvedResource.Reason;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
@@ -104,56 +106,60 @@ public final class RenderEvents {
     return callbacks;
   }
 
-  /// Runs `lookup`. A `null` answer records an unresolved dependency, with the reason from the
-  /// lookup's callbacks, and returns `null`; the caller renders `fallback`.
+  /// Runs `lookup`. A `null` answer records the dependency that `missing` builds for the reason the
+  /// lookup's callbacks give, and returns `null`; the caller renders the fallback, whose effect on
+  /// the output is `impact`.
   public <T> @Nullable T resolve(
-      Supplier<@Nullable T> lookup,
-      UnresolvedResource.Kind kind,
-      @Nullable String id,
-      String path,
-      String fallback,
-      Impact impact) {
+      Supplier<@Nullable T> lookup, Impact impact, Function<Reason, UnresolvedResource> missing) {
     var failuresBefore = callbacks.failureCount();
     var resolved = lookup.get();
     if (resolved == null) {
-      unresolved(kind, id, path, callbacks.reasonSince(failuresBefore), fallback, impact);
+      unresolved(missing.apply(callbacks.reasonSince(failuresBefore)), impact);
     }
     return resolved;
   }
 
-  /// Records a dependency missing after every fallback, and what `fallback` does to the output.
-  public void unresolved(
-      UnresolvedResource.Kind kind,
-      @Nullable String id,
-      String path,
-      UnresolvedResource.Reason reason,
-      String fallback,
-      Impact impact) {
-    var known = Strings.trimToNull(id);
-    unresolved.add(new UnresolvedResource(kind, id == null ? "" : id, path, reason, fallback));
-    var code =
-        switch (kind) {
-          case MEDIA -> Code.MEDIA_UNRESOLVED;
-          case ATTACHMENT -> Code.ATTACHMENT_UNRESOLVED;
-          case PAGE -> Code.PAGE_UNRESOLVED;
-          case PAGE_TREE -> Code.PAGE_TREE_UNRESOLVED;
-          case EXCERPT -> Code.EXCERPT_UNRESOLVED;
-          case ATTACHMENT_INVENTORY -> Code.ATTACHMENT_INVENTORY_MISSING;
-        };
-    var subject =
-        switch (kind) {
-          case MEDIA -> "Media";
-          case ATTACHMENT -> "Attachment";
-          case PAGE -> "Page";
-          case PAGE_TREE -> "Page tree";
-          case EXCERPT -> "Excerpt";
-          case ATTACHMENT_INVENTORY -> "Attachment inventory";
-        };
+  /// Records a dependency missing after every fallback, and what its fallback does to the output.
+  public void unresolved(UnresolvedResource resource, Impact impact) {
+    unresolved.add(resource);
     diagnostics.add(
-        DiagnosticRecord.of(
-                code, path, subject + (known == null ? "" : " '" + known + "'") + " not resolved.")
-            .withImpact(impact)
-            .withDetail("id", known)
-            .withDetail("reason", reason.name()));
+        describe(resource).withImpact(impact).withDetail("reason", resource.reason().name()));
+  }
+
+  private static DiagnosticRecord describe(UnresolvedResource resource) {
+    var path = resource.path();
+    return switch (resource) {
+      case UnresolvedResource.Media missing ->
+          unresolved(Code.MEDIA_UNRESOLVED, path, "Media", "id", missing.media().id());
+      case UnresolvedResource.Attachment missing ->
+          unresolved(
+              Code.ATTACHMENT_UNRESOLVED,
+              path,
+              "Attachment",
+              "fileId",
+              missing.reference().fileId());
+      case UnresolvedResource.UnlistedAttachment missing ->
+          unresolved(Code.ATTACHMENT_UNRESOLVED, path, "Attachment", "name", missing.name());
+      case UnresolvedResource.AttachmentInventory _ ->
+          DiagnosticRecord.of(
+              Code.ATTACHMENT_INVENTORY_MISSING, path, "No attachment inventory to list.");
+      case UnresolvedResource.Page missing ->
+          unresolved(Code.PAGE_UNRESOLVED, path, "Page", "pageId", missing.pageId());
+      case UnresolvedResource.PageTree missing ->
+          unresolved(
+                  Code.PAGE_TREE_UNRESOLVED, path, "Page tree", "root", missing.reference().root())
+              .withDetail("macro", Strings.kebabCase(missing.reference().macro()));
+      case UnresolvedResource.Excerpt missing ->
+          unresolved(Code.EXCERPT_UNRESOLVED, path, "Excerpt", "page", missing.reference().page())
+              .withDetail("excerptName", missing.reference().excerptName());
+    };
+  }
+
+  // `key` names `value` in the details; a blank value stays out of both message and details.
+  private static DiagnosticRecord unresolved(
+      Code code, String path, String subject, String key, @Nullable String value) {
+    var known = Strings.trimToNull(value);
+    var name = known == null ? subject : subject + " '" + known + "'";
+    return DiagnosticRecord.of(code, path, name + " not resolved.").withDetail(key, known);
   }
 }

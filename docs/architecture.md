@@ -256,7 +256,7 @@ adf4j reports most problems as data:
 
 The [reference](./reference.md#diagnostics) defines every code, severity, and impact.
 
-`Diagnostic` is an interface whose only implementation, `internal.DiagnosticRecord`, belongs to the library, so new facts can join it without breaking callers. `CallbackTracker` reports failures into the same list as the renderers, so a failure precedes the unresolved dependency it caused. `UnknownNodePolicy.FAIL` returns a failed result; the internal abort is caught at the pipeline boundary.
+`Diagnostic` and the kinds of `UnresolvedResource` are interfaces whose only implementations, `internal.DiagnosticRecord` and `internal.Unresolved`, belong to the library, so new facts can join them without breaking callers. `CallbackTracker` reports failures into the same list as the renderers, so a failure precedes the unresolved dependency it caused. `UnknownNodePolicy.FAIL` returns a failed result; the internal abort is caught at the pipeline boundary.
 
 ## Concurrency and lifecycle
 

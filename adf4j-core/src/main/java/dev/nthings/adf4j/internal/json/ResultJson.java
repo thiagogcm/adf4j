@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.internal.json;
 
+import dev.nthings.adf4j.ast.AdfMedia;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.metadata.AttachmentReference;
 import dev.nthings.adf4j.metadata.ContentMetadata;
@@ -107,12 +108,33 @@ public final class ResultJson {
   }
 
   private static ObjectNode node(UnresolvedResource resource) {
-    return JSON.createObjectNode()
-        .put("kind", resource.kind().name())
-        .put("id", resource.id())
-        .put("path", resource.path())
+    var item = JSON.createObjectNode();
+    switch (resource) {
+      case UnresolvedResource.Media missing ->
+          item.put("kind", "MEDIA").set("media", identity(missing.media()));
+      case UnresolvedResource.Attachment missing ->
+          item.put("kind", "ATTACHMENT").set("reference", node(missing.reference()));
+      case UnresolvedResource.UnlistedAttachment missing ->
+          item.put("kind", "UNLISTED_ATTACHMENT").put("name", missing.name());
+      case UnresolvedResource.AttachmentInventory _ -> item.put("kind", "ATTACHMENT_INVENTORY");
+      case UnresolvedResource.Page missing ->
+          item.put("kind", "PAGE").put("pageId", missing.pageId());
+      case UnresolvedResource.PageTree missing ->
+          item.put("kind", "PAGE_TREE").set("reference", node(missing.reference()));
+      case UnresolvedResource.Excerpt missing ->
+          item.put("kind", "EXCERPT").set("reference", node(missing.reference()));
+    }
+    return item.put("path", resource.path())
         .put("reason", resource.reason().name())
         .put("fallback", resource.fallback());
+  }
+
+  // What a media lookup needs; the rest of the node stays in the source at `path`.
+  private static ObjectNode identity(AdfMedia media) {
+    return JSON.createObjectNode()
+        .put("id", media.id())
+        .put("collection", media.collection())
+        .put("localId", media.localId());
   }
 
   private static ObjectNode node(MentionReference mention) {

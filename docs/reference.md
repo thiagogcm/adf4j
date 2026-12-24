@@ -161,11 +161,11 @@ Any parse `ERROR` means no document: `ParseResult.isSuccess()` is false and the 
 | `UNSUPPORTED_MACRO` | `WARNING` | `PLACEHOLDER` | An extension renders as an `[Extension: ...]` placeholder. | `extensionType`, `extensionKey` |
 | `CALLBACK_FAILED` | `WARNING` | `NONE` | A resolver or renderer threw. What the output shows instead has its own diagnostic. | `callback` |
 | `MEDIA_UNRESOLVED` | `WARNING` | `PLACEHOLDER` | A media node has no destination. | `id`, `reason` |
-| `ATTACHMENT_UNRESOLVED` | `WARNING` | `PLACEHOLDER` | An attachment is not in the inventory or has no destination. | `id`, `reason` |
+| `ATTACHMENT_UNRESOLVED` | `WARNING` | `PLACEHOLDER` | An attachment is not in the inventory or has no destination. | `fileId` or `name`, `reason` |
 | `ATTACHMENT_INVENTORY_MISSING` | `WARNING` | `PLACEHOLDER`, or `NONE` when the macro carries its own fallback text | An `attachments` macro renders without an inventory. | `reason` |
-| `PAGE_TREE_UNRESOLVED` | `WARNING` | `PLACEHOLDER` | A `pagetree` or `children` macro has no entries to list. | `id`, `reason` |
-| `PAGE_UNRESOLVED` | `WARNING` | `NONE`, because the title renders as text; `CONTENT_DROPPED` for an untitled entry | A page-tree entry has no destination. | `id`, `reason` |
-| `EXCERPT_UNRESOLVED` | `WARNING` | `PLACEHOLDER` | An `excerpt-include` has no content. | `id`, `reason` |
+| `PAGE_TREE_UNRESOLVED` | `WARNING` | `PLACEHOLDER` | A `pagetree` or `children` macro has no entries to list. | `macro`, `root`, `reason` |
+| `PAGE_UNRESOLVED` | `WARNING` | `NONE`, because the title renders as text; `CONTENT_DROPPED` for an untitled entry | A page-tree entry has no destination. | `pageId`, `reason` |
+| `EXCERPT_UNRESOLVED` | `WARNING` | `PLACEHOLDER` | An `excerpt-include` has no content. | `page`, `excerptName`, `reason` |
 | `VISUAL_MARK_OMITTED` | `INFO` | `STYLE_OMITTED` | A visual mark has no form in the output. | `type` |
 | `TABLE_RESTRUCTURED` | `INFO` | `STRUCTURE_CHANGED` | A headerless table gets a header row. | `header`: `synthesized` or `promoted` |
 | `LAYOUT_FLATTENED` | `INFO` | `STRUCTURE_CHANGED` | Layout columns render one after another. | `columns` |
@@ -334,7 +334,19 @@ The CLI warns on stderr when `--excerpt-map` or `--extension-map` is used becaus
 | `excerptRefs[]` | `{ page, excerptName, parameters }` |
 | `excerpts[]` | `{ name }` describing source excerpts. |
 | `outline[]` | `{ level, text, anchor }` |
-| `unresolved` | `[{ kind, id, path, reason, fallback }]` |
+| `unresolved[]` | `{ kind, path, reason, fallback }` and the value for its kind, listed below. |
+
+| `unresolved[].kind` | Value |
+| --- | --- |
+| `MEDIA` | `media`: `{ id, collection, localId }` |
+| `ATTACHMENT` | `reference`, shaped like `attachmentRefs[]` |
+| `UNLISTED_ATTACHMENT` | `name`, or `null` if the macro names no file |
+| `ATTACHMENT_INVENTORY` | None |
+| `PAGE` | `pageId` |
+| `PAGE_TREE` | `reference`, shaped like `pageTreeRefs[]` |
+| `EXCERPT` | `reference`, shaped like `excerptRefs[]` |
+
+`reason` is `NO_ANSWER`, `MISSING_INVENTORY`, or `CALLBACK_FAILED`.
 
 ## Exit codes
 
