@@ -1,7 +1,7 @@
 package dev.nthings.adf4j.cli;
 
-import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.result.Diagnostic;
+import dev.nthings.adf4j.result.ResultJson;
 import java.util.List;
 import org.aesh.command.CommandDefinition;
 import org.aesh.command.option.Mixin;
@@ -62,7 +62,7 @@ public class ConvertCommand extends Adf4jSubcommand {
 
     var result = config.converter().convert(parsed, config.context());
     var output =
-        format.equals("json") ? AdfJson.writeResult(result, !common.compact) + "\n" : result.body();
+        format.equals("json") ? ResultJson.write(result, !common.compact) + "\n" : result.body();
     CliIo.writeOutput(common.output, output);
 
     printSummary(result.diagnostics());

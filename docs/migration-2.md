@@ -106,6 +106,7 @@ Java exceptions remain available through `cause()` but never enter JSON output. 
 | `validate` only checking the document envelope | Full schema validation by default; `--parse-only` requests tolerant parsing checks. |
 | `analyze` returning bare metadata | `{ ok, hasWarnings, diagnostics, metadata, error? }`; `--select` filters inside `metadata`. |
 | `validate -f json` returning `valid` | `ok`, `hasWarnings`, `diagnostics`, and `error` on failure. |
+| `macro` in JSON output as `pagetree` or `children` | `PAGETREE` or `CHILDREN`, like every other enum value. |
 | `--page-url` and `--page-map` dropping the fragment of a link | The fragment is kept, unless the destination has its own. |
 | Conversion JSON rendering excerpts a second time | Source excerpt names are included in metadata. The body contains the rendered document. |
 
@@ -115,9 +116,9 @@ Use `--config config.json` for portable rendering policy and document context. E
 
 ```json
 {
-  "unknownNodePolicy": "placeholder",
+  "unknownNodes": "PLACEHOLDER",
   "markdown": {
-    "tableFallback": "gfm-empty-header"
+    "tableFallback": "GFM_EMPTY_HEADER"
   },
   "context": {
     "title": "Report",
@@ -132,7 +133,7 @@ Use `--config config.json` for portable rendering policy and document context. E
 }
 ```
 
-See the [configuration schema](schemas/conversion-options.schema.json) and [operation result schema](schemas/operation-result.schema.json).
+The reference describes the [configuration](reference.md#portable-configuration) and the [JSON output](reference.md#json-output), with a schema for each.
 
 ## JavaScript and TypeScript
 

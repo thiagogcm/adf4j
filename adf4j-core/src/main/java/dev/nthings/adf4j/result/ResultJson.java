@@ -1,7 +1,6 @@
-package dev.nthings.adf4j.internal.json;
+package dev.nthings.adf4j.result;
 
 import dev.nthings.adf4j.ast.AdfMedia;
-import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.metadata.AttachmentReference;
 import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
@@ -9,13 +8,6 @@ import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.MentionReference;
 import dev.nthings.adf4j.metadata.OutlineHeading;
 import dev.nthings.adf4j.metadata.PageTreeReference;
-import dev.nthings.adf4j.result.AnalysisResult;
-import dev.nthings.adf4j.result.ConversionResult;
-import dev.nthings.adf4j.result.Diagnostic;
-import dev.nthings.adf4j.result.OperationResult;
-import dev.nthings.adf4j.result.ParseResult;
-import dev.nthings.adf4j.result.UnresolvedResource;
-import dev.nthings.adf4j.result.ValidationResult;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -27,9 +19,15 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-/// JSON projection shared by library, CLI and WASM results. Throwable causes and excerpt AST
-/// content stay Java-only.
+/// Writes a result as the portable JSON that the CLI and the WASM build also emit. {@link #SCHEMA}
+/// describes it. Exceptions and the content of excerpts stay Java-only. Thread-safe.
+///
+/// Keys and enum values have the names of the Java API.
 public final class ResultJson {
+
+  /// The URL of the JSON Schema, which every result states in its `$schema` key.
+  public static final String SCHEMA =
+      "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json";
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -37,10 +35,18 @@ public final class ResultJson {
   private static final DefaultPrettyPrinter PRETTY =
       new DefaultPrettyPrinter().withObjectIndenter(new DefaultIndenter("  ", "\n"));
 
-  /// Keys in documented order: `ok`, `body`, `hasWarnings`, `diagnostics`, `metadata`,
-  /// `unresolved`, `error`; each only for result types that carry it.
+  /// Writes a result on one line.
+  public static String write(OperationResult result) {
+    return write(result, false);
+  }
+
+  /// Writes a result. `pretty` indents by two spaces and uses `\n` on every platform.
+  ///
+  /// The keys are `$schema`, `ok`, `body`, `hasWarnings`, `diagnostics`, `metadata`, `unresolved`
+  /// and `error`, in that order. Each is there only for the results that carry it.
   public static String write(OperationResult result, boolean pretty) {
     var output = JSON.createObjectNode();
+    output.put("$schema", SCHEMA);
     output.put("ok", result.isSuccess());
     if (result instanceof ConversionResult converted) {
       output.put("body", converted.body());
@@ -78,8 +84,9 @@ public final class ResultJson {
           new Section("excerpts", metadata -> nodes(metadata.excerpts(), ResultJson::node)),
           new Section("headings", metadata -> nodes(metadata.headings(), ResultJson::node)));
 
-  /// Keys of the `metadata` object, in output order.
-  public static final List<String> SECTION_NAMES = SECTIONS.stream().map(Section::name).toList();
+  /// The keys of the `metadata` object, in output order.
+  public static final List<String> METADATA_SECTIONS =
+      SECTIONS.stream().map(Section::name).toList();
 
   private ResultJson() {}
 
@@ -155,7 +162,7 @@ public final class ResultJson {
 
   private static ObjectNode node(PageTreeReference reference) {
     var item = JSON.createObjectNode();
-    item.put("macro", Strings.kebabCase(reference.macro()));
+    item.put("macro", reference.macro().name());
     item.put("root", reference.root());
     reference.depth().ifPresent(depth -> item.put("depth", depth));
     item.put("all", reference.all());

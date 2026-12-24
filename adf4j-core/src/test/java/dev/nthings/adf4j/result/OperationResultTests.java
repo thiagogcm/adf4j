@@ -68,4 +68,23 @@ class OperationResultTests {
     assertThatThrownBy(() -> new Results.Parsed(Adf.doc(), List.of(error)))
         .isInstanceOf(IllegalStateException.class);
   }
+
+  @Test
+  void a_failure_that_came_as_an_exception_becomes_a_failed_result() {
+    var error = DiagnosticRecord.of(Code.INVALID_OPTIONS, "/markdown", "broken");
+
+    var result = AnalysisResult.failed(new AdfException(List.of(error)));
+
+    assertThat(result.isSuccess()).isFalse();
+    assertThat(result.diagnostics()).containsExactly(error);
+    assertThat(result.metadata().pages()).isEmpty();
+  }
+
+  @Test
+  void an_exception_needs_an_error() {
+    var warning = DiagnosticRecord.of(Code.UNSUPPORTED_VERSION, "", "newer");
+
+    assertThatThrownBy(() -> new AdfException(List.of(warning)))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
 }

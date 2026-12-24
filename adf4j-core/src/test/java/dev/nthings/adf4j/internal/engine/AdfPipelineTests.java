@@ -5,7 +5,6 @@ import static dev.nthings.adf4j.ast.Adf.heading;
 import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.internal.Results;
 import dev.nthings.adf4j.internal.render.AdfDocumentRenderer;
 import dev.nthings.adf4j.internal.resource.ResourceResolvers;
@@ -14,12 +13,13 @@ import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.ConversionResult;
 import dev.nthings.adf4j.result.Diagnostic;
+import dev.nthings.adf4j.result.ResultJson;
 import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
-/// `AdfPipeline` and `AdfJson.writeResult` accept non-Markdown renderer backends.
+/// `AdfPipeline` and `ResultJson` accept non-Markdown renderer backends.
 class AdfPipelineTests {
 
   private record CustomResult(
@@ -56,7 +56,7 @@ class AdfPipelineTests {
     assertThat(result.requireSuccess().body()).isEqualTo("<h2 id=\"overview\">Overview</h2>");
     assertThat(result.metadata().headings()).hasSize(1);
 
-    var json = JsonMapper.builder().build().readTree(AdfJson.writeResult(result));
+    var json = JsonMapper.builder().build().readTree(ResultJson.write(result));
     assertThat(json.get("ok").asBoolean()).isTrue();
     assertThat(json.get("body").asString()).isEqualTo("<h2 id=\"overview\">Overview</h2>");
     assertThat(json.get("metadata").get("headings").get(0).get("anchor").asString())

@@ -126,7 +126,7 @@ class ResolverOptionsTest {
     var map = write(dir, "att.json", "[{\"fileId\":\"x\",\"bogusKey\":\"y\"}]");
     var result = convert(SIMPLE_DOC, "--attachments", map.toString());
     assertThat(result.exitCode()).isEqualTo(ExitCodes.USAGE);
-    assertThat(result.err()).contains("Unknown configuration key: bogusKey");
+    assertThat(result.err()).contains("unknown key context.attachments[0].bogusKey");
   }
 
   @ParameterizedTest
@@ -146,9 +146,9 @@ class ResolverOptionsTest {
         "--extension-map  | [{\"key\":\"k\",\"template\":{}}]                       | 'template'",
         "--extension-map  | [{\"key\":\"k\",\"bogus\":1}]                           | 'bogus'",
         "--attachments    | {}                                                  | must be an array",
-        "--attachments    | [\"x\"]                                               | configuration object",
+        "--attachments    | [\"x\"]                                               | must be an object",
         "--attachments    | [{\"title\":\"no file id\"}]                            | fileId is required",
-        "--attachments    | [{\"fileId\":\"f\",\"title\":[]}]                       | title must be a string",
+        "--attachments    | [{\"fileId\":\"f\",\"title\":[]}]                       | attachments[0].title must be a string",
         "--page-tree-map  | []                                                  | JSON object",
         "--page-tree-map  | {\"bogus\":{}}                                        | 'bogus'",
         "--page-tree-map  | {\"pagetree\":[]}                                     | JSON object",

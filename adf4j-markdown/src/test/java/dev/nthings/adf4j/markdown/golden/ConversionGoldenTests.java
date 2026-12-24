@@ -20,6 +20,7 @@ import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.OperationResult;
+import dev.nthings.adf4j.result.ResultJson;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
@@ -121,7 +122,8 @@ class ConversionGoldenTests {
     var cases = cases();
     var adfSchema = schema("../docs/spec/adf-schema.json", SpecificationVersion.DRAFT_4);
     var resultSchema =
-        schema("../docs/schemas/operation-result.schema.json", SpecificationVersion.DRAFT_2020_12);
+        schema(
+            "../docs/schemas/v2/operation-result.schema.json", SpecificationVersion.DRAFT_2020_12);
     var contract = new ArrayList<String>();
     var actual = new LinkedHashMap<String, Map<String, String>>();
     var bodies = new TreeMap<String, String>();
@@ -275,7 +277,8 @@ class ConversionGoldenTests {
     var violations = new ArrayList<String>();
 
     checkContract(
-        schema("../docs/schemas/operation-result.schema.json", SpecificationVersion.DRAFT_2020_12),
+        schema(
+            "../docs/schemas/v2/operation-result.schema.json", SpecificationVersion.DRAFT_2020_12),
         "unresolved",
         converter,
         DocumentContext.empty(),
@@ -283,7 +286,7 @@ class ConversionGoldenTests {
         violations);
 
     assertThat(violations).isEmpty();
-    var unresolved = JSON.readTree(AdfJson.writeResult(converter.convert(adf))).path("unresolved");
+    var unresolved = JSON.readTree(ResultJson.write(converter.convert(adf))).path("unresolved");
     assertThat(unresolved)
         .extracting(item -> item.path("kind").asString())
         .containsExactly(
@@ -306,7 +309,7 @@ class ConversionGoldenTests {
       List<String> violations) {
     for (OperationResult result :
         List.of(converter.convert(adf, context), AdfAnalysis.analyze(adf, context))) {
-      var errors = schema.validate(JSON.readTree(AdfJson.writeResult(result)));
+      var errors = schema.validate(JSON.readTree(ResultJson.write(result)));
       if (!errors.isEmpty()) {
         violations.add(label + ": " + errors);
       }

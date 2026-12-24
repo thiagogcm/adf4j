@@ -163,7 +163,7 @@ schema: conforms
 body: # [Reporting icon](media:contentId-reporting/children-reporting-icon) <span style="color:#0747a6">**Reporting Specifications**</span>\n\n{{children}}
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'children-reporting-icon' not resolved.|{id=children-reporting-icon, reason=NO_ANSWER}
-diagnostic: PAGE_TREE_UNRESOLVED|WARNING|PLACEHOLDER|/content/1|Page tree not resolved.|{macro=children, reason=NO_ANSWER}
+diagnostic: PAGE_TREE_UNRESOLVED|WARNING|PLACEHOLDER|/content/1|Page tree not resolved.|{macro=CHILDREN, reason=NO_ANSWER}
 unresolved: [Media{media=MediaInline{attrs=Attributes{values={alt=Reporting icon, collection=contentId-reporting, height=512, id=children-reporting-icon, type=image, width=512}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:contentId-reporting/children-reporting-icon}, PageTree{reference=PageTreeReference{macro=CHILDREN, root=null, parameters={allChildren=true}}, path=/content/1, reason=NO_ANSWER, fallback={{children}}}]
 pages: []
 links: []

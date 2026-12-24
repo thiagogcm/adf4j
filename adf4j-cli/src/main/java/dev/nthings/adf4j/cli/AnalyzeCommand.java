@@ -1,8 +1,8 @@
 package dev.nthings.adf4j.cli;
 
 import dev.nthings.adf4j.AdfAnalysis;
-import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.options.DocumentContext;
+import dev.nthings.adf4j.result.ResultJson;
 import java.util.List;
 import java.util.StringJoiner;
 import org.aesh.command.CommandDefinition;
@@ -54,13 +54,13 @@ public class AnalyzeCommand extends Adf4jSubcommand {
 
   private List<String> selectedSections() {
     for (var section : select) {
-      if (!AdfJson.METADATA_SECTIONS.contains(section)) {
+      if (!ResultJson.METADATA_SECTIONS.contains(section)) {
         throw CliException.usage(
             "Invalid value '%s' for option '--select'. Allowed values: %s"
-                .formatted(section, String.join(", ", AdfJson.METADATA_SECTIONS)));
+                .formatted(section, String.join(", ", ResultJson.METADATA_SECTIONS)));
       }
     }
-    return select.isEmpty() ? AdfJson.METADATA_SECTIONS : select;
+    return select.isEmpty() ? ResultJson.METADATA_SECTIONS : select;
   }
 
   private static String text(ObjectNode sections) {

@@ -195,20 +195,27 @@ check('a failed title-only conversion is still a failure', () => {
 });
 
 for (const [config, message] of [
-  [{ context: { attachment: [] } }, /Unknown configuration key: attachment/],
-  [{ context: { attachments: [{ title: 'guide.pdf' }] } }, /fileId is required/],
+  [{ context: { attachment: [] } }, /unknown key context\.attachment$/],
+  [{ context: { attachments: [{ title: 'guide.pdf' }] } }, /context\.attachments\[0\]\.fileId is required/],
   [{ markdown: { htmlVisualMarks: 'yes' } }, /must be a boolean/],
 ]) {
   check(`invalid configuration: ${JSON.stringify(config)}`, () => {
     const result = adf4j.convert(doc([para('body')]), config);
     assertFails(result, message);
     assert.equal(result.diagnostics[0].code, 'INVALID_OPTIONS');
+    assert.equal(adf4j.analyze(doc([para('body')]), config).error, result.error);
   });
 }
 
+check('a result states the schema that describes it', () => {
+  const { $schema } = adf4j.convert(doc([para('body')]));
+  assert.match($schema, /\/v2\/operation-result\.schema\.json$/);
+  assert.equal(adf4j.analyze(doc([para('body')])).$schema, $schema);
+});
+
 check('portable rendering policy is honored', () => {
   const result = adf4j.convert(doc([para('(text)')]), {
-    markdown: { escapeParentheses: true }, context: { title: 'Report' },
+    unknownNodes: 'SKIP', markdown: { escapeParentheses: true }, context: { title: 'Report' },
   });
   assert.equal(result.ok, true);
   assert.equal(result.body, '# Report\n\n\\(text\\)');

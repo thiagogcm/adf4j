@@ -4,19 +4,37 @@ import static dev.nthings.adf4j.ast.Adf.doc;
 import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static org.assertj.core.api.Assertions.tuple;
 
+import com.networknt.schema.Schema;
+import com.networknt.schema.SchemaRegistry;
+import com.networknt.schema.SpecificationVersion;
 import dev.nthings.adf4j.markdown.ConversionOptions;
+import dev.nthings.adf4j.markdown.MarkdownResult;
 import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;
+import dev.nthings.adf4j.result.ResultJson;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 /// The portable JSON configuration becomes a converter and a document context.
 class ConversionOptionsTests {
+
+  private static final Schema SCHEMA = schema();
 
   @Test
   void blank_configuration_is_the_defaults() {
@@ -35,14 +53,14 @@ class ConversionOptionsTests {
 
   @Test
   void every_key_of_the_configuration_is_read() {
-    var options =
-        ConversionOptions.fromJson(
-            """
+    var json =
+        """
             {
-              "unknownNodePolicy": "skip",
+              "$schema": "%s",
+              "unknownNodes": "SKIP",
               "markdown": {
                 "imageSizeAttributes": true,
-                "tableFallback": "html",
+                "tableFallback": "HTML",
                 "htmlVisualMarks": true,
                 "collapseHardBreaks": true,
                 "escapeParentheses": true
@@ -59,8 +77,13 @@ class ConversionOptionsTests {
                 ]
               }
             }
-            """);
+            """
+            .formatted(ConversionOptions.SCHEMA);
 
+    var options = ConversionOptions.fromJson(json);
+
+    assertThat(SCHEMA.validate(JsonMapper.shared().readTree(json))).isEmpty();
+    assertThat(SCHEMA.getSchemaNode().path("$id").asString()).isEqualTo(ConversionOptions.SCHEMA);
     assertThat(options.unknownNodes()).isEqualTo(UnknownNodePolicy.SKIP);
     assertThat(options.markdown().imageSizeAttributes()).isTrue();
     assertThat(options.markdown().tableFallback()).isEqualTo(TableFallback.HTML);
@@ -95,27 +118,86 @@ class ConversionOptionsTests {
   }
 
   @Test
-  void invalid_portable_configuration_throws_one_invalid_options_diagnostic() {
-    for (var json :
-        List.of(
-            "{",
-            "{\"markdown\":{\"bogus\":true}}",
-            "{\"markdown\":{\"unknownNodePolicy\":\"skip\"}}",
-            "{\"markdown\":{\"tableFallback\":\"nope\"}}",
-            "{\"context\":{\"attachments\":{}}}",
-            "{\"context\":{\"attachments\":[{\"fileId\":\" \"}]}}")) {
-      assertThatExceptionOfType(AdfException.class)
-          .isThrownBy(() -> ConversionOptions.fromJson(json))
-          .satisfies(
-              failure ->
-                  assertThat(failure.diagnostics())
-                      .extracting(Diagnostic::code)
-                      .containsExactly(Diagnostic.Code.INVALID_OPTIONS));
-    }
+  void a_null_value_is_an_absent_key() {
+    var options =
+        ConversionOptions.fromJson(
+            """
+            {
+              "$schema": null, "unknownNodes": null, "markdown": null,
+              "context": {"title": null, "attachments": null}
+            }
+            """);
+
+    assertThat(options).isEqualTo(ConversionOptions.fromJson("{}"));
+    assertThat(ConversionOptions.fromJson("{\"markdown\":{\"tableFallback\":null}}"))
+        .isEqualTo(options);
+  }
+
+  /// Each error names the full key, and its path points to the value to fix.
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      quoteCharacter = '`',
+      textBlock =
+          """
+          []                                       |                              | it must be an object
+          {"unknownNodePolicy":"SKIP"}             | /unknownNodePolicy           | unknown key unknownNodePolicy
+          {"$schema":1}                            | /$schema                     | $schema must be a string
+          {"unknownNodes":"skip"}                  | /unknownNodes                | unknownNodes must be one of PLACEHOLDER, SKIP, PRESERVE_RAW, FAIL
+          {"markdown":[]}                          | /markdown                    | markdown must be an object
+          {"markdown":{"a/b":true}}                | /markdown/a~1b               | unknown key markdown.a/b
+          {"markdown":{"htmlVisualMarks":"true"}}  | /markdown/htmlVisualMarks    | markdown.htmlVisualMarks must be a boolean
+          {"context":{"attachments":{}}}           | /context/attachments         | context.attachments must be an array
+          {"context":{"attachments":[{}]}}         | /context/attachments/0/fileId | context.attachments[0].fileId is required
+          {"context":{"attachments":[{"fileId":" "}]}} | /context/attachments/0/fileId | context.attachments[0].fileId must be a string that is not blank
+          """)
+  void invalid_configuration_says_what_to_fix_and_where(
+      String json, @Nullable String path, String problem) {
     assertThatExceptionOfType(AdfException.class)
-        .isThrownBy(() -> ConversionOptions.fromJson("{\"markdown\":{\"tableFallback\":\"nope\"}}"))
-        .withMessage(
-            "Invalid configuration: tableFallback must be one of: html, gfm-promote-first-row,"
-                + " gfm-empty-header");
+        .isThrownBy(() -> ConversionOptions.fromJson(json))
+        .withMessage("Invalid configuration: " + problem)
+        .satisfies(
+            failure ->
+                assertThat(failure.diagnostics())
+                    .extracting(Diagnostic::code, Diagnostic::path)
+                    .containsExactly(
+                        tuple(Diagnostic.Code.INVALID_OPTIONS, path == null ? "" : path)));
+    assertThat(SCHEMA.validate(JsonMapper.shared().readTree(json))).isNotEmpty();
+  }
+
+  @Test
+  void malformed_json_is_an_invalid_configuration() {
+    assertThatExceptionOfType(AdfException.class)
+        .isThrownBy(() -> ConversionOptions.fromJson("{"))
+        .withMessageStartingWith("Invalid configuration: ")
+        .satisfies(
+            failure ->
+                assertThat(failure.diagnostics().getFirst().cause())
+                    .isInstanceOf(JacksonException.class));
+  }
+
+  @Test
+  void invalid_configuration_can_be_written_as_a_failed_result() {
+    var failure =
+        catchThrowableOfType(
+            AdfException.class, () -> ConversionOptions.fromJson("{\"markdown\":1}"));
+
+    var result = JsonMapper.shared().readTree(ResultJson.write(MarkdownResult.failed(failure)));
+
+    assertThat(result.path("ok").asBoolean()).isFalse();
+    assertThat(result.path("body").asString()).isEmpty();
+    assertThat(result.at("/diagnostics/0/path").asString()).isEqualTo("/markdown");
+    assertThat(result.path("error").asString())
+        .isEqualTo("Invalid configuration: markdown must be an object");
+  }
+
+  private static Schema schema() {
+    try {
+      return SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
+          .getSchema(
+              Files.readString(Path.of("../docs/schemas/v2/conversion-options.schema.json")));
+    } catch (IOException missing) {
+      throw new UncheckedIOException(missing);
+    }
   }
 }

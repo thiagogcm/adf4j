@@ -1,8 +1,8 @@
 package dev.nthings.adf4j.markdown;
 
 import dev.nthings.adf4j.internal.resource.ResourceResolvers;
-import dev.nthings.adf4j.markdown.internal.ConversionConfig;
 import dev.nthings.adf4j.markdown.internal.ConversionOptionsRecord;
+import dev.nthings.adf4j.markdown.internal.OptionsReader;
 import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.List;
@@ -18,11 +18,15 @@ import org.jspecify.annotations.Nullable;
 /// ```
 public sealed interface ConversionOptions permits ConversionOptionsRecord {
 
-  /// Reads `{ unknownNodePolicy, markdown, context }`. A missing key keeps its default, and so does
-  /// everything when the input is null or blank. Invalid input throws `AdfException` with one
-  /// `INVALID_OPTIONS` diagnostic.
+  /// The URL of the JSON Schema. A configuration can state it in `$schema`, for editors.
+  String SCHEMA =
+      "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/conversion-options.schema.json";
+
+  /// Reads `{ $schema, unknownNodes, markdown, context }`. A key that is missing or `null` keeps
+  /// its default, and so does everything when the input is null or blank. Invalid input throws
+  /// `AdfException` with one `INVALID_OPTIONS` diagnostic, whose `path()` points into `json`.
   static ConversionOptions fromJson(@Nullable String json) {
-    return ConversionConfig.read(json);
+    return OptionsReader.read(json);
   }
 
   UnknownNodePolicy unknownNodes();

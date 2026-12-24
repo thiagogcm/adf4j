@@ -99,7 +99,7 @@ ADF input is a JSON string. Both operations expose `ok`, `hasWarnings`, and `dia
 
 ```js
 const config = {
-  markdown: { collapseHardBreaks: true, tableFallback: "gfm-empty-header" },
+  markdown: { collapseHardBreaks: true, tableFallback: "GFM_EMPTY_HEADER" },
   context: {
     title: "Quarterly report",
     attachments: [
@@ -120,7 +120,7 @@ if (!result.ok) throw new Error(result.error);
 console.log(result.body);
 ```
 
-Omitted attachments mean the inventory is unknown; `[]` is authoritative. Unknown configuration keys and wrong field types return `INVALID_OPTIONS`. Java callbacks cannot cross the WASM boundary.
+Omitted attachments mean the inventory is unknown; `[]` is authoritative. Unknown configuration keys and wrong field types return a result with `ok: false` and an `INVALID_OPTIONS` diagnostic, whose `path` points into the configuration. Java callbacks cannot cross the WASM boundary.
 
 Conversion results also contain:
 
@@ -131,4 +131,4 @@ Conversion results also contain:
 | `hasWarnings` | At least one `WARNING`: content was lost or replaced, or a dependency is missing. This does not indicate success. |
 | `diagnostics` | One entry per occurrence: `{ code, severity, impact, path, message, details }`. `code` is stable, `path` is a JSON Pointer, and `impact` says what the occurrence did to the output. |
 
-The package exports `conversion-options.schema.json` and `operation-result.schema.json` for editors and automated consumers. Java exception causes never appear in portable output.
+The package exports `conversion-options.schema.json` and `operation-result.schema.json` for editors and automated consumers. Every result states the URL of its schema in `$schema`. Java exception causes never appear in portable output.

@@ -3,12 +3,12 @@ package dev.nthings.adf4j.metadata;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.ast.MacroParams;
 import dev.nthings.adf4j.internal.ContentMetadataRecord;
 import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.internal.Results;
 import dev.nthings.adf4j.result.Diagnostic;
+import dev.nthings.adf4j.result.ResultJson;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +36,7 @@ class StableIterationOrderTests {
             List.of(),
             List.of());
 
-    assertThat(AdfJson.writeResult(new Results.Analyzed(metadata, List.of())))
+    assertThat(ResultJson.write(new Results.Analyzed(metadata, List.of())))
         .contains(PARAMETER_ORDER);
     assertThat(new MacroParams(parameters).values().keySet())
         .containsExactly("root", "depth", "excerpt", "nopanel", "all");
@@ -57,7 +57,7 @@ class StableIterationOrderTests {
             details,
             null);
 
-    assertThat(AdfJson.writeResult(Results.Analyzed.failed(List.of(diagnostic))))
+    assertThat(ResultJson.write(Results.Analyzed.failed(List.of(diagnostic))))
         .contains(
             "\"details\":{\"callback\":\"media\",\"reason\":\"boom\",\"path\":\"/content/0\"}");
   }
