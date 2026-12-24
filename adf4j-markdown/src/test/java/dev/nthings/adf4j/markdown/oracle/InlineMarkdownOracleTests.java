@@ -271,6 +271,15 @@ class InlineMarkdownOracleTests {
     assertThat(render(text("a"), text("\u00a0", STRONG), text("c"))).isEqualTo("a\u00a0c");
   }
 
+  @Test
+  void a_link_over_blank_text_stays_a_link_that_shows_nothing() {
+    var markdown = render(text("a"), text(" ", link("https://e.com")), text("b"));
+
+    assertThat(markdown).isEqualTo("a[ ](https://e.com)b");
+    assertThat(parsed(markdown).select("a[href=https://e.com]")).hasSize(1);
+    assertThat(parsed(markdown).text()).isEqualTo("a b");
+  }
+
   @ParameterizedTest
   @ValueSource(
       strings = {

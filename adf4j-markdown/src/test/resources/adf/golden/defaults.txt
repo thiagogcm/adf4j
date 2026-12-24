@@ -3435,7 +3435,7 @@ excerptIncludes: []
 headings: []
 ### marks/link-blank-text-bracket-href.json
 schema: conforms
-body: [https://e.com/x\\]y](https://e.com/x]y)
+body: [ ](https://e.com/x]y)
 warnings: false
 unresolved: []
 pages: []

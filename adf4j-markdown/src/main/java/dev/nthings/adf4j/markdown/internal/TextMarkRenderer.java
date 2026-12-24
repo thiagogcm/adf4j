@@ -93,11 +93,8 @@ final class TextMarkRenderer {
     }
     // The effective (last) link mark is the one a resolver call reports.
     var linkPath = context.markPath(AdfText.effectiveLinkIndex(marks));
-    // A link over blank text shows its href.
-    var label =
-        !style.code() && value.isBlank()
-            ? InlineFragment.of(context.session().writer().text(link.href(), false))
-            : rendered;
+    // One space keeps a link over blank text a link, with nothing more to read than in ADF.
+    var label = !style.code() && value.isBlank() ? InlineFragment.of(" ") : rendered;
     return applyLink(label, link, linkPath, context);
   }
 
