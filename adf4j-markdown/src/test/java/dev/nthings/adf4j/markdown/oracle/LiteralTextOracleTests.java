@@ -38,6 +38,9 @@ class LiteralTextOracleTests {
           "a\n\n    b",
           "a\n===",
           "a\n  = ",
+          "| a | b |\n| --- | :-: |\n| c | d |",
+          "a | b\n---|---",
+          "a | b\n :-- | --:",
           "a\n\n[b](javascript:alert(1))",
           "a\n\n<script>alert(1)</script>",
           "a\"><script>alert(1)</script>");
