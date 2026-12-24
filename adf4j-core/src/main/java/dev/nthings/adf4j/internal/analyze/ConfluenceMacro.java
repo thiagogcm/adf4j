@@ -33,8 +33,9 @@ public sealed interface ConfluenceMacro {
 
   record Toc(TocLevelRange range) implements ConfluenceMacro {}
 
-  /// The `anchor` macro; `id` is non-blank, or `null` when the macro carries none.
-  record Anchor(@Nullable String id) implements ConfluenceMacro {}
+  /// The `anchor` macro; `id` is non-blank, or `null` when the macro carries none. `legacyId`, if
+  /// any, is what the links of a page from the old editor call it.
+  record Anchor(@Nullable String id, @Nullable String legacyId) implements ConfluenceMacro {}
 
   /// The `iframe` macro; `src` is non-blank, or `null` when the macro carries none.
   record Iframe(@Nullable String src) implements ConfluenceMacro {
@@ -93,8 +94,10 @@ public sealed interface ConfluenceMacro {
       case "pagetree" -> new PageTree(new PageTreeReference(PageTreeMacro.PAGETREE, params));
       case "children" -> new PageTree(new PageTreeReference(PageTreeMacro.CHILDREN, params));
       case "toc" -> new Toc(TocLevelRange.of(params));
-      case "anchor" ->
-          new Anchor(Strings.firstNonBlankStripped(params.get(""), params.get("legacyAnchorId")));
+      case "anchor" -> {
+        var legacyId = Strings.trimToNull(params.get("legacyAnchorId"));
+        yield new Anchor(Strings.firstNonBlankStripped(params.get(""), legacyId), legacyId);
+      }
       case "iframe" -> new Iframe(Strings.trimToNull(params.get("src")));
       case "viewpdf" ->
           new ViewPdf(

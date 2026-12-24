@@ -234,9 +234,19 @@ final class TextMarkRenderer {
   // A PageLinkResolver rewrites the destination only; the visible label is untouched.
   private static InlineFragment applyLink(
       InlineFragment label, LinkTarget link, String linkPath, RenderContext context) {
-    var resolved = context.session().resources().pageLink(link.pageId(), link.href(), linkPath);
-    var destination = resolved == null ? link.href() : resolved;
+    var session = context.session();
+    var resolved = session.resources().pageLink(link.pageId(), link.href(), linkPath);
+    var destination = resolved == null ? withinDocument(link.href(), session) : resolved;
     return label.wrap("[", MarkdownText.linkEnd(destination, link.title()));
+  }
+
+  // Confluence names a section in its own way. Any other link stays as it is.
+  private static String withinDocument(String href, RenderSession session) {
+    var anchor =
+        href.startsWith("#")
+            ? session.headingOutline().anchorOf(href.substring(1), session.environment().title())
+            : null;
+    return anchor == null ? href : "#" + anchor;
   }
 
   // Values are untrusted ADF JSON: anything outside a known-safe shape drops the declaration.

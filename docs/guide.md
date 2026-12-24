@@ -313,7 +313,7 @@ AdfToMarkdown converter = AdfToMarkdown.builder()
     .build();
 ```
 
-Confluence writes a fragment from the heading text, such as `#Rollout-plan`. Translate it when your output uses other anchors.
+Confluence writes a fragment from the heading text, such as `#Rollout-plan`. Translate it when your output uses other anchors. A link that is only a fragment stays within the page, and adf4j [translates it for you](reference.md#lossy-and-by-design-behaviours).
 
 ## Expanding page-tree and children macros
 

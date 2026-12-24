@@ -131,7 +131,7 @@ A media node is an image when its `__fileMimeType` or `mediaType` attribute says
 | `text` | Escaped Markdown text. Parentheses escape only when `escapeParentheses` is enabled. |
 | `strong` / `em` / `strike` / `code` | `**bold**`, `*italic*`, `~~strike~~`, or backtick code. Where CommonMark would leave the delimiters literal, as in `**Note:**text`, the HTML `<strong>`, `<em>`, or `<del>`. |
 | `underline` / `subsup` | HTML `<u>`, `<sub>`, or `<sup>`. |
-| `link` | `[text](url)` with URL scheme sanitization. A link over blank text keeps a blank label. |
+| `link` | `[text](url)` with URL scheme sanitization. A link over blank text keeps a blank label. A `#fragment` in the form that Confluence writes becomes the [anchor of its section](#lossy-and-by-design-behaviours). |
 | Visual marks | Dropped by default. With `htmlVisualMarks`, one combined `<span style>`, or `<div align>` for `alignment`. |
 | `indentation` | Non-breaking spaces before a paragraph or heading, 4 per level up to level 6. |
 | `annotation` / `breakout` / `fragment` / `dataConsumer` | No effect on the output. |
@@ -265,6 +265,7 @@ These outcomes are expected for the selected options or for GFM limits. The [con
 | Adjacent lists | Two lists of the same Markdown kind that would merge are separated by an invisible `<!-- -->` comment, however they were produced. |
 | Metadata scope | `ContentMetadata` reports what renders. A misplaced child contributes nothing, and a macro with a body adds no reference of its own, except an `excerpt`, which is a definition. |
 | Heading anchors | Explicit anchors are reserved first, so a generated slug never collides with one. `ContentMetadata.headings()` covers all rendered inlines, with a macro counted by its fallback label. |
+| Links within the page | `#Known-issues`, and `#ReleaseNotes-KnownIssues` from the old editor, go to the anchor of the heading "Known issues". The second form needs the page title in `DocumentContext`. The `legacyAnchorId` of an `anchor` macro goes to the anchor that the macro renders. Any other fragment stays as it is. |
 
 ## URL handling and safety
 

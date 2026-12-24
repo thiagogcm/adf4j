@@ -46,10 +46,10 @@ class ConfluenceMacroTests {
   @Test
   void an_anchor_prefers_its_unnamed_parameter_over_the_legacy_id() {
     assertThat(classify(MACRO, "anchor", Map.of("", "custom", "legacyAnchorId", "legacy")))
-        .isEqualTo(new Anchor("custom"));
+        .isEqualTo(new Anchor("custom", "legacy"));
     assertThat(classify(MACRO, "anchor", Map.of("legacyAnchorId", "legacy")))
-        .isEqualTo(new Anchor("legacy"));
-    assertThat(classify(MACRO, "anchor", Map.of("", " "))).isEqualTo(new Anchor(null));
+        .isEqualTo(new Anchor("legacy", "legacy"));
+    assertThat(classify(MACRO, "anchor", Map.of("", " "))).isEqualTo(new Anchor(null, null));
   }
 
   @Test
