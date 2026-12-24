@@ -211,10 +211,10 @@ class AnalyzeCommandTest {
               {"type":"bogusBlock"},{"type":"otherBlock"},{"type":"bogusBlock"}]}
             """,
             "analyze");
-    assertThat(result.err())
-        .isEqualTo(
+    assertThat(result.err().lines())
+        .containsExactly(
             "[WARNING] UNKNOWN_NODE_PLACEHOLDER: Unknown node 'bogusBlock' rendered as a"
-                + " placeholder. (first of 3)\n");
+                + " placeholder. (first of 3)");
     assertThat(JSON.readTree(result.out()).path("diagnostics")).hasSize(3);
   }
 
