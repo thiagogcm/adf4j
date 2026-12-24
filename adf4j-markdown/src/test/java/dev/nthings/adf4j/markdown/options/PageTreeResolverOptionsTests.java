@@ -146,13 +146,10 @@ class PageTreeResolverOptionsTests {
     assertThat(rooted)
         .isEqualTo(
             new PageTreeReference(
-                PageTreeMacro.PAGETREE,
-                "Docs Home",
-                Map.of("root", "Docs Home", "startDepth", "2")));
+                PageTreeMacro.PAGETREE, Map.of("root", "Docs Home", "startDepth", "2")));
     assertThat(requested(ROOTED_CHILDREN))
         .isEqualTo(
-            new PageTreeReference(
-                PageTreeMacro.CHILDREN, "Guides", Map.of("page", "Guides", "depth", "2")));
+            new PageTreeReference(PageTreeMacro.CHILDREN, Map.of("page", "Guides", "depth", "2")));
   }
 
   @Test
@@ -185,6 +182,6 @@ class PageTreeResolverOptionsTests {
   }
 
   private static PageTreeReference request(Map<String, String> parameters) {
-    return new PageTreeReference(PageTreeMacro.CHILDREN, null, parameters);
+    return new PageTreeReference(PageTreeMacro.CHILDREN, parameters);
   }
 }

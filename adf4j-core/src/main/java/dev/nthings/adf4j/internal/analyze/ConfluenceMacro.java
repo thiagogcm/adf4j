@@ -69,13 +69,9 @@ public sealed interface ConfluenceMacro {
       @Nullable String key, MacroParams params, Attributes parameters) {
     return switch (key) {
       case "pagetree" ->
-          new PageTree(
-              new PageTreeReference(
-                  PageTreeMacro.PAGETREE, rootParam(params, "root"), params.values()));
+          new PageTree(new PageTreeReference(PageTreeMacro.PAGETREE, params.values()));
       case "children" ->
-          new PageTree(
-              new PageTreeReference(
-                  PageTreeMacro.CHILDREN, rootParam(params, "page"), params.values()));
+          new PageTree(new PageTreeReference(PageTreeMacro.CHILDREN, params.values()));
       case "toc" -> new Toc(TocLevelRange.of(params));
       case "anchor" ->
           new Anchor(
@@ -108,22 +104,15 @@ public sealed interface ConfluenceMacro {
         params.value("title"), nested, parameters.string("extensionTitle"));
   }
 
-  // A macro root parameter (trimmed), or null for a blank or "@keyword" root.
-  private static @Nullable String rootParam(MacroParams params, String name) {
-    var trimmed = Strings.trimToNull(params.value(name));
-    return trimmed == null || trimmed.startsWith("@") ? null : trimmed;
-  }
-
   // The source page is the macro's unnamed default parameter.
   private static ConfluenceMacro excerptInclude(MacroParams params) {
     var page = Strings.trimToNull(params.value(""));
     if (page == null) {
       return new Other();
     }
-    var name = Strings.trimToNull(params.value("name"));
     var named = new LinkedHashMap<>(params.values());
     named.remove("");
-    return new ExcerptInclude(new ExcerptIncludeReference(page, name, named));
+    return new ExcerptInclude(new ExcerptIncludeReference(page, named));
   }
 
   // Migration macros keep the media identity under `parameters`, not `macroParams`. It always

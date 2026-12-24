@@ -38,9 +38,9 @@ class ResourceResolverTests {
       new AttachmentReferenceRecord(
           "file-1", "guide.pdf", "application/pdf", "inventory/guide.pdf");
   private static final PageTreeReference PAGE_TREE =
-      new PageTreeReference(PageTreeMacro.PAGETREE, null, Map.of());
+      new PageTreeReference(PageTreeMacro.PAGETREE, Map.of());
   private static final ExcerptIncludeReference EXCERPT =
-      new ExcerptIncludeReference("Overview", "summary", Map.of());
+      new ExcerptIncludeReference("Overview", Map.of("name", "summary"));
 
   private final List<Diagnostic> failures = new ArrayList<>();
   private final CallbackTracker callbacks = new CallbackTracker(failures::add);

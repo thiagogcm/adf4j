@@ -31,8 +31,8 @@ class StableIterationOrderTests {
             List.of(),
             List.of(),
             List.of(),
-            List.of(new PageTreeReference(PageTreeMacro.PAGETREE, "Docs", parameters)),
-            List.of(new ExcerptIncludeReference("Page", "intro", parameters)),
+            List.of(new PageTreeReference(PageTreeMacro.PAGETREE, parameters)),
+            List.of(new ExcerptIncludeReference("Page", parameters)),
             List.of(),
             List.of());
 
@@ -64,18 +64,17 @@ class StableIterationOrderTests {
 
   @Test
   void empty_parameters_stay_empty_and_null_entries_are_rejected() {
-    assertThat(new PageTreeReference(PageTreeMacro.PAGETREE, null, Map.of()).parameters())
-        .isEmpty();
+    assertThat(new PageTreeReference(PageTreeMacro.PAGETREE, Map.of()).parameters()).isEmpty();
 
     var nullValue = new LinkedHashMap<String, String>();
     nullValue.put("root", null);
-    assertThatThrownBy(() -> new PageTreeReference(PageTreeMacro.PAGETREE, null, nullValue))
+    assertThatThrownBy(() -> new PageTreeReference(PageTreeMacro.PAGETREE, nullValue))
         .isInstanceOf(NullPointerException.class)
         .hasMessage("value");
 
     var nullKey = new LinkedHashMap<String, String>();
     nullKey.put(null, "x");
-    assertThatThrownBy(() -> new PageTreeReference(PageTreeMacro.PAGETREE, null, nullKey))
+    assertThatThrownBy(() -> new PageTreeReference(PageTreeMacro.PAGETREE, nullKey))
         .isInstanceOf(NullPointerException.class)
         .hasMessage("key");
   }

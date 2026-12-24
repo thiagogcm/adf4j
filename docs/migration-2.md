@@ -18,13 +18,14 @@
 | `AdfToMarkdown.analyze(...)` returning metadata alone | `AdfAnalysis.analyze(...)`, in `adf4j-core`. Its `AnalysisResult` retains the parse diagnostics; read `metadata()` after checking `isSuccess()`. JSON input is also accepted. |
 | Blank input silently returning empty Markdown | `EMPTY_INPUT` error. Failed conversion has an empty body, even with a configured title. |
 | `toMarkdown(json)` returning a string, on invalid input too | `convert(json).requireSuccess().body()` throws `AdfException` on invalid input. `convert(json)` alone returns the failure as data. |
-| `UnknownNodePolicy.FAIL` throwing `UnknownNodeException` | Failed conversion with `UNKNOWN_NODE_REJECTED` and a JSON Pointer. |
+| `UnknownNodePolicy.FAIL` throwing `UnknownNodeException` | Failed conversion with one `UNKNOWN_NODE_REJECTED`, at its JSON Pointer, for each unknown node. |
 | `new UnknownBlock(type, rawJson)`, `new UnknownInline(...)`, `new UnknownMark(...)` | `UnknownBlock.of(rawJson)` and its siblings, which read `type()` and `attrs()` from the JSON. They throw `IllegalArgumentException` for text that is not the JSON object of an unknown node, so `AdfJson.write(...)` always succeeds. |
 | A child that its parent cannot hold, such as a paragraph directly in a list, vanishing without a trace | Still dropped, with a `MISPLACED_NODE_DROPPED` or `UNKNOWN_NODE_SKIPPED` warning. |
 | Resolver exceptions visible only in logs | `CALLBACK_FAILED` diagnostic; conversion can still succeed using a fallback. |
 | `withMediaResolver(media -> url)` and `withAttachmentResolver(reference -> url)` | `files(file -> url)` answers for both. `file.media()` is the media node, or `null` for an attachment macro, and `file.attachment()` is the inventory entry. It is not called for a media node without an `id`. |
 | `withPageLinkResolver(pageNodeId -> url)` | `pageLinks(link -> url)`, with `link.pageId()`, `link.href()`, and `link.fragment()`. The answer still replaces the whole URL, so [append the fragment](guide.md#rewriting-inter-page-links) to keep it. |
 | `withPageTreeResolver(reference -> entries)` | `pageTrees(request -> entries)`, with the macro in `request.reference()`. |
+| `new PageTreeReference(macro, root, parameters)` and `new ExcerptIncludeReference(page, excerptName, parameters)` | The same without `root` and `excerptName`. `root()` and `excerptName()` now read `parameters`. |
 | `new PageTreeEntry(depth, title, pageNodeId)` | `PageTreeEntry.of(depth, title).withPageId(pageId)`. |
 | Unresolved lookups grouped into page-only collections | One `List<UnresolvedResource>` holds every missing output dependency, with its reason, source pointer, and emitted fallback. Its [kinds](guide.md#unresolved-resources) carry the value that the matching resolver request holds. |
 | `Adf.PanelType`, `Adf.TaskState`, `Adf.StatusColor`, `Adf.MediaLayout`, `Adf.TableLayout`, `Adf.TextAlign` | The same enums at the top level of `dev.nthings.adf4j.ast`, so `import static ...Adf.*` no longer brings them in. |

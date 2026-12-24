@@ -41,6 +41,18 @@ public final class Strings {
     return null;
   }
 
+  /// `value` as an `int`, ignoring surrounding whitespace, or `fallback` when it is not one.
+  public static int parseInt(@Nullable String value, int fallback) {
+    if (value == null) {
+      return fallback;
+    }
+    try {
+      return Integer.parseInt(value.strip());
+    } catch (NumberFormatException _) {
+      return fallback;
+    }
+  }
+
   public static String collapseLineBreaks(String value) {
     return LINE_BREAK.matcher(value).replaceAll(" ");
   }

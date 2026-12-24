@@ -34,7 +34,7 @@ pages: []
 links: []
 mentions: []
 attachments: [AttachmentReferenceRecord{fileId=children-reporting-icon, title=Reporting icon, mediaType=null, downloadUrl=null}]
-pageTrees: [PageTreeReference{macro=CHILDREN, root=null, parameters={allChildren=true}}]
+pageTrees: [PageTreeReference{macro=CHILDREN, parameters={allChildren=true}}]
 excerptIncludes: []
 headings: [OutlineHeading{level=1, text=Reporting icon Reporting Specifications, anchor=reporting-icon-reporting-specifications}]
 ### inline/media-inline-file.json

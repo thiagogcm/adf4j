@@ -85,8 +85,7 @@ class ConfluenceMacroTests {
   void an_excerpt_include_needs_a_source_page() {
     assertThat(classify(MACRO, "excerpt-include", Map.of("", " Page ", "name", " part ")))
         .isEqualTo(
-            new ExcerptInclude(
-                new ExcerptIncludeReference("Page", "part", Map.of("name", " part "))));
+            new ExcerptInclude(new ExcerptIncludeReference("Page", Map.of("name", " part "))));
     assertThat(classify(MACRO, "excerpt-include", Map.of("name", "part"))).isEqualTo(new Other());
     assertThat(classify(MACRO, "excerpt-include", Map.of("", "  "))).isEqualTo(new Other());
   }
