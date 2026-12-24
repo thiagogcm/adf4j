@@ -67,7 +67,11 @@ public final class AdfParsingService {
   }
 
   public ParseResult parse(@Nullable String rawAdf) {
-    var tree = readTree(rawAdf);
+    return parse(readTree(rawAdf));
+  }
+
+  /// Builds the AST of a payload that {@link #readTree} has read.
+  public ParseResult parse(Tree tree) {
     var root = tree.root();
     if (root == null) {
       return new Results.Parsed(null, tree.diagnostics());
