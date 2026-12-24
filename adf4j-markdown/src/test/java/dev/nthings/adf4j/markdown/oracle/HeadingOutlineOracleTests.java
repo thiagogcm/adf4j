@@ -317,6 +317,38 @@ class HeadingOutlineOracleTests {
   }
 
   @Test
+  void a_toc_nests_a_heading_under_the_one_before_it_whatever_levels_they_skip() {
+    var body =
+        CONVERTER
+            .convert(
+                doc(
+                    toc(),
+                    heading(3, text("Preface")),
+                    heading(1, text("One")),
+                    heading(5, text("Deep")),
+                    heading(6, text("Deeper")),
+                    heading(4, text("Back")),
+                    heading(1, text("Two"))))
+            .body();
+
+    assertThat(body)
+        .startsWith(
+            """
+            - [Preface](#preface)
+            - [One](#one)
+              - [Deep](#deep)
+                - [Deeper](#deeper)
+              - [Back](#back)
+            - [Two](#two)
+
+            """);
+    var toc = CommonMarkTestSupport.parsed(body).selectFirst("ul");
+    assertThat(toc.select("li > a").eachText())
+        .containsExactly("Preface", "One", "Deep", "Deeper", "Back", "Two");
+    assertThat(toc.select("ul ul ul a").eachText()).containsExactly("Deeper");
+  }
+
+  @Test
   void a_heading_from_another_page_has_no_generated_anchor() {
     var converter =
         AdfToMarkdown.builder()

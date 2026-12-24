@@ -28,9 +28,9 @@ import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.PageTree;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.Toc;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.ViewPdf;
 import dev.nthings.adf4j.internal.analyze.TocLevelRange;
+import dev.nthings.adf4j.markdown.internal.MarkdownBlocks.NestedItem;
 import dev.nthings.adf4j.metadata.AttachmentReference;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
-import dev.nthings.adf4j.metadata.OutlineHeading;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.result.Diagnostic.Impact;
@@ -168,16 +168,14 @@ final class MacroRenderer {
       return null;
     }
 
-    // The shallowest entry starts at column 0, so a deeper root does not indent into a code block.
-    var baseDepth = entries.stream().mapToInt(PageTreeEntry::depth).min().orElse(0);
-    var lines = new ArrayList<String>();
+    var items = new ArrayList<NestedItem>();
     for (var entry : entries) {
       var label = pageTreeLabel(entry, context);
       if (label != null) {
-        lines.add(MarkdownBlocks.LIST_INDENT.repeat(entry.depth() - baseDepth) + "- " + label);
+        items.add(new NestedItem(entry.depth(), label));
       }
     }
-    return String.join("\n", lines);
+    return MarkdownBlocks.nestedList(items);
   }
 
   // Link when the page id resolves, else the escaped one-line title; null if nothing renders.
@@ -270,20 +268,15 @@ final class MacroRenderer {
   }
 
   private static String renderTocMacro(TocLevelRange range, RenderContext context) {
-    var filtered =
+    var writer = context.session().writer();
+    return MarkdownBlocks.nestedList(
         context.session().headingOutline().headings().stream()
             .filter(heading -> range.includes(heading.level()))
-            .toList();
-
-    var baseLevel = filtered.stream().mapToInt(OutlineHeading::level).min().orElse(1);
-    var lines = new ArrayList<String>();
-    for (var heading : filtered) {
-      lines.add(
-          MarkdownBlocks.LIST_INDENT.repeat(heading.level() - baseLevel)
-              + "- "
-              + context.session().writer().link(heading.text(), "#" + heading.anchor()));
-    }
-    return String.join("\n", lines);
+            .map(
+                heading ->
+                    new NestedItem(
+                        heading.level(), writer.link(heading.text(), "#" + heading.anchor())))
+            .toList());
   }
 
   private static String renderIframeMacro(Iframe iframe, RenderContext context) {
