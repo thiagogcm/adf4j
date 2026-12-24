@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
+import dev.nthings.adf4j.markdown.MarkdownResult;
+import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.result.AdfException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -31,22 +32,20 @@ class DocumentTitleTests {
 
   @Test
   void document_title_is_prepended_as_an_h1_above_the_body() {
-    var titled = AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("My Page"));
-    assertThat(titled.convert(ONE_PARAGRAPH).body())
+    assertThat(convertTitled("My Page", ONE_PARAGRAPH).body())
         .isEqualToNormalizingNewlines("# My Page\n\nbody");
   }
 
   @Test
   void document_title_on_an_empty_document_renders_just_the_heading() {
-    var titled = AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("My Page"));
-    assertThat(titled.convert(EMPTY_DOC).body()).isEqualToNormalizingNewlines("# My Page");
+    assertThat(convertTitled("My Page", EMPTY_DOC).body())
+        .isEqualToNormalizingNewlines("# My Page");
   }
 
   @Test
   void failed_conversion_never_emits_a_publishable_title() {
-    var titled = AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("My Page"));
     for (var input : List.of("   ", "{\"type\":\"paragraph\",\"version\":1,\"content\":[]}")) {
-      var result = titled.convert(input);
+      var result = convertTitled("My Page", input);
       assertThat(result.isSuccess()).isFalse();
       assertThat(result.body()).isEmpty();
       assertThatThrownBy(result::requireSuccess).isInstanceOf(AdfException.class);
@@ -55,44 +54,38 @@ class DocumentTitleTests {
 
   @Test
   void document_title_collapses_newlines_to_a_single_line_heading() {
-    var titled =
-        AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("Line one\nLine two"));
-    assertThat(titled.convert(ONE_PARAGRAPH).body())
+    assertThat(convertTitled("Line one\nLine two", ONE_PARAGRAPH).body())
         .isEqualToNormalizingNewlines("# Line one Line two\n\nbody");
   }
 
   @Test
   void blank_document_title_emits_no_heading() {
-    var blank = AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("   "));
-    assertThat(blank.convert(ONE_PARAGRAPH).body()).isEqualToNormalizingNewlines("body");
+    assertThat(convertTitled("   ", ONE_PARAGRAPH).body()).isEqualToNormalizingNewlines("body");
   }
 
   @Test
   void document_title_escapes_markdown_and_html_punctuation() {
-    var titled = AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("<b> & *x*"));
-    assertThat(titled.convert(ONE_PARAGRAPH).body())
+    assertThat(convertTitled("<b> & *x*", ONE_PARAGRAPH).body())
         .isEqualToNormalizingNewlines("# \\<b> \\& \\*x\\*\n\nbody");
   }
 
   @Test
   void document_title_of_dashes_stays_literal_text_not_a_thematic_break() {
-    var titled = AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("---"));
-    assertThat(titled.convert(ONE_PARAGRAPH).body()).isEqualToNormalizingNewlines("# ---\n\nbody");
+    assertThat(convertTitled("---", ONE_PARAGRAPH).body())
+        .isEqualToNormalizingNewlines("# ---\n\nbody");
   }
 
   @Test
   void document_title_ending_in_a_backslash_escapes_it_and_cannot_escape_the_line_end() {
-    var titled = AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("Title\\"));
-    assertThat(titled.convert(ONE_PARAGRAPH).body())
+    assertThat(convertTitled("Title\\", ONE_PARAGRAPH).body())
         .isEqualToNormalizingNewlines("# Title\\\\\n\nbody");
   }
 
   @Test
   void document_title_is_unaffected_by_html_visual_marks() {
-    var titled =
-        AdfToMarkdown.with(
-            ConversionOptions.defaults().withDocumentTitle("My Page").withHtmlVisualMarks(true));
-    assertThat(titled.convert(ONE_PARAGRAPH).body())
+    var converter = AdfToMarkdown.builder().markdown(m -> m.htmlVisualMarks(true)).build();
+    var context = DocumentContext.empty().withTitle("My Page");
+    assertThat(converter.convert(ONE_PARAGRAPH, context).body())
         .isEqualToNormalizingNewlines("# My Page\n\nbody");
   }
 
@@ -112,8 +105,11 @@ class DocumentTitleTests {
           ]
         }
         """;
-    var titled = AdfToMarkdown.with(ConversionOptions.defaults().withDocumentTitle("My Page"));
-    assertThat(titled.convert(adf).body())
+    assertThat(convertTitled("My Page", adf).body())
         .isEqualToNormalizingNewlines("# My Page\n\n# Body Heading");
+  }
+
+  private static MarkdownResult convertTitled(String title, String adf) {
+    return AdfToMarkdown.create().convert(adf, DocumentContext.empty().withTitle(title));
   }
 }

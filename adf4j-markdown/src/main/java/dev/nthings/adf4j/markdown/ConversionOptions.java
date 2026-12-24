@@ -1,166 +1,44 @@
 package dev.nthings.adf4j.markdown;
 
+import dev.nthings.adf4j.internal.resource.ResourceResolvers;
 import dev.nthings.adf4j.markdown.internal.ConversionConfig;
-import dev.nthings.adf4j.options.AttachmentEntry;
+import dev.nthings.adf4j.markdown.internal.ConversionOptionsRecord;
 import dev.nthings.adf4j.options.DocumentContext;
-import dev.nthings.adf4j.options.ExcerptResolver;
-import dev.nthings.adf4j.options.FileResolver;
-import dev.nthings.adf4j.options.PageLinkResolver;
-import dev.nthings.adf4j.options.PageTreeResolver;
-import dev.nthings.adf4j.options.ResourceResolvers;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.List;
-import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/// Immutable conversion configuration: shared unknown-node policy, Markdown policy, per-document
-/// data, and Java callbacks.
-public record ConversionOptions(
-    UnknownNodePolicy unknownNodePolicy,
-    MarkdownOptions markdown,
-    DocumentContext context,
-    ResolverHooks resolvers) {
-  public ConversionOptions {
-    Objects.requireNonNull(unknownNodePolicy, "unknownNodePolicy");
-    Objects.requireNonNull(markdown, "markdown");
-    Objects.requireNonNull(context, "context");
-    Objects.requireNonNull(resolvers, "resolvers");
-  }
+/// The portable JSON configuration that the CLI and WASM also read. It holds converter options and
+/// the context of one document:
+///
+/// ```java
+/// var options = ConversionOptions.fromJson(configJson);
+/// var converter = options.toBuilder().build();
+/// var result = converter.convert(json, options.context());
+/// ```
+public sealed interface ConversionOptions permits ConversionOptionsRecord {
 
-  /// Reads the portable `{ unknownNodePolicy, markdown, context }` JSON shared with the CLI and
-  /// WASM.
-  ///
-  /// Null or blank input yields defaults. Invalid input throws `AdfException` with one
+  /// Reads `{ unknownNodePolicy, markdown, context }`. A missing key keeps its default, and so does
+  /// everything when the input is null or blank. Invalid input throws `AdfException` with one
   /// `INVALID_OPTIONS` diagnostic.
-  public static ConversionOptions fromJson(@Nullable String json) {
+  static ConversionOptions fromJson(@Nullable String json) {
     return ConversionConfig.read(json);
   }
 
-  public static ConversionOptions defaults() {
-    return new ConversionOptions(
-        UnknownNodePolicy.PLACEHOLDER,
-        MarkdownOptions.defaults(),
-        DocumentContext.defaults(),
-        ResolverHooks.defaults());
-  }
+  UnknownNodePolicy unknownNodes();
 
-  public ConversionOptions withUnknownNodePolicy(UnknownNodePolicy value) {
-    return new ConversionOptions(value, markdown, context, resolvers);
-  }
+  MarkdownOptions markdown();
 
-  public ConversionOptions withMarkdown(MarkdownOptions value) {
-    return new ConversionOptions(unknownNodePolicy, value, context, resolvers);
-  }
+  /// The document that `context` describes, to pass with its ADF.
+  DocumentContext context();
 
-  public ConversionOptions withContext(DocumentContext value) {
-    return new ConversionOptions(unknownNodePolicy, markdown, value, resolvers);
-  }
-
-  public ConversionOptions withResolvers(ResolverHooks value) {
-    return new ConversionOptions(unknownNodePolicy, markdown, context, value);
-  }
-
-  public ResourceResolvers resourceResolvers() {
-    return resolvers.resources();
-  }
-
-  public ConversionOptions withResourceResolvers(ResourceResolvers value) {
-    return withResolvers(resolvers.withResources(value));
-  }
-
-  public boolean imageSizeAttributes() {
-    return markdown.imageSizeAttributes();
-  }
-
-  public ConversionOptions withImageSizeAttributes(boolean value) {
-    return withMarkdown(markdown.withImageSizeAttributes(value));
-  }
-
-  public TableFallback tableFallback() {
-    return markdown.tableFallback();
-  }
-
-  public ConversionOptions withTableFallback(TableFallback value) {
-    return withMarkdown(markdown.withTableFallback(value));
-  }
-
-  public boolean htmlVisualMarks() {
-    return markdown.htmlVisualMarks();
-  }
-
-  public ConversionOptions withHtmlVisualMarks(boolean value) {
-    return withMarkdown(markdown.withHtmlVisualMarks(value));
-  }
-
-  public boolean collapseHardBreaks() {
-    return markdown.collapseHardBreaks();
-  }
-
-  public ConversionOptions withCollapseHardBreaks(boolean value) {
-    return withMarkdown(markdown.withCollapseHardBreaks(value));
-  }
-
-  public boolean escapeParentheses() {
-    return markdown.escapeParentheses();
-  }
-
-  public ConversionOptions withEscapeParentheses(boolean value) {
-    return withMarkdown(markdown.withEscapeParentheses(value));
-  }
-
-  public @Nullable List<AttachmentEntry> attachments() {
-    return context.attachments();
-  }
-
-  public ConversionOptions withAttachments(@Nullable List<AttachmentEntry> value) {
-    return withContext(new DocumentContext(value, context.title()));
-  }
-
-  public @Nullable String documentTitle() {
-    return context.title();
-  }
-
-  public ConversionOptions withDocumentTitle(@Nullable String value) {
-    return withContext(new DocumentContext(context.attachments(), value));
-  }
-
-  public @Nullable FileResolver fileResolver() {
-    return resolvers.fileResolver();
-  }
-
-  public ConversionOptions withFileResolver(@Nullable FileResolver value) {
-    return withResourceResolvers(resolvers.resources().withFileResolver(value));
-  }
-
-  public @Nullable PageLinkResolver pageLinkResolver() {
-    return resolvers.pageLinkResolver();
-  }
-
-  public ConversionOptions withPageLinkResolver(@Nullable PageLinkResolver value) {
-    return withResourceResolvers(resolvers.resources().withPageLinkResolver(value));
-  }
-
-  public @Nullable PageTreeResolver pageTreeResolver() {
-    return resolvers.pageTreeResolver();
-  }
-
-  public ConversionOptions withPageTreeResolver(@Nullable PageTreeResolver value) {
-    return withResourceResolvers(resolvers.resources().withPageTreeResolver(value));
-  }
-
-  public @Nullable ExcerptResolver excerptResolver() {
-    return resolvers.excerptResolver();
-  }
-
-  public ConversionOptions withExcerptResolver(@Nullable ExcerptResolver value) {
-    return withResourceResolvers(resolvers.resources().withExcerptResolver(value));
-  }
-
-  public List<ExtensionRenderer> extensionRenderers() {
-    return resolvers.extensionRenderers();
-  }
-
-  public ConversionOptions withExtensionRenderers(List<ExtensionRenderer> value) {
-    return withResolvers(resolvers.withExtensionRenderers(value));
+  /// A converter builder that starts from these options. Resolvers exist only in Java, so add them
+  /// here.
+  default AdfToMarkdown.Builder toBuilder() {
+    return switch (this) {
+      case ConversionOptionsRecord options ->
+          new AdfToMarkdown.Builder(
+              options.unknownNodes(), options.markdown(), ResourceResolvers.none(), List.of());
+    };
   }
 }

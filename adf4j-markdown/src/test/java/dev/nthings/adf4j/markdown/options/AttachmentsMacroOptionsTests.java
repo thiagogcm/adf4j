@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.options.AttachmentEntry;
+import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -35,8 +35,8 @@ class AttachmentsMacroOptionsTests {
           AttachmentEntry.of("file-1").withTitle("spec.pdf").withMediaType("application/pdf"),
           AttachmentEntry.of("file-2").withTitle("diagram.png").withMediaType("image/png"));
 
-  private static ConversionOptions withInventory(List<AttachmentEntry> references) {
-    return ConversionOptions.defaults().withAttachments(references);
+  private static DocumentContext withInventory(List<AttachmentEntry> attachments) {
+    return DocumentContext.empty().withAttachments(attachments);
   }
 
   @Test
@@ -56,7 +56,7 @@ class AttachmentsMacroOptionsTests {
 
   @Test
   void a_supplied_inventory_expands_to_a_list_of_attachment_links() {
-    var result = AdfToMarkdown.with(withInventory(INVENTORY)).convert(ATTACHMENTS_MACRO);
+    var result = AdfToMarkdown.create().convert(ATTACHMENTS_MACRO, withInventory(INVENTORY));
 
     assertThat(result.body())
         .isEqualTo(
@@ -70,11 +70,12 @@ class AttachmentsMacroOptionsTests {
 
   @Test
   void a_file_resolver_supplies_the_link_destinations() {
-    var options =
-        withInventory(INVENTORY)
-            .withFileResolver(request -> "files/" + request.attachment().title());
+    var converter =
+        AdfToMarkdown.builder()
+            .resolvers(r -> r.files(request -> "files/" + request.attachment().title()))
+            .build();
 
-    var result = AdfToMarkdown.with(options).convert(ATTACHMENTS_MACRO);
+    var result = converter.convert(ATTACHMENTS_MACRO, withInventory(INVENTORY));
 
     assertThat(result.body())
         .isEqualTo(
@@ -85,7 +86,7 @@ class AttachmentsMacroOptionsTests {
 
   @Test
   void an_authoritative_empty_inventory_renders_as_nothing() {
-    var result = AdfToMarkdown.with(withInventory(List.of())).convert(ATTACHMENTS_MACRO);
+    var result = AdfToMarkdown.create().convert(ATTACHMENTS_MACRO, withInventory(List.of()));
 
     assertThat(result.body()).isEmpty();
     assertThat(result.diagnostics()).isEmpty();
@@ -97,9 +98,7 @@ class AttachmentsMacroOptionsTests {
         List.of(
             AttachmentEntry.of("file-1").withDownloadUrl("https://cdn.example.com/1"),
             AttachmentEntry.of("file-2").withTitle("  "));
-    var converter = AdfToMarkdown.with(withInventory(inventory));
-
-    var result = converter.convert(ATTACHMENTS_MACRO);
+    var result = AdfToMarkdown.create().convert(ATTACHMENTS_MACRO, withInventory(inventory));
 
     assertThat(result.body())
         .isEqualTo(
@@ -118,7 +117,7 @@ class AttachmentsMacroOptionsTests {
                 .withTitle(" REPORT.pdf ")
                 .withMediaType("application/pdf"));
 
-    var result = AdfToMarkdown.with(withInventory(inventory)).convert(ATTACHMENTS_MACRO);
+    var result = AdfToMarkdown.create().convert(ATTACHMENTS_MACRO, withInventory(inventory));
 
     assertThat(result.body())
         .isEqualTo(

@@ -2,7 +2,7 @@ package dev.nthings.adf4j.cli;
 
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
+import dev.nthings.adf4j.options.DocumentContext;
 import java.util.List;
 import java.util.StringJoiner;
 import org.aesh.command.CommandDefinition;
@@ -40,8 +40,8 @@ public class AnalyzeCommand extends Adf4jSubcommand {
     var selected = selectedSections();
     var json = new CliJson();
     var parsed = parseInput();
-    var options = ConversionOptions.defaults().withAttachments(attachments.read(json));
-    var metadata = AdfToMarkdown.with(options).analyze(parsed);
+    var context = DocumentContext.of(null, attachments.read(json));
+    var metadata = AdfToMarkdown.create().analyze(parsed, context);
 
     var result = json.result(metadata);
     var sections = ((ObjectNode) result.get("metadata")).retain(selected);

@@ -7,7 +7,6 @@ import static dev.nthings.adf4j.markdown.testing.AdfSnippets.text;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import dev.nthings.adf4j.markdown.MarkdownResult;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
@@ -82,27 +81,27 @@ class ExtensionRendererOptionsTests {
 
   @Test
   void a_custom_renderer_renders_a_block_extension() {
-    var options =
-        ConversionOptions.defaults()
-            .withExtensionRenderers(
-                List.of(jiraIssue("[%1$s](https://jira.example.com/browse/%1$s)")));
-    var markdown = AdfToMarkdown.with(options).convert(BLOCK_EXTENSION).body().strip();
+    var converter =
+        AdfToMarkdown.builder()
+            .resolvers(r -> r.extensions(jiraIssue("[%1$s](https://jira.example.com/browse/%1$s)")))
+            .build();
+    var markdown = converter.convert(BLOCK_EXTENSION).body().strip();
 
     assertThat(markdown).isEqualTo("[PROJ-42](https://jira.example.com/browse/PROJ-42)");
   }
 
   @Test
   void a_custom_renderer_renders_an_inline_extension() {
-    var options = ConversionOptions.defaults().withExtensionRenderers(List.of(jiraIssue("#%s")));
-    var markdown = AdfToMarkdown.with(options).convert(INLINE_EXTENSION).body().strip();
+    var converter = AdfToMarkdown.builder().resolvers(r -> r.extensions(jiraIssue("#%s"))).build();
+    var markdown = converter.convert(INLINE_EXTENSION).body().strip();
 
     assertThat(markdown).isEqualTo("See #PROJ-7");
   }
 
   @Test
   void a_renderer_that_declines_falls_through_to_the_default() {
-    var options = ConversionOptions.defaults().withExtensionRenderers(List.of((_, _) -> null));
-    var markdown = AdfToMarkdown.with(options).convert(BLOCK_EXTENSION).body().strip();
+    var converter = AdfToMarkdown.builder().resolvers(r -> r.extensions((_, _) -> null)).build();
+    var markdown = converter.convert(BLOCK_EXTENSION).body().strip();
 
     assertThat(markdown).isEqualTo("\\[Extension: com.acme.macros/jira-issue\\]");
   }
@@ -113,18 +112,19 @@ class ExtensionRendererOptionsTests {
         (_, _) -> {
           throw new RuntimeException("boom");
         };
-    var options = ConversionOptions.defaults().withExtensionRenderers(List.of(throwing));
-    var markdown = AdfToMarkdown.with(options).convert(BLOCK_EXTENSION).body().strip();
+    var converter = AdfToMarkdown.builder().resolvers(r -> r.extensions(throwing)).build();
+    var markdown = converter.convert(BLOCK_EXTENSION).body().strip();
 
     assertThat(markdown).isEqualTo("\\[Extension: com.acme.macros/jira-issue\\]");
   }
 
   @Test
   void renderers_are_consulted_in_order_and_the_first_match_wins() {
-    var options =
-        ConversionOptions.defaults()
-            .withExtensionRenderers(List.of(jiraIssue("first:%s"), jiraIssue("second:%s")));
-    var markdown = AdfToMarkdown.with(options).convert(BLOCK_EXTENSION).body().strip();
+    var converter =
+        AdfToMarkdown.builder()
+            .resolvers(r -> r.extensions(jiraIssue("first:%s"), jiraIssue("second:%s")))
+            .build();
+    var markdown = converter.convert(BLOCK_EXTENSION).body().strip();
 
     assertThat(markdown).isEqualTo("first:PROJ-42");
   }
@@ -220,11 +220,12 @@ class ExtensionRendererOptionsTests {
         };
 
     for (var renderer : List.<ExtensionRenderer>of((_, c) -> c.renderBody(), catching)) {
-      var options =
-          ConversionOptions.defaults()
-              .withUnknownNodePolicy(UnknownNodePolicy.FAIL)
-              .withExtensionRenderers(List.of(renderer));
-      var result = AdfToMarkdown.with(options).convert(lossy);
+      var converter =
+          AdfToMarkdown.builder()
+              .unknownNodes(UnknownNodePolicy.FAIL)
+              .resolvers(r -> r.extensions(renderer))
+              .build();
+      var result = converter.convert(lossy);
 
       assertThat(result.isSuccess()).isFalse();
       assertThat(result.body()).isEmpty();
@@ -289,7 +290,7 @@ class ExtensionRendererOptionsTests {
   }
 
   private static MarkdownResult convert(String adf, ExtensionRenderer... renderers) {
-    var options = ConversionOptions.defaults().withExtensionRenderers(List.of(renderers));
-    return AdfToMarkdown.with(options).convert(adf);
+    var converter = AdfToMarkdown.builder().resolvers(r -> r.extensions(renderers)).build();
+    return converter.convert(adf);
   }
 }

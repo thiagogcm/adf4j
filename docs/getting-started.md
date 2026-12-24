@@ -41,7 +41,7 @@ AdfToMarkdown converter = AdfToMarkdown.create();
 String markdown = converter.convert(adfJson).requireSuccess().body();
 ```
 
-`AdfToMarkdown` is immutable, thread-safe, and cheap to create: a converter holds only its options. When resolver state differs by document, bind a converter per document with `AdfToMarkdown.with(options)`.
+`AdfToMarkdown` is immutable and thread-safe, so one converter can serve many documents. To change options, supply resolvers, or pass a title and attachments, see [Configuring a conversion](./guide.md#configuring-a-conversion).
 
 ## Example
 

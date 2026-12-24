@@ -15,7 +15,6 @@ import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.FileRequest;
 import dev.nthings.adf4j.options.PageTreeEntry;
-import dev.nthings.adf4j.options.ResourceResolvers;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.ArrayList;
@@ -40,7 +39,7 @@ class ResourceResolverTests {
   void a_media_node_url_wins_without_calling_the_file_hook() {
     var resolver =
         resolver(
-            ResourceResolvers.defaults()
+            ResourceResolvers.none()
                 .withFileResolver(
                     request -> {
                       throw new AssertionError("file hook must not run");
@@ -55,7 +54,7 @@ class ResourceResolverTests {
   void a_media_node_without_a_file_id_does_not_call_the_file_hook() {
     var resolver =
         resolver(
-            ResourceResolvers.defaults()
+            ResourceResolvers.none()
                 .withFileResolver(
                     request -> {
                       throw new AssertionError("file hook must not run");
@@ -75,7 +74,7 @@ class ResourceResolverTests {
             .withDownloadUrl("inventory/abc.png");
     var resolver =
         resolver(
-            ResourceResolvers.defaults()
+            ResourceResolvers.none()
                 .withFileResolver(
                     request -> {
                       requests.add(request);
@@ -101,7 +100,7 @@ class ResourceResolverTests {
     var requests = new ArrayList<FileRequest>();
     var resolver =
         resolver(
-            ResourceResolvers.defaults()
+            ResourceResolvers.none()
                 .withFileResolver(
                     request -> {
                       requests.add(request);
@@ -119,7 +118,7 @@ class ResourceResolverTests {
             .withTitle("diagram.png")
             .withMediaType("image/png")
             .withDownloadUrl("inventory/abc.png");
-    var resolver = resolver(ResourceResolvers.defaults().withFileResolver(request -> "  "), entry);
+    var resolver = resolver(ResourceResolvers.none().withFileResolver(request -> "  "), entry);
 
     assertThat(resolver.mediaSource(media("abc", "collection"), "/content/0"))
         .isEqualTo("inventory/abc.png");
@@ -135,7 +134,7 @@ class ResourceResolverTests {
             .withDownloadUrl("inventory/abc.png");
     var resolver =
         resolver(
-            ResourceResolvers.defaults()
+            ResourceResolvers.none()
                 .withFileResolver(
                     request -> {
                       throw new IllegalStateException("file offline");
@@ -158,7 +157,7 @@ class ResourceResolverTests {
 
   @Test
   void media_without_any_source_is_null_and_has_no_answer() {
-    var resolver = resolver(ResourceResolvers.defaults());
+    var resolver = resolver(ResourceResolvers.none());
 
     assertThat(resolver.mediaSource(media("abc", "collection"), "/content/0")).isNull();
     assertThat(callbacks.reasonSince(0)).isEqualTo(UnresolvedResource.Reason.NO_ANSWER);
@@ -167,11 +166,10 @@ class ResourceResolverTests {
   @Test
   void unknown_and_empty_inventories_both_leave_media_without_a_download_url() {
     var unknown =
-        new ResourceResolver(
-            ResourceResolvers.defaults(), AttachmentInventory.from(null), callbacks);
+        new ResourceResolver(ResourceResolvers.none(), AttachmentInventory.from(null), callbacks);
     var empty =
         new ResourceResolver(
-            ResourceResolvers.defaults(), AttachmentInventory.from(List.of()), callbacks);
+            ResourceResolvers.none(), AttachmentInventory.from(List.of()), callbacks);
 
     assertThat(unknown.mediaSource(media("abc", "collection"), "/content/0")).isNull();
     assertThat(empty.mediaSource(media("abc", "collection"), "/content/0")).isNull();
@@ -187,7 +185,7 @@ class ResourceResolverTests {
             .withDownloadUrl("inventory/guide.pdf");
     var resolver =
         resolver(
-            ResourceResolvers.defaults()
+            ResourceResolvers.none()
                 .withFileResolver(
                     request -> {
                       requests.add(request);
@@ -214,7 +212,7 @@ class ResourceResolverTests {
             .withTitle("guide.pdf")
             .withMediaType("application/pdf")
             .withDownloadUrl("inventory/guide.pdf");
-    var resolver = resolver(ResourceResolvers.defaults().withFileResolver(request -> null));
+    var resolver = resolver(ResourceResolvers.none().withFileResolver(request -> null));
 
     assertThat(resolver.attachmentSource(AttachmentReferenceRecord.of(entry), "/content/0"))
         .isEqualTo("inventory/guide.pdf");
@@ -224,7 +222,7 @@ class ResourceResolverTests {
   void an_attachment_without_any_source_is_null_and_has_no_answer() {
     var entry =
         AttachmentEntry.of("file-1").withTitle("guide.pdf").withMediaType("application/pdf");
-    var resolver = resolver(ResourceResolvers.defaults());
+    var resolver = resolver(ResourceResolvers.none());
 
     assertThat(resolver.attachmentSource(AttachmentReferenceRecord.of(entry), "/content/0"))
         .isNull();
@@ -238,7 +236,7 @@ class ResourceResolverTests {
             .withTitle("guide.pdf")
             .withMediaType("application/pdf")
             .withDownloadUrl("  ");
-    var resolver = resolver(ResourceResolvers.defaults());
+    var resolver = resolver(ResourceResolvers.none());
 
     assertThat(resolver.attachmentSource(AttachmentReferenceRecord.of(entry), "/content/0"))
         .isNull();
@@ -247,8 +245,7 @@ class ResourceResolverTests {
   @Test
   void page_href_rewrites_page_links_and_keeps_other_urls() {
     var resolver =
-        resolver(
-            ResourceResolvers.defaults().withPageLinkResolver(link -> "pages/" + link.pageId()));
+        resolver(ResourceResolvers.none().withPageLinkResolver(link -> "pages/" + link.pageId()));
 
     assertThat(resolver.linkedPageId(PAGE_URL, Attributes.empty())).isEqualTo("12345");
     assertThat(resolver.pageHref(PAGE_URL, Attributes.empty(), "/content/0"))
@@ -260,7 +257,7 @@ class ResourceResolverTests {
 
   @Test
   void page_href_without_a_resolver_returns_the_original_and_calls_nothing() {
-    var resolver = resolver(ResourceResolvers.defaults());
+    var resolver = resolver(ResourceResolvers.none());
 
     assertThat(resolver.linkedPageId(PAGE_URL, Attributes.empty())).isNull();
     assertThat(resolver.pageHref(PAGE_URL, Attributes.empty(), "/content/0")).isEqualTo(PAGE_URL);
@@ -271,7 +268,7 @@ class ResourceResolverTests {
   void a_blank_or_absent_page_id_does_not_call_the_page_hook() {
     var resolver =
         resolver(
-            ResourceResolvers.defaults()
+            ResourceResolvers.none()
                 .withPageLinkResolver(
                     link -> {
                       throw new AssertionError("page hook must not run");
@@ -287,7 +284,7 @@ class ResourceResolverTests {
   void a_failing_page_hook_keeps_the_original_href_and_records_the_failure() {
     var resolver =
         resolver(
-            ResourceResolvers.defaults()
+            ResourceResolvers.none()
                 .withPageLinkResolver(
                     link -> {
                       throw new IllegalStateException("page offline");
@@ -309,7 +306,7 @@ class ResourceResolverTests {
 
   @Test
   void a_declined_page_hook_has_no_answer() {
-    var resolver = resolver(ResourceResolvers.defaults().withPageLinkResolver(link -> null));
+    var resolver = resolver(ResourceResolvers.none().withPageLinkResolver(link -> null));
 
     assertThat(resolver.pageLink("12345", null, "/content/0")).isNull();
     assertThat(callbacks.reasonSince(0)).isEqualTo(UnresolvedResource.Reason.NO_ANSWER);
@@ -321,7 +318,7 @@ class ResourceResolverTests {
     var entries = List.of(PageTreeEntry.of(0, "A *literal* title").withPageId("456"));
     var resolver =
         resolver(
-            ResourceResolvers.defaults()
+            ResourceResolvers.none()
                 .withPageTreeResolver(
                     request -> {
                       assertThat(request.reference()).isSameAs(reference);
@@ -337,13 +334,13 @@ class ResourceResolverTests {
   void an_empty_page_tree_is_distinct_from_an_absent_or_declined_answer() {
     var reference = new PageTreeReference(PageTreeMacro.PAGETREE, null, Map.of());
 
-    assertThat(resolver(ResourceResolvers.defaults()).pageTree(reference, "/content/0")).isNull();
+    assertThat(resolver(ResourceResolvers.none()).pageTree(reference, "/content/0")).isNull();
     assertThat(
-            resolver(ResourceResolvers.defaults().withPageTreeResolver(request -> null))
+            resolver(ResourceResolvers.none().withPageTreeResolver(request -> null))
                 .pageTree(reference, "/content/0"))
         .isNull();
     assertThat(
-            resolver(ResourceResolvers.defaults().withPageTreeResolver(request -> List.of()))
+            resolver(ResourceResolvers.none().withPageTreeResolver(request -> List.of()))
                 .pageTree(reference, "/content/0"))
         .isEmpty();
     assertThat(failures).isEmpty();
@@ -354,7 +351,7 @@ class ResourceResolverTests {
     var reference = new PageTreeReference(PageTreeMacro.PAGETREE, null, Map.of());
     var resolver =
         resolver(
-            ResourceResolvers.defaults()
+            ResourceResolvers.none()
                 .withPageTreeResolver(
                     request -> {
                       throw new IllegalStateException("hierarchy offline");
@@ -378,15 +375,15 @@ class ResourceResolverTests {
     var reference = new ExcerptIncludeReference("Overview", "summary", Map.of());
     var definition = new ExcerptDefinition("summary", List.of(Adf.paragraph("Hello")));
 
-    assertThat(resolver(ResourceResolvers.defaults()).excerpt(reference, "/content/0")).isNull();
+    assertThat(resolver(ResourceResolvers.none()).excerpt(reference, "/content/0")).isNull();
     assertThat(
-            resolver(ResourceResolvers.defaults().withExcerptResolver(request -> definition))
+            resolver(ResourceResolvers.none().withExcerptResolver(request -> definition))
                 .excerpt(reference, "/content/0"))
         .isSameAs(definition);
 
     var failing =
         resolver(
-            ResourceResolvers.defaults()
+            ResourceResolvers.none()
                 .withExcerptResolver(
                     request -> {
                       throw new IllegalStateException("store down");

@@ -10,7 +10,6 @@ import static dev.nthings.adf4j.markdown.testing.AdfSnippets.text;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -105,8 +104,8 @@ class VisualMarkOptionsTests {
 
   @Test
   void opt_in_combines_multiple_visual_marks_into_one_span() {
-    var options = ConversionOptions.defaults().withHtmlVisualMarks(true);
-    var markdown = AdfToMarkdown.with(options).convert(COLOR_AND_BACKGROUND).body().strip();
+    var converter = AdfToMarkdown.builder().markdown(m -> m.htmlVisualMarks(true)).build();
+    var markdown = converter.convert(COLOR_AND_BACKGROUND).body().strip();
 
     assertThat(markdown)
         .isEqualTo("<span style=\"color:#ff0000; background-color:#00ff00\">marked</span>");
@@ -114,16 +113,16 @@ class VisualMarkOptionsTests {
 
   @Test
   void opt_in_preserves_font_size_keyword() {
-    var options = ConversionOptions.defaults().withHtmlVisualMarks(true);
-    var markdown = AdfToMarkdown.with(options).convert(FONT_SIZE).body().strip();
+    var converter = AdfToMarkdown.builder().markdown(m -> m.htmlVisualMarks(true)).build();
+    var markdown = converter.convert(FONT_SIZE).body().strip();
 
     assertThat(markdown).isEqualTo("<span style=\"font-size:small\">tiny</span>");
   }
 
   @Test
   void opt_in_wraps_a_centered_block_in_a_div() {
-    var options = ConversionOptions.defaults().withHtmlVisualMarks(true);
-    var markdown = AdfToMarkdown.with(options).convert(CENTERED_PARAGRAPH).body().strip();
+    var converter = AdfToMarkdown.builder().markdown(m -> m.htmlVisualMarks(true)).build();
+    var markdown = converter.convert(CENTERED_PARAGRAPH).body().strip();
 
     assertThat(markdown).isEqualTo("<div align=\"center\">\n\nmiddle\n\n</div>");
   }
@@ -135,7 +134,9 @@ class VisualMarkOptionsTests {
   }
 
   private static String visual(String json) {
-    return AdfToMarkdown.with(ConversionOptions.defaults().withHtmlVisualMarks(true))
+    return AdfToMarkdown.builder()
+        .markdown(m -> m.htmlVisualMarks(true))
+        .build()
         .convert(json)
         .body();
   }

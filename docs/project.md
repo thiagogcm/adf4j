@@ -21,7 +21,7 @@ The public entry point is `AdfToMarkdown`:
 
 **Three phases:** Conversion runs parse, analyze, then render. Analysis builds the heading outline and metadata before rendering, which lets table-of-contents macros and unique heading anchors work in a single forward render pass.
 
-**Cheap converters:** `AdfToMarkdown` is immutable and thread-safe, and an instance is just its bound options over one process-wide pipeline. When a page needs different resolver state, bind a converter for it with `AdfToMarkdown.with(options)`.
+**Reusable converters:** `AdfToMarkdown` is immutable and thread-safe, and an instance is just its options and callbacks over one process-wide pipeline. The title and attachments of each document go with the call, in a `DocumentContext`.
 
 **Safe defaults:** Input is treated as untrusted. JSON depth is bounded, URL schemes are sanitized, and resolver failures fall back to placeholders instead of aborting the whole document.
 

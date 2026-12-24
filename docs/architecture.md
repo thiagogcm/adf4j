@@ -8,7 +8,7 @@ This document describes adf4j internals for contributors and advanced integrator
 2. **Visible loss:** Report each occurrence once, with its cause, its position, and what it did to the output.
 3. **Safe defaults:** Treat ADF as untrusted input. Bound parser depth, sanitize URL schemes, and isolate callback failures.
 4. **Small public API:** Export a focused JPMS surface and keep implementation packages internal.
-5. **Cheap converters:** A converter is immutable and holds only its options, so binding one per document costs nothing. The pipeline behind it is process-wide and stateless.
+5. **Reusable converters:** A converter is immutable and holds only options and callbacks. What differs by document arrives with each call. The pipeline behind it is process-wide and stateless.
 
 ## System context
 
@@ -23,7 +23,7 @@ flowchart LR
     engine --> diag["Diagnostics"]
     engine -->|resolver callbacks| host["Host application"]
     host -->|URLs, page trees, excerpts| engine
-    host -->|ConversionOptions, attachment inventory| api
+    host -->|ADF, DocumentContext| api
     cli["adf4j-cli"] --> api
     wasm["adf4j-wasm"] --> api
 ```
@@ -55,8 +55,8 @@ Only the three library artifacts are published to Maven Central. `adf4j-markdown
 | --- | --- |
 | `dev.nthings.adf4j` | `AdfJson`. |
 | `dev.nthings.adf4j.ast` | Public AST records. |
-| `dev.nthings.adf4j.markdown` | `AdfToMarkdown`, `ConversionOptions`, `MarkdownOptions`, `MarkdownResult`, `TableFallback`, and the Markdown-valued hook `ExtensionRenderer` with its `ExtensionContext`. |
-| `dev.nthings.adf4j.options` | Renderer-neutral `UnknownNodePolicy`, `DocumentContext`, `ResourceResolvers`, and the resolver hooks. |
+| `dev.nthings.adf4j.markdown` | `AdfToMarkdown` and its builder, `MarkdownOptions`, `MarkdownResult`, `TableFallback`, the portable `ConversionOptions`, and the Markdown-valued hook `ExtensionRenderer` with its `ExtensionContext`. |
+| `dev.nthings.adf4j.options` | Renderer-neutral `UnknownNodePolicy`, `DocumentContext`, and the resolver hooks. |
 | `dev.nthings.adf4j.result` | `ConversionResult`, `ParseResult`, `Diagnostic`, `UnresolvedResource`, `AnalysisResult`, `ValidationResult`, `AdfException`. |
 | `dev.nthings.adf4j.metadata` | `ContentMetadata` and the values it lists, such as `AttachmentReference` and `OutlineHeading`. |
 | `dev.nthings.adf4j.validation` | `AdfValidation` and the bundled ADF schema. |
@@ -71,7 +71,7 @@ Packages named `internal` are implementation detail. JPMS enforces that boundary
 flowchart LR
     json["ADF JSON"] --> parse["Parse<br/>AdfParsingService"]
     parse --> ast["AdfDocument + parse diagnostics"]
-    options["ConversionOptions +<br/>AttachmentInventory"] --> analyze
+    options["Converter options +<br/>DocumentContext"] --> analyze
     options --> render
     ast --> analyze["Analyze<br/>AdfDocumentAnalyzer"]
     analyze --> outline["Heading outline"]
@@ -104,7 +104,7 @@ Public methods expose the pipeline at different depths:
 - `convert(String)` runs all three phases.
 - `convert(ParseResult|AdfDocument|ExcerptDefinition)` runs analyze and render.
 
-`convert(ParseResult)` lets callers parse once and render many times, under different converters, while preserving parse diagnostics in every render result.
+Each `analyze` and `convert` has an overload that takes the `DocumentContext`. `convert(ParseResult)` lets callers parse once and render many times, under different converters, while preserving parse diagnostics in every render result.
 
 ## Phase 1: Parsing
 
@@ -186,7 +186,7 @@ The heading collector records all explicit anchors during the walk and reserves 
 Confluence-specific knowledge is isolated, and all of it is internal:
 
 - `internal.analyze.ConfluenceMacro` classifies an extension node from its type, key, and parameters. It is the single place macro parameters are normalized, and both analysis and rendering switch over its sealed cases.
-- `internal.AttachmentInventory` indexes the caller's `ConversionOptions.attachments()` for one call. It is keyed by `fileId`, with a separate title index for macros, and it distinguishes an unknown inventory from an empty one.
+- `internal.AttachmentInventory` indexes the caller's `DocumentContext.attachments()` for one call. It is keyed by `fileId`, with a separate title index for macros, and it distinguishes an unknown inventory from an empty one.
 - `internal.AttachmentReferences` resolves a macro to an attachment and classifies images from MIME types and file names.
 - `internal.ConfluenceSupport` contains heuristics not tied to one macro: page IDs from URLs and link metadata, and chart titles.
 
@@ -194,7 +194,7 @@ The AST stays product-neutral. Page links are decided in one place, `ConfluenceS
 
 ## Phase 3: Rendering
 
-Shared rendering contracts live in `internal.render` (`AdfDocumentRenderer`, `RenderEnvironment`, `RenderEvents`); a backend returns only its body, and the pipeline reads diagnostics and unresolved lookups from `RenderEvents`, while the Markdown backend lives in `markdown.internal`. `MarkdownAdfRenderer` walks the AST with the precomputed heading outline and active `ConversionOptions`. It is stateless, and each call gets a fresh `RenderSession`.
+Shared rendering contracts live in `internal.render` (`AdfDocumentRenderer`, `RenderEnvironment`, `RenderEvents`); a backend returns only its body, and the pipeline reads diagnostics and unresolved lookups from `RenderEvents`, while the Markdown backend lives in `markdown.internal`. `MarkdownAdfRenderer` walks the AST with the precomputed heading outline and the converter's `MarkdownOptions` and extension renderers. It is stateless, and each call gets a fresh `RenderSession`.
 
 Key state:
 
@@ -231,7 +231,7 @@ URL destinations are scheme-sanitized before output. `htmlVisualMarks` allowlist
 
 ## Extensibility model
 
-`ConversionOptions` exposes functional hooks for caller-owned data:
+The `resolvers` section of the builder takes functional hooks for caller-owned data:
 
 | Hook                | Caller supplies            |
 | ------------------- | -------------------------- |
@@ -243,7 +243,9 @@ URL destinations are scheme-sanitized before output. `htmlVisualMarks` allowlist
 
 Each resolver takes one request, a sealed interface that only `internal.Requests` implements, so a request can gain accessors without breaking a resolver. Every request carries the JSON Pointer of the node that needs the answer.
 
-Hooks that throw emit `CALLBACK_FAILED` and use normal fallback. Returning `null` or a blank URL declines a resource lookup. An `ExtensionRenderer` receives the `AdfExtension` node and an `ExtensionContext`, and declines with `null` too. Non-null answers are authoritative. The attachment inventory is data rather than a hook: `ConversionOptions.withAttachments(...)`, where `null` means unknown and a list is authoritative.
+Hooks that throw emit `CALLBACK_FAILED` and use normal fallback. Returning `null` or a blank URL declines a resource lookup. An `ExtensionRenderer` receives the `AdfExtension` node and an `ExtensionContext`, and declines with `null` too. Non-null answers are authoritative. The attachment inventory is data rather than a hook: `DocumentContext.attachments()`, where `null` means unknown and a list is authoritative.
+
+The internal `ResourceResolvers` groups the renderer-neutral hooks, so the pipeline takes them without knowing the backend.
 
 ## Error handling and diagnostics
 
@@ -264,13 +266,13 @@ Every type here is a sealed interface over a record in an `internal` package. Ca
 
 ## Concurrency and lifecycle
 
-`AdfToMarkdown` is immutable and thread-safe. An instance is just its bound options over the one static `AdfPipeline`. `AdfJson` likewise holds one parser and one writer. The pipeline, parser, analyzer, and renderer are stateless, and per-call mutable state, such as a `RenderSession`, is created fresh and never shared.
+`AdfToMarkdown` is immutable and thread-safe. An instance is just its options and callbacks over the one static `AdfPipeline`. A `Builder` is mutable and not thread-safe, and a converter keeps no reference to it. `AdfJson` likewise holds one parser and one writer. The pipeline, parser, analyzer, and renderer are stateless, and per-call mutable state, such as a `RenderSession`, is created fresh and never shared.
 
 Recommended lifecycle:
 
-1. Create a converter with `AdfToMarkdown.create()` or `AdfToMarkdown.with(options)` whenever options vary, typically per document. There is nothing to build beyond the instance itself.
-2. Share a converter freely across threads when its options fit.
-3. To render one document under several option sets, parse once with `AdfJson.parse()` and pass the `ParseResult` to each converter.
+1. Build a converter once, share it freely across threads, and pass each document with its `DocumentContext`.
+2. When a callback depends on the page being converted, derive a converter for that page with `toBuilder()`. There is nothing to build beyond the instance itself.
+3. To render one document with several converters, parse once with `AdfJson.parse()` and pass the `ParseResult` to each converter.
 
 ## Dependencies and packaging
 
@@ -297,10 +299,12 @@ The library targets JDK 25 and uses:
 | Wide `AdfBlock`/`AdfInline` children | Off-schema input stays renderable. | Record constructors accept any nesting. |
 | `Adf` factories typed by sealed `*Content` and mark interfaces derived from the schema | The compiler enforces nesting and marks. | Attribute ranges and context rules, such as alignment inside a panel, stay unchecked. `List` overloads check required children at runtime. |
 | `localId`s derived per node in `doc` | Rebuilt documents write the same JSON, and an item's id ignores its state and other items. A hash of the whole document would change every id on any edit. | `doc` and `append` rebuild the tree, editing an item changes its id, and a list's id depends on its position. |
-| `withX` methods on records for optional attributes | Immutable, discoverable, and consistent with `ConversionOptions`. | Only common attributes have one; the rest go through `Attributes.with`. |
+| `withX` methods on records for optional attributes | Immutable, discoverable, and consistent with `DocumentContext` and `AttachmentEntry`. | Only common attributes have one; the rest go through `Attributes.with`. |
 | One analysis walk with visitors | Metadata, outline, and lossiness share traversal cost. | Visitors must stay independent, and the walker must track what the renderer renders. |
 | List separation reads rendered Markdown | It sees through transparent containers and macros that expand to lists. | It depends on the output's line shape, not the AST. |
 | Diagnostics as data | Callers can inspect quality without catching exceptions. | Callers must check `hasWarnings()` or severity. |
 | Guarded resolver callbacks | I/O and environment state stay in the host application. | Callers must implement resolvers for real URLs and page trees. |
 | JPMS encapsulation | Stable public API over changeable internals. | Internals are unavailable to integrations. |
-| Immutable converter over a shared stateless pipeline | Thread-safe, and cheap enough to bind one per document, which keeps one way to pass options. | No per-call overloads: a call with different options needs another converter. |
+| Immutable converter over a shared stateless pipeline | Thread-safe, and one converter serves a whole export. | A call with different options needs another converter. |
+| `DocumentContext` per call | A title or an inventory never leaks from one document into the next. | Two overloads for each kind of input. |
+| Options built in sections through one builder | One route to each setting, grouped like the portable JSON, and new settings break no caller. | Options cannot be passed around on their own, except as JSON. |

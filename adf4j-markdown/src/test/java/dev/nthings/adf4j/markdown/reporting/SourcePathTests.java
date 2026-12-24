@@ -15,7 +15,6 @@ import dev.nthings.adf4j.ast.TextColor;
 import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.ast.UnknownMark;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.List;
 import java.util.Map;
@@ -64,8 +63,7 @@ class SourcePathTests {
     var document = doc(paragraph(new Text("hi", List.of(color))));
 
     var result =
-        AdfToMarkdown.with(ConversionOptions.defaults().withHtmlVisualMarks(true))
-            .convert(document);
+        AdfToMarkdown.builder().markdown(m -> m.htmlVisualMarks(true)).build().convert(document);
 
     assertThat(result.body()).isEqualTo("hi");
     assertThat(result.hasWarnings()).isFalse();

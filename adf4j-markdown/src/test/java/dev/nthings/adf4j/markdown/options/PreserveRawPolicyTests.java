@@ -3,7 +3,6 @@ package dev.nthings.adf4j.markdown.options;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import org.junit.jupiter.api.Test;
 
@@ -39,10 +38,9 @@ class PreserveRawPolicyTests {
 
   @Test
   void preserve_raw_emits_an_unknown_block_as_a_fenced_json_block() {
-    var options =
-        ConversionOptions.defaults().withUnknownNodePolicy(UnknownNodePolicy.PRESERVE_RAW);
+    var converter = AdfToMarkdown.builder().unknownNodes(UnknownNodePolicy.PRESERVE_RAW).build();
 
-    var markdown = AdfToMarkdown.with(options).convert(UNKNOWN_BLOCK).body().strip();
+    var markdown = converter.convert(UNKNOWN_BLOCK).body().strip();
 
     assertThat(markdown)
         .isEqualTo("```json\n{\"type\":\"mysteryBlock\",\"attrs\":{\"foo\":\"bar\"}}\n```");
@@ -50,10 +48,9 @@ class PreserveRawPolicyTests {
 
   @Test
   void preserve_raw_emits_an_unknown_inline_as_a_code_span() {
-    var options =
-        ConversionOptions.defaults().withUnknownNodePolicy(UnknownNodePolicy.PRESERVE_RAW);
+    var converter = AdfToMarkdown.builder().unknownNodes(UnknownNodePolicy.PRESERVE_RAW).build();
 
-    var markdown = AdfToMarkdown.with(options).convert(UNKNOWN_INLINE).body().strip();
+    var markdown = converter.convert(UNKNOWN_INLINE).body().strip();
 
     assertThat(markdown).isEqualTo("Before `{\"type\":\"mysteryInline\",\"attrs\":{\"x\":\"1\"}}`");
   }

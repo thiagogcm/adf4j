@@ -4,10 +4,13 @@ import static java.util.Objects.requireNonNullElse;
 
 import dev.nthings.adf4j.ast.AdfExtension;
 import dev.nthings.adf4j.ast.BodiedExtension;
+import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.ExtensionRenderer;
+import dev.nthings.adf4j.markdown.MarkdownOptions;
 import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.metadata.PageTreeMacro;
+import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.FileResolver;
 import dev.nthings.adf4j.options.PageLinkResolver;
 import dev.nthings.adf4j.options.PageTreeEntry;
@@ -27,9 +30,10 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 
-/// Builds a {@link ConversionOptions} from the rendering and resolver flags of `convert`. An
-/// absent resolver key declines. A present entry answers, including an empty value.
-final class RenderConfig {
+/// The converter and document context that the flags of `convert` describe. Each flag overrides
+/// what `--config` says. An absent resolver key declines. A present entry answers, including an
+/// empty value.
+record RenderConfig(AdfToMarkdown converter, DocumentContext context) {
 
   private static final Set<String> MEDIA_PLACEHOLDERS = Set.of("id", "collection", "localId");
   private static final Set<String> ATTACHMENT_PLACEHOLDERS = Set.of("fileId", "title");
@@ -38,49 +42,64 @@ final class RenderConfig {
   private static final Set<String> EXCERPT_KEYS = Set.of("page", "name", "markdown");
   private static final Set<String> EXTENSION_KEYS = Set.of("type", "key", "template");
 
-  private RenderConfig() {}
-
-  static ConversionOptions build(
-      RenderingOptions rendering, ResolverOptions resolvers, CliJson json) {
-    var base = ConversionOptions.defaults();
-    if (rendering.config != null) {
-      var raw = CliIo.read(Path.of(rendering.config), "config file");
-      try {
-        base = ConversionOptions.fromJson(raw);
-      } catch (AdfException invalid) {
-        throw CliException.usage("--config: " + invalid.getMessage());
-      }
+  static RenderConfig read(
+      RenderingOptions rendering,
+      ResolverOptions resolvers,
+      AttachmentOptions attachments,
+      CliJson json) {
+    var portable = portable(rendering);
+    var converter =
+        portable.toBuilder()
+            .markdown(options -> applyFlags(rendering, options))
+            .resolvers(
+                callbacks ->
+                    callbacks
+                        .files(fileResolver(resolvers, json))
+                        .pageLinks(pageLinkResolver(resolvers, json))
+                        .pageTrees(pageTreeResolver(resolvers, json))
+                        .extensions(extensionRenderers(resolvers, json)));
+    if (rendering.unknownNodes != null) {
+      converter.unknownNodes(enumOption(UnknownNodePolicy.values(), rendering.unknownNodes));
     }
+    var context = portable.context();
     if (rendering.title != null) {
-      base = base.withDocumentTitle(rendering.title);
+      context = context.withTitle(rendering.title);
     }
+    if (attachments.path != null) {
+      context = context.withAttachments(attachments.read(json));
+    }
+    return new RenderConfig(converter.build(), context);
+  }
+
+  private static ConversionOptions portable(RenderingOptions rendering) {
+    if (rendering.config == null) {
+      return ConversionOptions.fromJson(null);
+    }
+    var raw = CliIo.read(Path.of(rendering.config), "config file");
+    try {
+      return ConversionOptions.fromJson(raw);
+    } catch (AdfException invalid) {
+      throw CliException.usage("--config: " + invalid.getMessage());
+    }
+  }
+
+  // The boolean flags only turn an option on.
+  private static void applyFlags(RenderingOptions rendering, MarkdownOptions.Builder options) {
     if (rendering.collapseHardBreaks) {
-      base = base.withCollapseHardBreaks(true);
+      options.collapseHardBreaks(true);
     }
     if (rendering.escapeParentheses) {
-      base = base.withEscapeParentheses(true);
+      options.escapeParentheses(true);
     }
     if (rendering.imageSize) {
-      base = base.withImageSizeAttributes(true);
+      options.imageSizeAttributes(true);
     }
     if (rendering.htmlVisualMarks) {
-      base = base.withHtmlVisualMarks(true);
-    }
-    var options =
-        base.withFileResolver(fileResolver(resolvers, json))
-            .withPageLinkResolver(pageLinkResolver(resolvers, json))
-            .withPageTreeResolver(pageTreeResolver(resolvers, json))
-            .withExtensionRenderers(extensionRenderers(resolvers, json));
-    if (rendering.unknownNodes != null) {
-      options =
-          options.withUnknownNodePolicy(
-              enumOption(UnknownNodePolicy.values(), rendering.unknownNodes));
+      options.htmlVisualMarks(true);
     }
     if (rendering.tableFallback != null) {
-      options =
-          options.withTableFallback(enumOption(TableFallback.values(), rendering.tableFallback));
+      options.tableFallback(enumOption(TableFallback.values(), rendering.tableFallback));
     }
-    return options;
   }
 
   // Takes the constant array so the lookup stays reflection-free. The parser already checked

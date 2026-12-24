@@ -3,7 +3,6 @@ package dev.nthings.adf4j.markdown.rendering;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import org.junit.jupiter.api.Test;
 
 /// Markdown syntax edge cases: escaping at line starts, hard breaks, cards, nested lists, link
@@ -124,7 +123,7 @@ class MarkdownSyntaxTests {
         }
         """;
 
-    var collapsing = AdfToMarkdown.with(ConversionOptions.defaults().withCollapseHardBreaks(true));
+    var collapsing = AdfToMarkdown.builder().markdown(m -> m.collapseHardBreaks(true)).build();
     var markdown = collapsing.convert(adf).body();
 
     assertThat(markdown).isEqualToNormalizingNewlines("alpha\n\\# beta");

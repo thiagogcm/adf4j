@@ -5,6 +5,7 @@ import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.options.AttachmentEntry;
+import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;
@@ -28,7 +29,7 @@ public final class ConversionConfig {
   /// {@link AdfException} with one `INVALID_OPTIONS` diagnostic.
   public static ConversionOptions read(@Nullable String json) {
     if (json == null || json.isBlank()) {
-      return ConversionOptions.defaults();
+      return ConversionOptionsRecord.DEFAULTS;
     }
     try {
       return parse(JSON.readTree(json));
@@ -49,57 +50,63 @@ public final class ConversionConfig {
 
   private static ConversionOptions parse(JsonNode root) {
     object(root, Set.of("unknownNodePolicy", "markdown", "context"));
-    var options = ConversionOptions.defaults();
-    var unknownNodePolicy = root.get("unknownNodePolicy");
-    if (unknownNodePolicy != null) {
-      options =
-          options.withUnknownNodePolicy(
-              constant(UnknownNodePolicy.values(), unknownNodePolicy, "unknownNodePolicy"));
-    }
+    var unknownNodes = root.get("unknownNodePolicy");
     var markdown = root.get("markdown");
-    if (markdown != null) {
-      requireObject(markdown);
-      for (var entry : markdown.properties()) {
-        var key = entry.getKey();
-        var value = entry.getValue();
-        options =
-            switch (key) {
-              case "tableFallback" ->
-                  options.withTableFallback(constant(TableFallback.values(), value, key));
-              case "imageSizeAttributes" -> options.withImageSizeAttributes(bool(value, key));
-              case "htmlVisualMarks" -> options.withHtmlVisualMarks(bool(value, key));
-              case "collapseHardBreaks" -> options.withCollapseHardBreaks(bool(value, key));
-              case "escapeParentheses" -> options.withEscapeParentheses(bool(value, key));
-              default -> throw unknownKey(key);
-            };
-      }
-    }
     var context = root.get("context");
-    if (context != null) {
-      object(context, Set.of("title", "attachments"));
-      options = options.withDocumentTitle(string(context, "title"));
-      var attachments = context.get("attachments");
-      if (attachments != null) {
-        if (!attachments.isArray()) {
-          throw new IllegalArgumentException("attachments must be an array");
-        }
-        var entries = new ArrayList<AttachmentEntry>();
-        for (var entry : attachments) {
-          object(entry, Set.of("fileId", "title", "mediaType", "downloadUrl"));
-          var id = string(entry, "fileId");
-          if (id == null || id.isBlank()) {
-            throw new IllegalArgumentException("attachment fileId is required");
-          }
-          entries.add(
-              AttachmentEntry.of(id)
-                  .withTitle(string(entry, "title"))
-                  .withMediaType(string(entry, "mediaType"))
-                  .withDownloadUrl(string(entry, "downloadUrl")));
-        }
-        options = options.withAttachments(entries);
-      }
+    var defaults = ConversionOptionsRecord.DEFAULTS;
+    return new ConversionOptionsRecord(
+        unknownNodes == null
+            ? defaults.unknownNodes()
+            : constant(UnknownNodePolicy.values(), unknownNodes, "unknownNodePolicy"),
+        markdown == null ? defaults.markdown() : markdown(markdown),
+        context == null ? defaults.context() : context(context));
+  }
+
+  private static MarkdownOptionsRecord markdown(JsonNode node) {
+    requireObject(node);
+    var options = MarkdownOptionsRecord.DEFAULTS;
+    for (var entry : node.properties()) {
+      var key = entry.getKey();
+      var value = entry.getValue();
+      options =
+          switch (key) {
+            case "tableFallback" ->
+                options.withTableFallback(constant(TableFallback.values(), value, key));
+            case "imageSizeAttributes" -> options.withImageSizeAttributes(bool(value, key));
+            case "htmlVisualMarks" -> options.withHtmlVisualMarks(bool(value, key));
+            case "collapseHardBreaks" -> options.withCollapseHardBreaks(bool(value, key));
+            case "escapeParentheses" -> options.withEscapeParentheses(bool(value, key));
+            default -> throw unknownKey(key);
+          };
     }
     return options;
+  }
+
+  private static DocumentContext context(JsonNode node) {
+    object(node, Set.of("title", "attachments"));
+    var attachments = node.get("attachments");
+    return DocumentContext.of(
+        string(node, "title"), attachments == null ? null : attachments(attachments));
+  }
+
+  private static List<AttachmentEntry> attachments(JsonNode node) {
+    if (!node.isArray()) {
+      throw new IllegalArgumentException("attachments must be an array");
+    }
+    var entries = new ArrayList<AttachmentEntry>();
+    for (var entry : node) {
+      object(entry, Set.of("fileId", "title", "mediaType", "downloadUrl"));
+      var id = string(entry, "fileId");
+      if (id == null || id.isBlank()) {
+        throw new IllegalArgumentException("attachment fileId is required");
+      }
+      entries.add(
+          AttachmentEntry.of(id)
+              .withTitle(string(entry, "title"))
+              .withMediaType(string(entry, "mediaType"))
+              .withDownloadUrl(string(entry, "downloadUrl")));
+    }
+    return entries;
   }
 
   private static void object(JsonNode node, Set<String> keys) {

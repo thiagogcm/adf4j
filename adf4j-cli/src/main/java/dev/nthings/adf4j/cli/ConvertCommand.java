@@ -1,7 +1,6 @@
 package dev.nthings.adf4j.cli;
 
 import dev.nthings.adf4j.AdfJson;
-import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.List;
 import org.aesh.command.CommandDefinition;
@@ -59,13 +58,9 @@ public class ConvertCommand extends Adf4jSubcommand {
 
     var json = new CliJson();
     var parsed = parseInput();
-    var options = RenderConfig.build(rendering, resolvers, json);
-    if (attachments.path != null) {
-      options = options.withAttachments(attachments.read(json));
-    }
-    var converter = AdfToMarkdown.with(options);
+    var config = RenderConfig.read(rendering, resolvers, attachments, json);
 
-    var result = converter.convert(parsed);
+    var result = config.converter().convert(parsed, config.context());
     var output =
         format.equals("json") ? AdfJson.writeResult(result, !common.compact) + "\n" : result.body();
     CliIo.writeOutput(common.output, output);

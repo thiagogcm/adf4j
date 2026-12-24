@@ -26,9 +26,9 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.options.AttachmentEntry;
+import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.time.LocalDate;
@@ -172,13 +172,15 @@ class ConverterTests {
   void analyze_reports_the_metadata_convert_would_without_rendering() {
     var resolverCalls = new AtomicInteger();
     var converter =
-        AdfToMarkdown.with(
-            ConversionOptions.defaults()
-                .withFileResolver(
-                    request -> {
-                      resolverCalls.incrementAndGet();
-                      return null;
-                    }));
+        AdfToMarkdown.builder()
+            .resolvers(
+                r ->
+                    r.files(
+                        request -> {
+                          resolverCalls.incrementAndGet();
+                          return null;
+                        }))
+            .build();
 
     var analyzed = converter.analyze(MEDIA_AND_MACRO);
 
@@ -189,17 +191,17 @@ class ConverterTests {
   }
 
   @Test
-  void the_attachment_inventory_is_bound_to_the_converter() {
+  void the_attachment_inventory_belongs_to_one_call() {
     var inventory =
         List.of(
             AttachmentEntry.of("asset-1").withDownloadUrl("url-a"),
             AttachmentEntry.of("file-pdf-1")
                 .withTitle("guide.pdf")
                 .withMediaType("application/pdf"));
-    var withInventory = AdfToMarkdown.with(ConversionOptions.defaults().withAttachments(inventory));
+    var context = DocumentContext.empty().withAttachments(inventory);
 
     var unknown = CONVERTER.analyze(MEDIA_AND_MACRO).metadata();
-    var known = withInventory.analyze(MEDIA_AND_MACRO).metadata();
+    var known = CONVERTER.analyze(MEDIA_AND_MACRO, context).metadata();
 
     assertThat(unknown.referencedFileIds()).containsExactly("asset-1");
     assertThat(unknown.attachments().getFirst().downloadUrl()).isNull();
@@ -207,9 +209,28 @@ class ConverterTests {
     assertThat(known.attachments().getFirst().downloadUrl()).isEqualTo("url-a");
   }
 
+  @Test
+  void every_input_form_takes_the_same_context() {
+    var context =
+        DocumentContext.of(
+            "Guide", List.of(AttachmentEntry.of("asset-1").withDownloadUrl("files/a.png")));
+    var parsed = AdfJson.parse(MEDIA_AND_MACRO);
+
+    var converted = CONVERTER.convert(MEDIA_AND_MACRO, context);
+    assertThat(converted.body()).startsWith("# Guide\n\n").contains("(files/a.png)");
+    assertThat(CONVERTER.convert(parsed, context)).isEqualTo(converted);
+    assertThat(CONVERTER.convert(parsed.document(), context)).isEqualTo(converted);
+
+    var analyzed = CONVERTER.analyze(MEDIA_AND_MACRO, context);
+    assertThat(analyzed.metadata()).isEqualTo(converted.metadata());
+    assertThat(CONVERTER.analyze(parsed, context)).isEqualTo(analyzed);
+    assertThat(CONVERTER.analyze(parsed.document(), context)).isEqualTo(analyzed);
+  }
+
   private static AdfToMarkdown withFileResolver(String prefix) {
-    return AdfToMarkdown.with(
-        ConversionOptions.defaults().withFileResolver(request -> prefix + request.fileId()));
+    return AdfToMarkdown.builder()
+        .resolvers(r -> r.files(request -> prefix + request.fileId()))
+        .build();
   }
 
   @Test

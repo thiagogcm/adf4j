@@ -18,9 +18,9 @@ import dev.nthings.adf4j.ast.MediaGroup;
 import dev.nthings.adf4j.ast.MediaSingle;
 import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.options.AttachmentEntry;
+import dev.nthings.adf4j.options.DocumentContext;
 import java.util.List;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
@@ -198,8 +198,8 @@ class MediaAndMacroMetadataTests {
 
   @Test
   void bodied_macros_that_render_a_placeholder_record_nothing() {
-    var inventory =
-        ConversionOptions.defaults()
+    var context =
+        DocumentContext.empty()
             .withAttachments(
                 List.of(
                     AttachmentEntry.of("1").withTitle("a.pdf").withMediaType("application/pdf")));
@@ -216,7 +216,7 @@ class MediaAndMacroMetadataTests {
               macro(nodeType, "attachments", "{}", body),
               macro(nodeType, "viewpdf", pdf, body));
 
-      var result = AdfToMarkdown.with(inventory).convert(document);
+      var result = AdfToMarkdown.create().convert(document, context);
 
       assertThat(result.body()).contains("Extension");
       assertThat(result.metadata().pageTrees()).isEmpty();
@@ -227,18 +227,19 @@ class MediaAndMacroMetadataTests {
 
   @Test
   void the_same_macros_without_a_body_keep_recording() {
-    var inventory =
-        ConversionOptions.defaults()
+    var context =
+        DocumentContext.empty()
             .withAttachments(
                 List.of(
                     AttachmentEntry.of("1").withTitle("a.pdf").withMediaType("application/pdf")));
     var metadata =
-        AdfToMarkdown.with(inventory)
+        AdfToMarkdown.create()
             .convert(
                 doc(
                     macro("extension", "pagetree", "{}"),
                     macro("extension", "excerpt-include", "{\"\":{\"value\":\"Page\"}}"),
-                    macro("extension", "attachments", "{}")))
+                    macro("extension", "attachments", "{}")),
+                context)
             .metadata();
 
     assertThat(metadata.pageTrees()).hasSize(1);

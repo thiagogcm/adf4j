@@ -13,7 +13,6 @@ import static dev.nthings.adf4j.markdown.testing.AdfSnippets.toc;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.testing.AdfSnippets;
 import java.util.List;
 import org.jsoup.Jsoup;
@@ -31,7 +30,7 @@ class ListJoinOracleTests {
 
   private static final AdfToMarkdown CONVERTER = AdfToMarkdown.create();
   private static final AdfToMarkdown VISUAL =
-      AdfToMarkdown.with(ConversionOptions.defaults().withHtmlVisualMarks(true));
+      AdfToMarkdown.builder().markdown(m -> m.htmlVisualMarks(true)).build();
 
   private static Document parsed(String markdown) {
     return Jsoup.parse(CommonMarkTestSupport.toHtml(markdown));
