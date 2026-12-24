@@ -426,6 +426,25 @@ class AdfTests {
   }
 
   @Test
+  void an_appended_copy_of_a_block_without_ids_receives_ids() {
+    var parsed =
+        AdfJson.parse(
+                """
+                {"type":"doc","version":1,"content":[
+                  {"type":"taskList","content":[
+                    {"type":"taskItem","attrs":{"state":"TODO"},
+                     "content":[{"type":"text","text":"Review"}]}]}]}
+                """)
+            .document();
+    var list = (TaskList) parsed.content().getFirst();
+
+    var appended = parsed.append(list, list);
+
+    assertThat(appended.content().getFirst()).isSameAs(list);
+    assertThat(allIds(AdfJson.write(appended))).hasSize(4).doesNotHaveDuplicates();
+  }
+
+  @Test
   void attrs_keep_their_order_so_written_json_is_stable() {
     assertThat(AdfJson.write(doc(paragraph(status("Done", StatusColor.GREEN)))))
         .contains("\"attrs\":{\"text\":\"Done\",\"color\":\"green\"}");
