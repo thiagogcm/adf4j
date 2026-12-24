@@ -12,7 +12,7 @@ Atlassian describes the same structure in prose in its [developer docs](https://
 
 ## Provenance
 
-- Fetched: 2026-05-25
+- Fetched: 2026-12-24
 - Schema source: <https://go.atlassian.com/adf-json-schema>
 
 Note from Atlassian: "Marks and nodes included in the JSON schema may not be valid in this implementation." The schema lists everything ADF can express; individual products (Jira, Confluence, etc.) may accept a subset.
