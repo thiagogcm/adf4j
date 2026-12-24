@@ -28,7 +28,7 @@ A `RuntimeException` from a resolver or renderer records `CALLBACK_FAILED` and u
 
 Additional conversion flags: `--config FILE` supplies portable configuration, `--fail-on-changes` gates diagnostics whose impact is not `NONE`, and `--fail-on-unresolved` gates missing output dependencies. See [migration](migration-2.md).
 
-Java results expose `isSuccess()`, `hasErrors()`, and `hasWarnings()`.
+Java results expose `isSuccess()`, `hasErrors()`, and `hasWarnings()`. A result succeeds exactly when it has no `ERROR` diagnostic.
 
 ## ADF to Markdown mapping
 

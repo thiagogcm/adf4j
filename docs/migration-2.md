@@ -11,6 +11,7 @@
 | `AdfToMarkdown` in `dev.nthings.adf4j`, with its options, hooks, and result in `.options` and `.result` | Package `dev.nthings.adf4j.markdown` holds all of them. Renderer-neutral types stay in `.options` and `.result`. |
 | `ParseResult.isValid()` | `isSuccess()` means parsing produced a document; `requireDocument()` returns it or throws `AdfException`. |
 | `MarkdownOptions` containing every conversion setting | `ConversionOptions` groups `MarkdownOptions`, `DocumentContext`, and `ResolverHooks`; set any option with its `ConversionOptions.withX(...)`. |
+| Constructors of `ParseResult`, `AnalysisResult`, `ValidationResult`, and `MarkdownResult` | Only the library creates results, so each one is consistent. In a test, obtain one by parsing or converting a small document. |
 | `wasLossy()` | `isSuccess()`, `hasWarnings()`, `Diagnostic.impact()`, and `unresolved()` answer [separate questions](#quality-and-diagnostics). |
 | One `Diagnostic` for all occurrences of a cause, with a `String` code | One `Diagnostic` per occurrence, with a `Diagnostic.Code`, an `impact()`, one `path()`, and `details()`. `diagnosticsByCode()` groups them. Only the library creates them. |
 | `analyze(...)` returning metadata alone | `AnalysisResult` retains diagnostics; read `metadata()` after checking `isSuccess()`. JSON input is also accepted. |
@@ -48,7 +49,7 @@ Authoring factories reject out-of-range heading/indentation levels, border sizes
 
 ## Quality and diagnostics
 
-- `isSuccess()` reports whether the operation completed. Failure diagnostics have `ERROR` severity.
+- `isSuccess()` reports whether the operation completed. It is false exactly when a diagnostic has `ERROR` severity.
 - `hasWarnings()` reports lost or replaced content, missing dependencies, and failed callbacks. An unresolved image is a warning. It is not a success check.
 - `Diagnostic.impact()` says what one occurrence did to the output. Cosmetic loss, such as an omitted text color or a synthesized table header, is `INFO` with an impact other than `NONE`. No impact is not a proof of visual equivalence.
 - `unresolved()` lists missing output dependencies, and each entry also has a warning. The guide covers [unresolved resources](guide.md#unresolved-resources).

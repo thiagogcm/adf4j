@@ -1,6 +1,7 @@
 package dev.nthings.adf4j.internal.parser;
 
 import dev.nthings.adf4j.internal.DiagnosticRecord;
+import dev.nthings.adf4j.internal.Results;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.Diagnostic.Severity;
 import dev.nthings.adf4j.result.ParseResult;
@@ -69,15 +70,15 @@ public final class AdfParsingService {
     var tree = readTree(rawAdf);
     var root = tree.root();
     if (root == null) {
-      return new ParseResult(null, tree.diagnostics());
+      return new Results.Parsed(null, tree.diagnostics());
     }
     try {
       // Best-effort: issues stay in diagnostics as warnings.
       var parsed = astParser.parse(root);
       var allIssues = Stream.concat(tree.diagnostics().stream(), parsed.issues().stream()).toList();
-      return new ParseResult(parsed.document(), allIssues);
+      return new Results.Parsed(parsed.document(), allIssues);
     } catch (JacksonException | NumberFormatException exception) {
-      return new ParseResult(null, invalidJson(exception));
+      return new Results.Parsed(null, invalidJson(exception));
     }
   }
 

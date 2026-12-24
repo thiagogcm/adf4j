@@ -1,10 +1,7 @@
 package dev.nthings.adf4j.result;
 
-import java.util.List;
+import dev.nthings.adf4j.internal.Results;
 
-/// Conformance to the bundled ADF schema, not acceptance by a particular Atlassian product.
-public record ValidationResult(List<Diagnostic> diagnostics) implements OperationResult {
-  public ValidationResult {
-    diagnostics = List.copyOf(diagnostics);
-  }
-}
+/// Conformance to the bundled ADF schema, not acceptance by a particular Atlassian product. Only
+/// the library creates it.
+public sealed interface ValidationResult extends OperationResult permits Results.Validated {}

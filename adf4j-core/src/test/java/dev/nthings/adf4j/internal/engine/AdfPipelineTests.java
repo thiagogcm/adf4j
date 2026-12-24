@@ -6,6 +6,7 @@ import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.AdfJson;
+import dev.nthings.adf4j.internal.Results;
 import dev.nthings.adf4j.internal.render.AdfDocumentRenderer;
 import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.options.DocumentContext;
@@ -13,7 +14,6 @@ import dev.nthings.adf4j.options.ResourceResolvers;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.ConversionResult;
 import dev.nthings.adf4j.result.Diagnostic;
-import dev.nthings.adf4j.result.ParseResult;
 import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -46,7 +46,7 @@ class AdfPipelineTests {
     var document = doc(heading(2, "Overview"), paragraph("Body"));
     var result =
         pipeline.render(
-            new ParseResult(document, List.of()),
+            new Results.Parsed(document, List.of()),
             DocumentContext.defaults(),
             UnknownNodePolicy.PLACEHOLDER,
             ResourceResolvers.defaults(),

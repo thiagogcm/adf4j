@@ -2,9 +2,11 @@ package dev.nthings.adf4j.markdown;
 
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.ast.AdfDocument;
+import dev.nthings.adf4j.internal.Results;
 import dev.nthings.adf4j.internal.engine.AdfPipeline;
 import dev.nthings.adf4j.internal.render.AdfDocumentRenderer;
 import dev.nthings.adf4j.markdown.internal.MarkdownAdfRenderer;
+import dev.nthings.adf4j.markdown.internal.MarkdownOutput;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.result.AnalysisResult;
@@ -49,13 +51,15 @@ public final class AdfToMarkdown {
   }
 
   public MarkdownResult convert(AdfDocument document) {
-    return render(new ParseResult(Objects.requireNonNull(document), List.of()), options.context());
+    return render(
+        new Results.Parsed(Objects.requireNonNull(document), List.of()), options.context());
   }
 
   /// Renders excerpt content without the document title.
   public MarkdownResult convert(ExcerptDefinition excerpt) {
     var document = new AdfDocument(1, excerpt.content());
-    return render(new ParseResult(document, List.of()), options.withDocumentTitle(null).context());
+    return render(
+        new Results.Parsed(document, List.of()), options.withDocumentTitle(null).context());
   }
 
   private MarkdownResult render(ParseResult parsed, DocumentContext context) {
@@ -65,7 +69,7 @@ public final class AdfToMarkdown {
         options.unknownNodePolicy(),
         options.resourceResolvers(),
         renderer,
-        MarkdownResult::new);
+        MarkdownOutput::new);
   }
 
   /// Extracts metadata without invoking render callbacks.
