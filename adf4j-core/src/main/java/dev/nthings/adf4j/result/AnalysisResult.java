@@ -1,17 +1,12 @@
 package dev.nthings.adf4j.result;
 
+import dev.nthings.adf4j.internal.Results;
 import dev.nthings.adf4j.metadata.ContentMetadata;
-import java.util.List;
 
-/// Source metadata and diagnostics. Custom renderer output is not analyzed.
-public record AnalysisResult(ContentMetadata metadata, List<Diagnostic> diagnostics)
-    implements OperationResult {
-  public AnalysisResult {
-    diagnostics = List.copyOf(diagnostics);
-  }
+/// Source metadata and diagnostics. Custom renderer output is not analyzed. Only the library
+/// creates it.
+public sealed interface AnalysisResult extends OperationResult permits Results.Analyzed {
 
-  /// A failure before any content is read: empty metadata.
-  public static AnalysisResult failed(List<Diagnostic> diagnostics) {
-    return new AnalysisResult(ContentMetadata.empty(), diagnostics);
-  }
+  /// What the source contains; empty when the analysis failed.
+  ContentMetadata metadata();
 }

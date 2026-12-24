@@ -250,13 +250,14 @@ adf4j reports most problems as data:
 
 | Type | Carries |
 | --- | --- |
-| `ParseResult` | Parsed document or `null`, parse diagnostics, `isSuccess()`. |
+| `ParseResult` | Parse diagnostics and the document, present exactly when the parse succeeded. |
 | `MarkdownResult` | Body, metadata, diagnostics, and unresolved resources. |
 | `Diagnostic` | Code, impact, one path, message, details, optional cause. The code fixes the severity. |
+| `UnresolvedResource` | The typed reference that has no answer, its path, reason, and fallback. |
 
 The [reference](./reference.md#diagnostics) defines every code, severity, and impact.
 
-`Diagnostic` and the kinds of `UnresolvedResource` are interfaces whose only implementations, `internal.DiagnosticRecord` and `internal.Unresolved`, belong to the library, so new facts can join them without breaking callers. `CallbackTracker` reports failures into the same list as the renderers, so a failure precedes the unresolved dependency it caused. `UnknownNodePolicy.FAIL` returns a failed result; the internal abort is caught at the pipeline boundary.
+Every type here is a sealed interface over a record in an `internal` package. Callers cannot build one in a state that the library never produces, and new facts can join it without breaking them. `ConversionResult` stays open, so that another renderer can define its own result. `CallbackTracker` reports failures into the same list as the renderers, so a failure precedes the unresolved dependency it caused. `UnknownNodePolicy.FAIL` returns a failed result; the internal abort is caught at the pipeline boundary.
 
 ## Concurrency and lifecycle
 

@@ -1,11 +1,11 @@
 package dev.nthings.adf4j.wasm;
 
 import dev.nthings.adf4j.AdfJson;
+import dev.nthings.adf4j.internal.Results;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
+import dev.nthings.adf4j.markdown.internal.MarkdownOutput;
 import dev.nthings.adf4j.result.AdfException;
-import dev.nthings.adf4j.result.AnalysisResult;
-import dev.nthings.adf4j.markdown.MarkdownResult;
 import java.io.IOException;
 import java.util.Properties;
 import java.util.function.BiFunction;
@@ -36,7 +36,7 @@ public final class WasmBridge {
     } catch (AdfException invalid) {
       var diagnostics = invalid.diagnostics();
       return AdfJson.writeResult(
-          analyze ? AnalysisResult.failed(diagnostics) : MarkdownResult.failed(diagnostics));
+          analyze ? Results.Analyzed.failed(diagnostics) : MarkdownOutput.failed(diagnostics));
     }
     var converter = AdfToMarkdown.with(options);
     return AdfJson.writeResult(analyze ? converter.analyze(json) : converter.convert(json));

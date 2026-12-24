@@ -2,6 +2,7 @@ package dev.nthings.adf4j.internal.engine;
 
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.internal.AttachmentInventory;
+import dev.nthings.adf4j.internal.Results;
 import dev.nthings.adf4j.internal.analyze.AdfDocumentAnalyzer;
 import dev.nthings.adf4j.internal.render.AdfDocumentRenderer;
 import dev.nthings.adf4j.internal.render.RenderEnvironment;
@@ -47,10 +48,10 @@ public final class AdfPipeline {
       ParseResult parsed, DocumentContext context, UnknownNodePolicy unknownNodePolicy) {
     var document = parsed.document();
     if (document == null) {
-      return AnalysisResult.failed(parsed.diagnostics());
+      return Results.Analyzed.failed(parsed.diagnostics());
     }
     var result = analyze(document, context, unknownNodePolicy);
-    return new AnalysisResult(
+    return new Results.Analyzed(
         result.metadata(), mergeDiagnostics(parsed.diagnostics(), result.diagnostics()));
   }
 
@@ -58,7 +59,7 @@ public final class AdfPipeline {
       AdfDocument document, DocumentContext context, UnknownNodePolicy unknownNodePolicy) {
     var attachments = AttachmentInventory.from(context.attachments());
     var result = analyzer.analyze(document, unknownNodePolicy, attachments);
-    return new AnalysisResult(result.facts().metadata(), result.diagnostics());
+    return new Results.Analyzed(result.facts().metadata(), result.diagnostics());
   }
 
   public <R> R render(

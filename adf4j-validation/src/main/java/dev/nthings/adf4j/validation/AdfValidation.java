@@ -6,6 +6,7 @@ import com.networknt.schema.SpecificationVersion;
 import com.networknt.schema.path.NodePath;
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.internal.DiagnosticRecord;
+import dev.nthings.adf4j.internal.Results;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.parser.AdfParsingService;
 import dev.nthings.adf4j.internal.writer.AdfJsonWriter;
@@ -30,7 +31,7 @@ public final class AdfValidation {
   public static ValidationResult validate(String json) {
     var tree = PARSER.readTree(json);
     var root = tree.root();
-    return root == null ? new ValidationResult(tree.diagnostics()) : schemaViolations(root);
+    return root == null ? new Results.Validated(tree.diagnostics()) : schemaViolations(root);
   }
 
   public static ValidationResult validate(AdfDocument document) {
@@ -49,7 +50,7 @@ public final class AdfValidation {
                         .withDetail("keyword", error.getKeyword()))
             .distinct()
             .toList();
-    return new ValidationResult(diagnostics);
+    return new Results.Validated(diagnostics);
   }
 
   /// Returns the document, or throws AdfException on schema violations.
