@@ -48,8 +48,11 @@ flowchart BT
 | `adf4j-validation` | `dev.nthings.adf4j.validation` | Validation against the bundled ADF schema. |
 | `adf4j-cli` | None | Command-line wrapper over the library, shipped as native executables. |
 | `adf4j-wasm` | None | Optional WebAssembly packaging under the `wasm` profile. |
+| `adf4j-integration-tests` | One per library artifact | Small modular applications, each with a single library artifact as its only dependency. |
 
 Only the three library artifacts are published to Maven Central. `adf4j-markdown` and `adf4j-validation` require `adf4j-core` transitively, and each exports the one package named after it. `adf4j-core` exports the rest.
+
+`adf4j-integration-tests` sees the library the way an outside application does. A missing export, a missing `requires transitive`, or a wrong dependency scope fails its build.
 
 | Package | Contains |
 | --- | --- |

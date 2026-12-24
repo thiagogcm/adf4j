@@ -95,7 +95,7 @@ jobs:
           just set-version "$REL"
           # Tolerate a no-op (recovery re-run already at $REL): commit fails on an empty commit.
           git diff --quiet || {
-            git add pom.xml adf4j-core/pom.xml adf4j-markdown/pom.xml adf4j-validation/pom.xml adf4j-cli/pom.xml adf4j-wasm/pom.xml adf4j-wasm/src/npm/package.json
+            git add -u
             git commit -m "chore(release): $REL"
           }
           git push origin HEAD:main
@@ -411,7 +411,7 @@ jobs:
           just set-version "$NEXT"
           # Tolerate a no-op (re-run already at $NEXT): commit fails on an empty commit.
           git diff --quiet || {
-            git add pom.xml adf4j-core/pom.xml adf4j-markdown/pom.xml adf4j-validation/pom.xml adf4j-cli/pom.xml adf4j-wasm/pom.xml adf4j-wasm/src/npm/package.json
+            git add -u
             git commit -m "chore(release): prepare for next development iteration $NEXT"
           }
           git push origin HEAD:main
