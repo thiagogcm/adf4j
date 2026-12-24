@@ -2,12 +2,6 @@ package dev.nthings.adf4j.cli;
 
 import dev.nthings.adf4j.result.OperationResult;
 import dev.nthings.adf4j.result.ResultJson;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.StreamReadConstraints;
 import tools.jackson.core.json.JsonFactory;
@@ -15,12 +9,10 @@ import tools.jackson.core.util.DefaultIndenter;
 import tools.jackson.core.util.DefaultPrettyPrinter;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /// Tree-mode JSON only, with no record databind, so the native image has no reflection surface.
-/// {@link StreamReadConstraints} bounds a hostile map file so it fails cleanly. Shape errors in
-/// map files are usage errors (exit 2).
+/// {@link StreamReadConstraints} bounds a hostile file so it fails cleanly.
 final class CliJson {
 
   // Lookup tables are shallow. 64 levels exceeds any real file and caps a hostile one.
@@ -32,116 +24,46 @@ final class CliJson {
   private static final DefaultPrettyPrinter PRETTY_LF =
       new DefaultPrettyPrinter().withObjectIndenter(new DefaultIndenter("  ", "\n"));
 
-  private final JsonMapper mapper;
+  private static final JsonMapper MAPPER =
+      JsonMapper.builder(
+              JsonFactory.builder()
+                  .streamReadConstraints(
+                      StreamReadConstraints.builder()
+                          .maxNestingDepth(MAX_NESTING_DEPTH)
+                          .maxStringLength(MAX_STRING_LENGTH)
+                          .maxNumberLength(MAX_NUMBER_LENGTH)
+                          .build())
+                  .build())
+          .build();
 
-  CliJson() {
-    var factory =
-        JsonFactory.builder()
-            .streamReadConstraints(
-                StreamReadConstraints.builder()
-                    .maxNestingDepth(MAX_NESTING_DEPTH)
-                    .maxStringLength(MAX_STRING_LENGTH)
-                    .maxNumberLength(MAX_NUMBER_LENGTH)
-                    .build())
-            .build();
-    this.mapper = JsonMapper.builder(factory).build();
-  }
+  private CliJson() {}
 
-  ObjectNode result(OperationResult result) {
-    return (ObjectNode) mapper.readTree(ResultJson.write(result));
-  }
-
-  /// The CLI spelling of a library enum constant, in option values and JSON output alike.
-  static String kebabCase(Enum<?> constant) {
-    return constant.name().toLowerCase(Locale.ROOT).replace('_', '-');
+  static ObjectNode result(OperationResult result) {
+    return (ObjectNode) MAPPER.readTree(ResultJson.write(result));
   }
 
   /// Serializes a tree node: two-space indent when `pretty`, else single-line.
-  String write(JsonNode node, boolean pretty) {
+  static String write(JsonNode node, boolean pretty) {
     return pretty
-        ? mapper.writer().with(PRETTY_LF).writeValueAsString(node)
-        : mapper.writeValueAsString(node);
+        ? MAPPER.writer().with(PRETTY_LF).writeValueAsString(node)
+        : MAPPER.writeValueAsString(node);
   }
 
-  /// Reads a map file for `flag`. Missing or unreadable is exit 1; malformed JSON is exit 2.
-  JsonNode readFile(Path path, String flag) {
-    var raw = CliIo.read(path, flag + " file");
+  /// Parses the content of the file that `flag` names. Malformed JSON is a usage error (exit 2).
+  static JsonNode parse(String raw, String flag, String path) {
+    JsonNode node;
     try {
-      return mapper.readTree(raw);
+      node = MAPPER.readTree(raw);
     } catch (JacksonException exception) {
-      throw CliException.usage(
-          "invalid JSON in " + flag + " file '" + path + "': " + exception.getOriginalMessage());
+      throw invalid(flag, path, exception.getOriginalMessage());
     }
+    if (node.isMissingNode()) {
+      throw invalid(flag, path, "the file is empty");
+    }
+    return node;
   }
 
-  /// Reads a map file holding an array of entries; see {@link #entries}.
-  List<ObjectNode> readEntries(String path, String flag, Set<String> allowedKeys) {
-    return entries(readFile(Path.of(path), flag), flag, allowedKeys);
-  }
-
-  /// The elements of `array`, each an object with no keys outside `allowedKeys`.
-  static List<ObjectNode> entries(JsonNode array, String context, Set<String> allowedKeys) {
-    if (!(array instanceof ArrayNode elements)) {
-      throw CliException.usage(context + " must be a JSON array");
-    }
-    var entries = new ArrayList<ObjectNode>(elements.size());
-    for (var element : elements) {
-      var entry = requireObject(element, context + " entry");
-      rejectUnknownKeys(entry, allowedKeys, context + " entry");
-      entries.add(entry);
-    }
-    return entries;
-  }
-
-  /// The node as an object, or a usage error naming `context`.
-  static ObjectNode requireObject(JsonNode node, String context) {
-    if (node instanceof ObjectNode object) {
-      return object;
-    }
-    throw CliException.usage(context + " must be a JSON object");
-  }
-
-  /// Rejects keys outside `allowed`. A typo is a usage error (exit 2).
-  static void rejectUnknownKeys(ObjectNode object, Set<String> allowed, String context) {
-    for (var entry : object.properties()) {
-      if (!allowed.contains(entry.getKey())) {
-        throw CliException.usage("unknown key '" + entry.getKey() + "' in " + context);
-      }
-    }
-  }
-
-  /// A required, non-blank string field, or a usage error.
-  static String requireString(JsonNode object, String field, String context) {
-    var value = string(object, field, context);
-    if (value == null || value.isBlank()) {
-      throw CliException.usage("missing '" + field + "' in " + context);
-    }
-    return value;
-  }
-
-  /// A scalar field as a string. Numbers keep their JSON spelling. Absent and JSON null return
-  /// `null`. An object or array is a usage error.
-  static @Nullable String string(JsonNode object, String field, String context) {
-    var value = object.get(field);
-    if (value == null || value.isNull()) {
-      return null;
-    }
-    if (value.isContainer()) {
-      throw CliException.usage("'" + field + "' in " + context + " must be a scalar value");
-    }
-    return value.asString();
-  }
-
-  /// An integer field, `0` when absent or JSON null, or a usage error.
-  static int integer(JsonNode object, String field, String context) {
-    var value = string(object, field, context);
-    if (value == null) {
-      return 0;
-    }
-    try {
-      return Integer.parseInt(value.strip());
-    } catch (NumberFormatException exception) {
-      throw CliException.usage("'" + field + "' in " + context + " must be an integer");
-    }
+  private static CliException invalid(String flag, String path, String problem) {
+    return CliException.usage("invalid JSON in " + flag + " file '" + path + "': " + problem);
   }
 }

@@ -1,0 +1,227 @@
+package dev.nthings.adf4j.markdown.api;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.nthings.adf4j.markdown.ConversionOptions;
+import dev.nthings.adf4j.markdown.MarkdownResult;
+import dev.nthings.adf4j.result.UnresolvedResource;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import tools.jackson.databind.json.JsonMapper;
+
+/// The `resolvers` section of the portable configuration answers as the callbacks of Java do.
+class ConfiguredResolversTests {
+
+  private static final String CORE = "com.atlassian.confluence.macro.core";
+
+  @Test
+  void media_and_attachments_each_use_their_own_urls() {
+    var document =
+        """
+        {"type":"mediaSingle","content":[
+          {"type":"media","attrs":{"type":"file","id":"f1","collection":"c/1"}}]},
+        {"type":"mediaSingle","content":[{"type":"media","attrs":{"type":"file","id":"f2"}}]},
+        %s"""
+            .formatted(macro("viewpdf", "\"fileId\":{\"value\":\"f1\"}"));
+
+    assertThat(
+            convert(
+                    """
+                    {"files":{
+                      "media":{"urls":{"f2":"listed/f2"},"template":"media/{collection}/{id}"},
+                      "attachments":{"template":"files/{fileId}/{title}"}}}
+                    """,
+                    document)
+                .body())
+        .isEqualTo("[f1](media/c%2F1/f1)\n\n[f2](listed/f2)\n\n[PDF](files/f1/)");
+    assertThat(
+            convert("{\"files\":{\"media\":{\"urls\":{\"f1\":\"a\",\"f2\":\"b\"}}}}", document)
+                .body())
+        .isEqualTo("[a](a)\n\n[b](b)\n\n[PDF](attachment:f1)");
+  }
+
+  @Test
+  void a_blank_url_leaves_the_resource_to_the_template() {
+    var document =
+        """
+        {"type":"mediaSingle","content":[{"type":"media","attrs":{"type":"file","id":"f1"}}]}""";
+
+    assertThat(
+            convert(
+                    "{\"files\":{\"media\":{\"urls\":{\"f1\":\" \"},\"template\":\"m/{id}\"}}}",
+                    document)
+                .body())
+        .isEqualTo("[f1](m/f1)");
+    assertThat(convert("{\"files\":{\"media\":{\"urls\":{\"f1\":\"\"}}}}", document).unresolved())
+        .hasOnlyElementsOfType(UnresolvedResource.Media.class)
+        .hasSize(1);
+  }
+
+  /// The values come from the document, so they must not add a path, a query, or a scheme.
+  @ParameterizedTest
+  @CsvSource({
+    "../escape, https://cdn/..%2Fescape",
+    "a?b#c&d,   https://cdn/a%3Fb%23c%26d",
+    "$1\uD83D\uDE00, https://cdn/%241%F0%9F%98%80"
+  })
+  void a_template_percent_encodes_its_values(String id, String url) {
+    var document =
+        """
+        {"type":"mediaSingle","content":[{"type":"media","attrs":{"type":"file","id":"%s"}}]}"""
+            .formatted(id);
+
+    assertThat(
+            convert("{\"files\":{\"media\":{\"template\":\"https://cdn/{id}\"}}}", document).body())
+        .endsWith("(" + url + ")");
+  }
+
+  @Test
+  void an_unsafe_scheme_in_a_configured_url_is_neutralized() {
+    var document =
+        """
+        {"type":"mediaSingle","content":[{"type":"media","attrs":{"type":"file","id":"f1"}}]}""";
+
+    assertThat(
+            convert("{\"files\":{\"media\":{\"urls\":{\"f1\":\"javascript:alert(1)\"}}}}", document)
+                .body())
+        .endsWith("](javascript%3Aalert(1))");
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "{\"template\":\"pages/{pageId}.md\"},      pages/123.md#Plan",
+    "{\"template\":\"pages/{pageId}.md#top\"},  pages/123.md#top",
+    "{\"urls\":{\"123\":\"plan.md\"}},          plan.md#Plan"
+  })
+  void a_page_link_keeps_its_fragment_unless_the_url_has_one(String pageLinks, String expected) {
+    var document =
+        """
+        {"type":"paragraph","content":[{"type":"text","text":"plan","marks":[{"type":"link",
+          "attrs":{"href":"https://x.atlassian.net/wiki/spaces/S/pages/123/T#Plan"}}]}]}""";
+
+    assertThat(convert("{\"pageLinks\":" + pageLinks + "}", document).body())
+        .isEqualTo("[plan](" + expected + ")");
+  }
+
+  @Test
+  void page_trees_answer_for_one_macro_and_one_root() {
+    var document =
+        String.join(
+            ",",
+            macro("pagetree", ""),
+            macro("pagetree", "\"root\":{\"value\":\"Home\"}"),
+            macro("children", ""),
+            macro("children", "\"page\":{\"value\":\"Home\"}"));
+
+    var result =
+        convert(
+            """
+            {"pageLinks":{"template":"{pageId}.md"},
+             "pageTrees":[
+               {"macro":"PAGETREE","entries":[
+                 {"title":"Overview","pageId":"1"},{"depth":1,"title":"Details"}]},
+               {"macro":"PAGETREE","root":" Home ","entries":[]},
+               {"macro":"CHILDREN","root":"Home","entries":[{"title":"First"}]},
+               {"macro":"CHILDREN","root":"Home","entries":[{"title":"Second"}]}]}
+            """,
+            document);
+
+    assertThat(result.body())
+        .isEqualTo("- [Overview](1.md)\n  - Details\n\n{{children}}\n\n- First");
+    assertThat(result.unresolved())
+        .singleElement()
+        .isInstanceOf(UnresolvedResource.PageTree.class)
+        .extracting(UnresolvedResource::path)
+        .isEqualTo("/content/2");
+  }
+
+  @Test
+  void excerpts_answer_for_one_page_and_one_name() {
+    var document =
+        String.join(
+            ",",
+            macro("excerpt-include", "\"\":{\"value\":\" Notices \"}"),
+            macro(
+                "excerpt-include", "\"\":{\"value\":\"Notices\"},\"name\":{\"value\":\"summary\"}"),
+            macro(
+                "excerpt-include",
+                "\"\":{\"value\":\"Notices\"},\"name\":{\"value\":\"missing\"}"));
+
+    var result =
+        convert(
+            """
+            {"excerpts":[
+              {"page":"Notices","markdown":"**whole**"},
+              {"page":"Notices","excerptName":"summary","markdown":"_short_"}]}
+            """,
+            document);
+
+    assertThat(result.body())
+        .isEqualTo("**whole**\n\n_short_\n\n\\[Excerpt include: Notices / missing\\]");
+    assertThat(result.unresolved())
+        .hasOnlyElementsOfType(UnresolvedResource.Excerpt.class)
+        .hasSize(1);
+  }
+
+  @Test
+  void extensions_answer_by_key_and_optional_type_before_excerpts() {
+    var document =
+        String.join(
+            ",",
+            macro("chart", "\"src\":{\"value\":\"a_b.png\"}"),
+            macro("excerpt-include", "\"\":{\"value\":\"Notices\"}"));
+
+    assertThat(
+            convert(
+                    """
+                    {"excerpts":[{"page":"Notices","markdown":"never"}],
+                     "extensions":[
+                       {"extensionType":"com.example","extensionKey":"chart","template":"never"},
+                       {"extensionKey":"chart","template":"![chart]({src}){missing}"},
+                       {"extensionType":"%s","extensionKey":"excerpt-include","template":"See {}"}]}
+                    """
+                        .formatted(CORE),
+                    document)
+                .body())
+        .isEqualTo("![chart](a_b.png)\n\nSee Notices");
+  }
+
+  @Test
+  void a_callback_replaces_the_configured_resolver() {
+    var options =
+        ConversionOptions.fromJson(
+            """
+            {"resolvers":{"files":{"media":{"template":"configured/{id}"}},
+                          "pageLinks":{"template":"pages/{pageId}"}}}
+            """);
+    var document =
+        doc(
+            """
+            {"type":"mediaSingle","content":[{"type":"media","attrs":{"type":"file","id":"f1"}}]},
+            {"type":"blockCard","attrs":{
+              "url":"https://x.atlassian.net/wiki/spaces/S/pages/123/T"}}""");
+
+    var converter = options.toBuilder().resolvers(r -> r.files(_ -> "callback")).build();
+
+    assertThat(converter.convert(document).body()).contains("(callback)").contains("pages/123");
+  }
+
+  private static MarkdownResult convert(String resolvers, String blocks) {
+    var json = "{\"resolvers\":" + resolvers + "}";
+    assertThat(ConversionOptionsTests.SCHEMA.validate(JsonMapper.shared().readTree(json)))
+        .isEmpty();
+    return ConversionOptions.fromJson(json).toBuilder().build().convert(doc(blocks));
+  }
+
+  private static String doc(String blocks) {
+    return "{\"type\":\"doc\",\"version\":1,\"content\":[" + blocks + "]}";
+  }
+
+  private static String macro(String key, String params) {
+    return """
+        {"type":"extension","attrs":{"extensionType":"%s","extensionKey":"%s",
+          "parameters":{"macroParams":{%s}}}}"""
+        .formatted(CORE, key, params);
+  }
+}

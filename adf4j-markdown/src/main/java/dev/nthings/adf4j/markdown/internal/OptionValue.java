@@ -6,7 +6,9 @@ import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -69,11 +71,34 @@ record OptionValue(JsonNode node, String pointer, String key) {
     return elements;
   }
 
+  /// The values of an object whose keys are data, such as ids. A key with a `null` value is left
+  /// out.
+  <T> Map<String, T> entries(Function<OptionValue, T> reader) {
+    if (!node.isObject()) {
+      throw mustBe("an object");
+    }
+    var entries = new LinkedHashMap<String, T>();
+    for (var entry : node.properties()) {
+      if (!entry.getValue().isNull()) {
+        entries.put(entry.getKey(), reader.apply(child(entry.getKey(), entry.getValue())));
+      }
+    }
+    return entries;
+  }
+
   boolean bool() {
     if (!node.isBoolean()) {
       throw mustBe("a boolean");
     }
     return node.asBoolean();
+  }
+
+  /// An integer that is not negative.
+  int count() {
+    if (!node.canConvertToExactIntegral() || !node.canConvertToInt() || node.asInt() < 0) {
+      throw mustBe("an integer that is not negative");
+    }
+    return node.asInt();
   }
 
   String string() {
@@ -92,6 +117,20 @@ record OptionValue(JsonNode node, String pointer, String key) {
     return value;
   }
 
+  /// A template whose placeholders are all in `names`.
+  String template(String... names) {
+    var known = List.of(names);
+    var value = string();
+    for (var name : Placeholders.names(value)) {
+      if (!known.contains(name)) {
+        throw rejected(
+            "has the unknown placeholder {%s}; allowed: {%s}"
+                .formatted(name, String.join("}, {", known)));
+      }
+    }
+    return value;
+  }
+
   // Takes the constants, not the Class, to avoid reflection in native images.
   <E extends Enum<E>> E constant(E[] constants) {
     var name = string();
@@ -105,7 +144,11 @@ record OptionValue(JsonNode node, String pointer, String key) {
   }
 
   private AdfException mustBe(String expected) {
-    return invalid(pointer, (key.isEmpty() ? "it" : key) + " must be " + expected, null);
+    return rejected("must be " + expected);
+  }
+
+  private AdfException rejected(String problem) {
+    return invalid(pointer, (key.isEmpty() ? "it" : key) + " " + problem, null);
   }
 
   private OptionValue child(String name, JsonNode value) {

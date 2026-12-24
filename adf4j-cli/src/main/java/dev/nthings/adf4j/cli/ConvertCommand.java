@@ -56,11 +56,14 @@ public class ConvertCommand extends Adf4jSubcommand {
   int run() {
     resolvers.warnVerbatim(common.quiet);
 
-    var json = new CliJson();
     var parsed = parseInput();
-    var config = RenderConfig.read(rendering, resolvers, attachments, json);
+    var config = CliConfig.read(rendering.config);
+    rendering.applyTo(config);
+    resolvers.applyTo(config);
+    attachments.applyTo(config);
+    var options = config.options();
 
-    var result = config.converter().convert(parsed, config.context());
+    var result = options.toBuilder().build().convert(parsed, options.context());
     var output =
         format.equals("json") ? ResultJson.write(result, !common.compact) + "\n" : result.body();
     CliIo.writeOutput(common.output, output);

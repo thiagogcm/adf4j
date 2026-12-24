@@ -3,8 +3,8 @@ package dev.nthings.adf4j.cli;
 import org.aesh.command.option.Option;
 import org.jspecify.annotations.Nullable;
 
-/// Resolver options of `convert` (URL templates and JSON lookup tables), via `@Mixin`.
-/// {@link RenderConfig} turns them into library resolvers.
+/// Resolver options of `convert`, via `@Mixin`: shorthand for the `resolvers` section of the
+/// portable configuration. A map file holds the JSON value of its key.
 final class ResolverOptions {
 
   @Option(
@@ -31,18 +31,32 @@ final class ResolverOptions {
   @Option(name = "page-map", description = "JSON object file: page node id -> URL")
   @Nullable String pageMap;
 
-  @Option(name = "page-tree-map", description = "pagetree/children expansion table file")
+  @Option(
+      name = "page-tree-map",
+      description = "JSON array file: the pages that pagetree/children macros list")
   @Nullable String pageTreeMap;
 
   @Option(
       name = "excerpt-map",
-      description = "excerpt-include content table file (emitted verbatim)")
+      description = "JSON array file: Markdown for excerpt-include macros (verbatim)")
   @Nullable String excerptMap;
 
   @Option(
       name = "extension-map",
-      description = "Custom-extension templates file by key (emitted verbatim)")
+      description = "JSON array file: Markdown templates for extensions (verbatim)")
   @Nullable String extensionMap;
+
+  void applyTo(CliConfig config) {
+    config.setFromFile("--media-map", "/resolvers/files/media/urls", mediaMap);
+    config.set("--media-url", "/resolvers/files/media/template", mediaUrl);
+    config.setFromFile("--attachment-map", "/resolvers/files/attachments/urls", attachmentMap);
+    config.set("--attachment-url", "/resolvers/files/attachments/template", attachmentUrl);
+    config.setFromFile("--page-map", "/resolvers/pageLinks/urls", pageMap);
+    config.set("--page-url", "/resolvers/pageLinks/template", pageUrl);
+    config.setFromFile("--page-tree-map", "/resolvers/pageTrees", pageTreeMap);
+    config.setFromFile("--excerpt-map", "/resolvers/excerpts", excerptMap);
+    config.setFromFile("--extension-map", "/resolvers/extensions", extensionMap);
+  }
 
   /// Warns on stderr that verbatim-emitted files are not HTML-sanitized, unless `--quiet`.
   void warnVerbatim(boolean quiet) {

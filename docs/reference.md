@@ -21,7 +21,7 @@ Set `unknownNodes` on `AdfToMarkdown.builder()`, and the others in its `markdown
 
 ### Resolvers
 
-Set these in the `resolvers` section of the builder. They exist only in Java. Pass `null` to remove one, or no renderers to `extensions`.
+Set these callbacks in the `resolvers` section of the builder. Pass `null` to remove one, or no renderers to `extensions`. Where the answers are known in advance, [configured resolvers](#configured-resolvers) give them as data.
 
 | Method | Default | Effect |
 | --- | --- | --- |
@@ -51,6 +51,7 @@ Pass a `DocumentContext` with each document. The portable configuration has the 
   "$schema": "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/conversion-options.schema.json",
   "unknownNodes": "PLACEHOLDER",
   "markdown": { "tableFallback": "GFM_EMPTY_HEADER", "htmlVisualMarks": true },
+  "resolvers": { "pageLinks": { "template": "pages/{pageId}.md" } },
   "context": {
     "title": "Report",
     "attachments": [{ "fileId": "file-1", "title": "guide.pdf", "downloadUrl": "files/guide.pdf" }]
@@ -62,6 +63,42 @@ Pass a `DocumentContext` with each document. The portable configuration has the 
 - Keys and enum values have the names of the Java API.
 - `$schema` is for editors. Its value is the `$id` of the [schema](schemas/v2/conversion-options.schema.json), which lists every key.
 - Invalid input throws `AdfException` with one `INVALID_OPTIONS` diagnostic.
+
+### Configured resolvers
+
+The `resolvers` section of the portable configuration answers the same lookups as the [resolvers](#resolvers) of the builder, with data instead of callbacks:
+
+```json
+{
+  "resolvers": {
+    "files": {
+      "media": { "template": "https://cdn.example.com/{collection}/{id}" },
+      "attachments": { "urls": { "file-1": "files/guide.pdf" }, "template": "files/{fileId}" }
+    },
+    "pageLinks": { "urls": { "123": "overview.md" }, "template": "pages/{pageId}.md" },
+    "pageTrees": [
+      { "macro": "PAGETREE", "root": "Home", "entries": [{ "depth": 0, "title": "Overview", "pageId": "123" }] }
+    ],
+    "excerpts": [{ "page": "DOCS:Onboarding", "excerptName": "summary", "markdown": "Read this first." }],
+    "extensions": [{ "extensionType": "com.example", "extensionKey": "chart", "template": "![chart]({src})" }]
+  }
+}
+```
+
+| Key | Answers for | Value |
+| --- | --- | --- |
+| `files.media` | Media nodes | URLs by media id. Placeholders: `{id}`, `{collection}`, `{localId}`. |
+| `files.attachments` | Attachment macros, such as `viewpdf` | URLs by file id. Placeholders: `{fileId}`, `{title}`. |
+| `pageLinks` | Page links, smart cards, and page-tree entries | URLs by page id. Placeholder: `{pageId}`. |
+| `pageTrees` | `pagetree` and `children` macros | The `entries` for one `macro` and `root`. Leave `root` out for a macro that names none. Only `title` is required in an entry. |
+| `excerpts` | `excerpt-include` macros | The `markdown` for one `page` and `excerptName`. Leave the name out for the unnamed excerpt. |
+| `extensions` | Any extension | A Markdown `template` for one `extensionKey`, and for one `extensionType` if present. Each `{name}` becomes the macro parameter of that name, or nothing. |
+
+**URLs.** A URL in `urls` wins over the `template`, and a blank one leaves the resource to the template. The template percent-encodes the values that it inserts, and any other placeholder is an error. A page link keeps its fragment, such as `#Rollout-plan`, unless the URL has its own.
+
+**Lists.** The first match answers, and an `extensions` entry for `excerpt-include` comes before `excerpts`. An empty `entries`, `markdown`, or `template` is an answer that renders nothing. What no entry matches keeps its placeholder.
+
+**Unsanitized Markdown.** `markdown` and `template` are inserted as they are, and so are the macro parameters in a `template`. Those come from the document, so use `extensions` only with documents that you trust, or [escape them in Java](guide.md#rendering-custom-macros-and-extensions).
 
 ## ADF to Markdown mapping
 
@@ -312,50 +349,22 @@ The CLI is built on [aesh](https://aeshell.github.io/), which also provides shel
 
 ### Resolver flags
 
-Resolver flags are accepted by `convert`; `--attachments` is accepted by `convert` and `analyze`. A `*-url` template substitutes placeholders after percent-encoding substituted values. A `*-map` file is a JSON lookup. If both are supplied, a map hit wins and the template is fallback. Unknown template placeholders are usage errors.
+`convert` takes these flags. Each is shorthand for one key of the [portable configuration](#portable-configuration) and replaces its value. A `*-map` file, like an `--attachments` file, holds the JSON value of its key, and a mistake in it is a usage error.
 
-| Flag | Maps to | Schema |
-| --- | --- | --- |
-| `--media-url TPL` | `FileResolver`, for media nodes | Template with `{id}`, `{collection}`, `{localId}`. |
-| `--media-map FILE` | `FileResolver`, for media nodes | `{ "<fileId>": "https://example.com/file" }` |
-| `--attachment-url TPL` | `FileResolver`, for attachment macros | Template with `{fileId}`, `{title}`. |
-| `--attachment-map FILE` | `FileResolver`, for attachment macros | `{ "<fileId>": "https://example.com/file" }` |
-| `--page-url TPL` | `PageLinkResolver` | Template with `{pageId}`. |
-| `--page-map FILE` | `PageLinkResolver` | `{ "<pageNodeId>": "https://example.com/page" }` |
-| `--page-tree-map FILE` | `PageTreeResolver` | See below. |
-| `--excerpt-map FILE` | `ExtensionRenderer`, for `excerpt-include` macros | See below; values are verbatim. |
-| `--attachments FILE` | `DocumentContext.attachments()` | `[ { "fileId": "...", "title": "...", "mediaType": "...", "downloadUrl": "..." } ]` |
-| `--extension-map FILE` | `ExtensionRenderer` | See below; values are verbatim. |
+| Flag | Key |
+| --- | --- |
+| `--media-url TPL` | `resolvers.files.media.template` |
+| `--media-map FILE` | `resolvers.files.media.urls` |
+| `--attachment-url TPL` | `resolvers.files.attachments.template` |
+| `--attachment-map FILE` | `resolvers.files.attachments.urls` |
+| `--page-url TPL` | `resolvers.pageLinks.template` |
+| `--page-map FILE` | `resolvers.pageLinks.urls` |
+| `--page-tree-map FILE` | `resolvers.pageTrees` |
+| `--excerpt-map FILE` | `resolvers.excerpts` |
+| `--extension-map FILE` | `resolvers.extensions` |
+| `--attachments FILE` | `context.attachments` |
 
-Absent entries decline the lookup. Present entries are answers, including empty page-tree arrays and empty excerpt Markdown. Blank values in URL maps decline and fall through to the template or placeholder. A page link keeps its fragment, such as `#Rollout-plan`, unless the destination has its own. A supplied `--attachments` file, even `[]`, is authoritative, and only `fileId` is required in an entry. Unknown keys in `--attachments`, `--page-tree-map`, `--excerpt-map`, and `--extension-map` are usage errors.
-
-`--page-tree-map`, where `<root>` is the macro's root, or `""` when it has none:
-
-```json
-{
-  "pagetree": {
-    "<root>": [{ "depth": 0, "title": "Overview", "pageNodeId": "123" }]
-  },
-  "children": { "<root>": [] }
-}
-```
-
-`--excerpt-map`, where a `null` name selects the unnamed excerpt. An `--extension-map` entry for `excerpt-include` takes precedence:
-
-```json
-[
-  { "page": "DOCS:Onboarding", "name": "summary", "markdown": "..." },
-  { "page": "Roadmap", "name": null, "markdown": "..." }
-]
-```
-
-`--extension-map`, where `key` is required, `type` narrows the match when present, and each `{name}` token is filled from the macro's parameters, or left empty when the macro has no such parameter:
-
-```json
-[{ "type": "com.example", "key": "chart", "template": "![chart]({src})" }]
-```
-
-The CLI warns on stderr when `--excerpt-map` or `--extension-map` is used because their Markdown is not sanitized.
+[Configured resolvers](#configured-resolvers) describes each value. The CLI warns on stderr when `--excerpt-map` or `--extension-map` is used, because their Markdown is not sanitized.
 
 ### JSON output
 
@@ -410,4 +419,4 @@ Releases include GraalVM native executables for Linux, macOS, and Windows, plus 
 
 The CLI jar is not a standalone fat jar. To run it on the JVM, put adf4j and its dependencies on the class or module path.
 
-The WASM build exposes `convert(json, config?)`, `analyze(json, config?)`, and `version()`. Configuration has `markdown` and `context` sections; callbacks remain Java-only. `analyze` reads only `context.attachments` from it. The CLI and the WASM build share the [portable configuration](#portable-configuration) and the [JSON output](#json-output).
+The WASM build exposes `convert(json, config?)`, `analyze(json, config?)`, and `version()`. `config` is the [portable configuration](#portable-configuration) and results are the [JSON output](#json-output), both shared with the CLI. `analyze` reads only `context.attachments` from the configuration. Callbacks exist only in Java, so give the answers as [configured resolvers](#configured-resolvers).

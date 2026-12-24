@@ -249,6 +249,8 @@ Hooks that throw emit `CALLBACK_FAILED` and use normal fallback. Returning `null
 
 The internal `ResourceResolvers` groups the renderer-neutral hooks, so the pipeline takes them without knowing the backend.
 
+The [portable JSON](#portable-json) can describe the same hooks as data. `ConfiguredResolvers` turns that data into ordinary callbacks, so nothing after `ConversionOptions.toBuilder()` knows where an answer came from.
+
 ## Error handling and diagnostics
 
 adf4j reports most problems as data:
@@ -277,7 +279,7 @@ The CLI and the WASM build share two documents. Each has one public class and on
 
 They are apart because a configuration names Markdown options, while a result can come from an analysis or a validation that has no renderer. Keys and enum values are the names of the Java API. The golden tests check every result against its schema, and the tests of `ConversionOptions` check that the reader and the schema agree. A change that breaks a consumer gets a new version folder, and so a new `$schema` value.
 
-`OptionsReader` walks the configuration with `OptionValue`, which knows where each value is. That is how an error names the full key and points to the value.
+`OptionsReader` walks the configuration with `OptionValue`, which knows where each value is. That is how an error names the full key and points to the value. The CLI has no reader of its own: `CliConfig` puts the value of each flag at its key in the configuration, and maps the path of an error back to the flag.
 
 ## Concurrency and lifecycle
 

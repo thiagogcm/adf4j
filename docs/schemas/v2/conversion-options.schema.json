@@ -62,6 +62,252 @@
       },
       "additionalProperties": false
     },
+    "resolvers": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Answers for what the document only points to. In each list the first match answers. What is not listed keeps its placeholder.",
+      "properties": {
+        "files": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "media": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Files that media nodes embed.",
+              "properties": {
+                "urls": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": "The URL for each media id. A blank one leaves the resource to the template."
+                },
+                "template": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "not": {
+                    "type": "string",
+                    "pattern": "\\{(?!(?:id|collection|localId)\\})[^}]*\\}"
+                  },
+                  "description": "The URL for the others. Placeholders, filled with percent-encoded values: {id}, {collection}, {localId}."
+                }
+              },
+              "additionalProperties": false
+            },
+            "attachments": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Files that attachment macros link to.",
+              "properties": {
+                "urls": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": "The URL for each file id. A blank one leaves the resource to the template."
+                },
+                "template": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "not": {
+                    "type": "string",
+                    "pattern": "\\{(?!(?:fileId|title)\\})[^}]*\\}"
+                  },
+                  "description": "The URL for the others. Placeholders, filled with percent-encoded values: {fileId}, {title}."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "pageLinks": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Pages that the document links to. A link keeps its fragment, unless the URL has its own.",
+          "properties": {
+            "urls": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "description": "The URL for each page id. A blank one leaves the resource to the template."
+            },
+            "template": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "not": {
+                "type": "string",
+                "pattern": "\\{(?!(?:pageId)\\})[^}]*\\}"
+              },
+              "description": "The URL for the others. Placeholders, filled with percent-encoded values: {pageId}."
+            }
+          },
+          "additionalProperties": false
+        },
+        "pageTrees": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "The pages that the pagetree and children macros list.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "macro": {
+                "enum": [
+                  "PAGETREE",
+                  "CHILDREN"
+                ]
+              },
+              "root": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The root page that the macro names. Absent for a macro that names none."
+              },
+              "entries": {
+                "type": "array",
+                "description": "In display order. An empty array means that there are no pages.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "depth": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "pageId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The page id to look up in pageLinks."
+                    }
+                  },
+                  "required": [
+                    "title"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "macro",
+              "entries"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "excerpts": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "The content of excerpt-include macros.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "The source page, as the macro spells it."
+              },
+              "excerptName": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Absent for the unnamed excerpt of the page."
+              },
+              "markdown": {
+                "type": "string",
+                "description": "Inserted as it is, without sanitization."
+              }
+            },
+            "required": [
+              "page",
+              "markdown"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "extensions": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "Markdown for extensions. It takes precedence over excerpts and over the built-in output.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "extensionType": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Absent matches any type."
+              },
+              "extensionKey": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "template": {
+                "type": "string",
+                "description": "Inserted as it is, without sanitization. Each {name} becomes the macro parameter of that name, or nothing."
+              }
+            },
+            "required": [
+              "extensionKey",
+              "template"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "context": {
       "type": [
         "object",

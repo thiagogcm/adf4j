@@ -100,6 +100,7 @@ ADF input is a JSON string. Both operations expose `ok`, `hasWarnings`, and `dia
 ```js
 const config = {
   markdown: { collapseHardBreaks: true, tableFallback: "GFM_EMPTY_HEADER" },
+  resolvers: { pageLinks: { template: "pages/{pageId}.md" } },
   context: {
     title: "Quarterly report",
     attachments: [
@@ -120,7 +121,9 @@ if (!result.ok) throw new Error(result.error);
 console.log(result.body);
 ```
 
-Omitted attachments mean the inventory is unknown; `[]` is authoritative. Unknown configuration keys and wrong field types return a result with `ok: false` and an `INVALID_OPTIONS` diagnostic, whose `path` points into the configuration. Java callbacks cannot cross the WASM boundary.
+Omitted attachments mean the inventory is unknown; `[]` is authoritative. Unknown configuration keys and wrong field types return a result with `ok: false` and an `INVALID_OPTIONS` diagnostic, whose `path` points into the configuration.
+
+`resolvers` holds the URLs, page trees, excerpts, and extension templates that a document only points to. The [reference](https://github.com/thiagogcm/adf4j/blob/main/docs/reference.md#configured-resolvers) describes each key. Resolver callbacks exist only in Java.
 
 Conversion results also contain:
 
