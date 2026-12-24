@@ -83,11 +83,14 @@ final class TextMarkRenderer {
   // `context` sits at the node carrying `marks`.
   static InlineFragment mark(String value, List<AdfMark> marks, RenderContext context) {
     var style = style(marks, context.session());
+    var link = style.link();
+    if (!style.code() && (link != null || !style.effects().isEmpty())) {
+      value = MarkdownText.withoutBlankLines(value);
+    }
     var rendered =
         style.code()
             ? InlineFragment.of(MarkdownText.inlineCodeSpan(value))
             : applyEffects(value, style.effects());
-    var link = style.link();
     if (link == null) {
       return rendered;
     }

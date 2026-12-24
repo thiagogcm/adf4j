@@ -14,6 +14,8 @@ final class MarkdownText {
 
   private static final Pattern LINE_BREAK_PATTERN = Pattern.compile("\\R");
 
+  private static final Pattern BLANK_LINES = Pattern.compile("\n(?:[ \t]*\n)+");
+
   private static final Pattern ENTITY_START = Pattern.compile("&(?=#?\\w+;)");
 
   // At the end it would escape what closes the destination.
@@ -47,6 +49,11 @@ final class MarkdownText {
       }
     }
     return startedAtLineStart;
+  }
+
+  /// `markdown` without its blank lines, one of which would end the construct that holds it.
+  static String withoutBlankLines(String markdown) {
+    return BLANK_LINES.matcher(markdown).replaceAll("\n");
   }
 
   /// What CommonMark calls Unicode whitespace. Unlike {@link Character#isWhitespace(int)}, it
