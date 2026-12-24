@@ -92,7 +92,7 @@ In Node.js, pass file URLs for custom assets. `ADF4J_WASM_JS` and `ADF4J_WASM` e
 | Call | Result |
 | --- | --- |
 | `convert(json, config?)` | Conversion outcome with Markdown, source metadata, diagnostics, and unresolved resources. |
-| `analyze(json, config?)` | Source metadata and parse diagnostics, without rendering. |
+| `analyze(json, config?)` | Source metadata and parse diagnostics, without rendering. Reads only `context.attachments` of `config`. |
 | `version()` | Package version. |
 
 ADF input is a JSON string. Both operations expose `ok`, `hasWarnings`, and `diagnostics`. Failure includes `error`; failed conversion always has an empty body. TypeScript narrows the outcome on `ok`.

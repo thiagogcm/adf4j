@@ -17,15 +17,13 @@ import dev.nthings.adf4j.options.FileResolver;
 import dev.nthings.adf4j.options.PageLinkResolver;
 import dev.nthings.adf4j.options.PageTreeResolver;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
-import dev.nthings.adf4j.result.AnalysisResult;
 import dev.nthings.adf4j.result.ParseResult;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 
-/// Converts ADF to Markdown and analyzes its metadata. Immutable, so one converter serves many
-/// documents and threads:
+/// Converts ADF to Markdown. Immutable, so one converter serves many documents and threads:
 ///
 /// ```java
 /// var converter =
@@ -116,37 +114,6 @@ public final class AdfToMarkdown {
   /// title is left out.
   public MarkdownResult convert(ExcerptDefinition excerpt, DocumentContext context) {
     return convert(new AdfDocument(1, excerpt.content()), context.withTitle(null));
-  }
-
-  /// Analyzes a document that needs no {@link DocumentContext}.
-  public AnalysisResult analyze(@Nullable String json) {
-    return analyze(json, DocumentContext.empty());
-  }
-
-  /// Extracts metadata without rendering, so it calls no resolver and reports no loss. Null,
-  /// blank, or invalid input yields empty metadata and an error diagnostic.
-  public AnalysisResult analyze(@Nullable String json, DocumentContext context) {
-    return analyze(AdfJson.parse(json), context);
-  }
-
-  /// Analyzes a parsed document that needs no {@link DocumentContext}.
-  public AnalysisResult analyze(ParseResult parsed) {
-    return analyze(parsed, DocumentContext.empty());
-  }
-
-  /// Keeps the parse diagnostics in the result.
-  public AnalysisResult analyze(ParseResult parsed, DocumentContext context) {
-    return PIPELINE.analyze(
-        Objects.requireNonNull(parsed), Objects.requireNonNull(context), unknownNodes);
-  }
-
-  /// Analyzes a document that needs no {@link DocumentContext}.
-  public AnalysisResult analyze(AdfDocument document) {
-    return analyze(document, DocumentContext.empty());
-  }
-
-  public AnalysisResult analyze(AdfDocument document, DocumentContext context) {
-    return analyze(new Results.Parsed(Objects.requireNonNull(document), List.of()), context);
   }
 
   /// Collects the settings of a converter. Each call changes only what it names, so sections can

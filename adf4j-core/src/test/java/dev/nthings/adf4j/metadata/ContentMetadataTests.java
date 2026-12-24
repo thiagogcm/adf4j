@@ -3,12 +3,10 @@ package dev.nthings.adf4j.metadata;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import dev.nthings.adf4j.AdfJson;
+import dev.nthings.adf4j.AdfAnalysis;
 import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
-import dev.nthings.adf4j.internal.engine.AdfPipeline;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.DocumentContext;
-import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,8 +15,6 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class ContentMetadataTests {
-
-  private static final AdfPipeline PIPELINE = AdfPipeline.createDefault();
 
   private static ContentMetadata metadata(String adf) {
     return metadata(adf, DocumentContext.empty());
@@ -29,7 +25,7 @@ class ContentMetadataTests {
   }
 
   private static ContentMetadata metadata(String adf, DocumentContext context) {
-    return PIPELINE.analyze(AdfJson.parse(adf), context, UnknownNodePolicy.PLACEHOLDER).metadata();
+    return AdfAnalysis.analyze(adf, context).metadata();
   }
 
   private static String spec(String name) throws IOException {

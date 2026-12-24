@@ -114,7 +114,7 @@ export type Adf4jAnalysisResult = Outcome & Status & { metadata: Adf4jMetadata }
 export interface Adf4jWasmApi {
   /** Converts ADF JSON to Markdown. Malformed ADF returns `ok: false`, never a Markdown body. */
   convert(json: string, config?: Adf4jConfig): Adf4jResult;
-  /** Analyzes ADF JSON without producing Markdown. */
+  /** Analyzes ADF JSON without producing Markdown. Reads only `context.attachments` of `config`. */
   analyze(json: string, config?: Adf4jConfig): Adf4jAnalysisResult;
   /** The adf4j library version. */
   version(): string;

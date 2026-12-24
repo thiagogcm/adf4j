@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
+import dev.nthings.adf4j.AdfAnalysis;
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.ast.Adf;
 import dev.nthings.adf4j.ast.AdfExtension;
@@ -304,7 +305,7 @@ class ConversionGoldenTests {
       String adf,
       List<String> violations) {
     for (OperationResult result :
-        List.of(converter.convert(adf, context), converter.analyze(adf, context))) {
+        List.of(converter.convert(adf, context), AdfAnalysis.analyze(adf, context))) {
       var errors = schema.validate(JSON.readTree(AdfJson.writeResult(result)));
       if (!errors.isEmpty()) {
         violations.add(label + ": " + errors);

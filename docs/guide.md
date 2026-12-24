@@ -17,8 +17,8 @@ Analysis runs before rendering because rendering may need information from the w
 | Entry point | Runs | Returns | Use when |
 | --- | --- | --- | --- |
 | `AdfJson.parse(json)` | parse | `ParseResult` | You need the typed AST and parse diagnostics. |
-| `analyze(parsed)` | analyze | `AnalysisResult` | You need references, attachments, excerpts, or headings without Markdown. |
-| `convert(...)` | parse, analyze, render | `MarkdownResult` | You need Markdown plus metadata and diagnostics. |
+| `AdfAnalysis.analyze(...)` | parse, analyze | `AnalysisResult` | You need references, attachments, excerpts, or headings without Markdown. |
+| `AdfToMarkdown.convert(...)` | parse, analyze, render | `MarkdownResult` | You need Markdown plus metadata and diagnostics. |
 
 ## Choosing an entry point
 
@@ -38,7 +38,7 @@ Method details:
 - `AdfJson.parse(String)` returns a `ParseResult` with an `AdfDocument` and parse diagnostics. `isSuccess()` tells whether it produced a document. It never throws on bad input.
 - `AdfJson.write(AdfDocument)` returns the document as ADF JSON.
 - `AdfJson.writeResult(result, pretty)` writes any result in the portable JSON contract the CLI and WASM emit. `AdfJson.METADATA_SECTIONS` lists the keys of its `metadata` object in output order.
-- `analyze(String|ParseResult|AdfDocument)` returns `AnalysisResult` with metadata and parse diagnostics. Check `isSuccess()` before using the metadata. To learn what a conversion loses, call `convert` and read its diagnostics.
+- `AdfAnalysis.analyze(String|ParseResult|AdfDocument)` returns `AnalysisResult` with metadata and parse diagnostics. It needs only the `adf4j-core` artifact. Check `isSuccess()` before using the metadata. To learn what a conversion loses, call `convert` and read its diagnostics.
 - `convert(String|ParseResult|AdfDocument|ExcerptDefinition)` returns `MarkdownResult`.
 - Every `analyze` and `convert` also takes a `DocumentContext` as its second argument.
 - `requireSuccess()` on any result returns that result, or throws `AdfException` with its diagnostics on failure.
@@ -336,13 +336,14 @@ An `excerpt` macro marks reusable content on a source page. An `excerpt-include`
 Index source excerpts, then answer includes from that index:
 
 ```java
+import dev.nthings.adf4j.AdfAnalysis;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import java.util.HashMap;
 import java.util.Map;
 
 Map<String, ExcerptDefinition> excerptIndex = new HashMap<>();
-for (ExcerptDefinition excerpt : AdfToMarkdown.create().analyze(sourceAdf).metadata().excerpts()) {
+for (ExcerptDefinition excerpt : AdfAnalysis.analyze(sourceAdf).metadata().excerpts()) {
     excerptIndex.put(sourceTitle + " / " + excerpt.name(), excerpt);
 }
 
@@ -426,9 +427,10 @@ Unknown marks on rendered text, media, paragraphs, and headings are dropped with
 
 ## Planning fetches with analyze-first
 
-Use `analyze(...)` to discover required resources before rendering:
+Use `AdfAnalysis.analyze(...)` to discover required resources before rendering:
 
 ```java
+import dev.nthings.adf4j.AdfAnalysis;
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.result.ParseResult;
@@ -436,7 +438,7 @@ import java.util.List;
 import java.util.Map;
 
 ParseResult parsed = AdfJson.parse(adfJson);
-ContentMetadata metadata = AdfToMarkdown.create().analyze(parsed).requireSuccess().metadata();
+ContentMetadata metadata = AdfAnalysis.analyze(parsed).requireSuccess().metadata();
 
 List<String> fileIds = metadata.referencedFileIds();
 Map<String, String> urls = myStorage.fetchAll(fileIds);
@@ -462,6 +464,8 @@ Media nodes always contribute to `referencedFileIds()`. A `viewpdf` macro contri
 | `excerptIncludes()` | Every `excerpt-include` macro. |
 | `excerpts()` | The excerpts that the document defines. |
 | `headings()` | The heading outline, with levels and anchors. |
+
+A conversion returns the same metadata in `result.metadata()`. Only `headings()` can differ, when a heading contains an unknown node and the converter has a [policy](#controlling-unknown-nodes) other than `PLACEHOLDER`.
 
 Metadata reports what renders. A subtree that the renderer drops contributes nothing, and a macro with a body adds no reference of its own, because it never expands.
 

@@ -2,6 +2,7 @@ package dev.nthings.adf4j.markdown.metadata;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.nthings.adf4j.AdfAnalysis;
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.options.DocumentContext;
@@ -90,9 +91,7 @@ class ExcerptMetadataTests {
   @Test
   void a_definition_from_the_source_page_answers_includes_elsewhere() {
     // Documented recipe: index excerpts, then answer includes from the index.
-    var converter = AdfToMarkdown.create();
-    var excerpt =
-        converter.analyze(AdfJson.parse(SOURCE_PAGE_WITH_EXCERPT)).metadata().excerpts().getFirst();
+    var excerpt = AdfAnalysis.analyze(SOURCE_PAGE_WITH_EXCERPT).metadata().excerpts().getFirst();
 
     var including =
         AdfToMarkdown.builder()
@@ -121,7 +120,7 @@ class ExcerptMetadataTests {
     var context = DocumentContext.empty().withTitle("Source page");
     var converter = AdfToMarkdown.create();
     var parsed = AdfJson.parse(SOURCE_PAGE_WITH_EXCERPT);
-    var excerpt = converter.analyze(parsed).metadata().excerpts().getFirst();
+    var excerpt = AdfAnalysis.analyze(parsed).metadata().excerpts().getFirst();
 
     assertThat(converter.convert(excerpt, context).body()).isEqualTo("shared \\*fragment\\*");
     // The title still belongs to the whole page.

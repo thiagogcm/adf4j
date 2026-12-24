@@ -53,7 +53,7 @@ Only the three library artifacts are published to Maven Central. `adf4j-markdown
 
 | Package | Contains |
 | --- | --- |
-| `dev.nthings.adf4j` | `AdfJson`. |
+| `dev.nthings.adf4j` | `AdfJson` and `AdfAnalysis`. |
 | `dev.nthings.adf4j.ast` | Public AST records. |
 | `dev.nthings.adf4j.markdown` | `AdfToMarkdown` and its builder, `MarkdownOptions`, `MarkdownResult`, `TableFallback`, the portable `ConversionOptions`, and the Markdown-valued hook `ExtensionRenderer` with its `ExtensionContext`. |
 | `dev.nthings.adf4j.options` | Renderer-neutral `UnknownNodePolicy`, `DocumentContext`, and the resolver hooks. |
@@ -61,11 +61,11 @@ Only the three library artifacts are published to Maven Central. `adf4j-markdown
 | `dev.nthings.adf4j.metadata` | `ContentMetadata` and the values it lists, such as `AttachmentReference` and `OutlineHeading`. |
 | `dev.nthings.adf4j.validation` | `AdfValidation` and the bundled ADF schema. |
 
-Packages named `internal` are implementation detail. JPMS enforces that boundary: `adf4j-core` exports the internal packages its two siblings need to those modules only. Integrators should use `AdfToMarkdown`, `AdfJson` and `AdfValidation` plus the public option, result, metadata, and AST types.
+Packages named `internal` are implementation detail. JPMS enforces that boundary: `adf4j-core` exports the internal packages its two siblings need to those modules only. Integrators should use `AdfToMarkdown`, `AdfJson`, `AdfAnalysis`, and `AdfValidation` plus the public option, result, metadata, and AST types.
 
 ## The conversion pipeline
 
-`AdfPipeline` owns one parser and analyzer and is renderer-neutral. `AdfToMarkdown` binds it to `MarkdownAdfRenderer` in static fields, so the whole process shares them statelessly. Each call passes its `DocumentContext`, `UnknownNodePolicy`, `ResourceResolvers`, and renderer backend, building a fresh `AttachmentInventory` and `RenderEnvironment`.
+`AdfPipeline` analyzes and renders a `ParseResult`, and it is renderer-neutral. `AdfToMarkdown` binds it to `MarkdownAdfRenderer` in static fields, so the whole process shares them statelessly. Each call passes its `DocumentContext`, `UnknownNodePolicy`, `ResourceResolvers`, and renderer backend, building a fresh `AttachmentInventory` and `RenderEnvironment`.
 
 ```mermaid
 flowchart LR
@@ -99,11 +99,10 @@ Analysis precedes rendering because rendering can depend on global document fact
 Public methods expose the pipeline at different depths:
 
 - `AdfJson.parse()` runs parse only.
-- `analyze(ParseResult|AdfDocument)` runs analyze only, on input already parsed.
-- `convert(String)` runs all three phases.
-- `convert(ParseResult|AdfDocument|ExcerptDefinition)` runs analyze and render.
+- `AdfAnalysis.analyze()` runs parse and analyze. It lives in `adf4j-core` and needs no renderer.
+- `AdfToMarkdown.convert()` runs all three phases.
 
-Each `analyze` and `convert` has an overload that takes the `DocumentContext`. `convert(ParseResult)` lets callers parse once and render many times, under different converters, while preserving parse diagnostics in every render result.
+`analyze` and `convert` skip the parse when they take a `ParseResult` or an `AdfDocument`, and each has an overload that takes the `DocumentContext`. `convert(ParseResult)` lets callers parse once and render many times, under different converters, while preserving parse diagnostics in every render result.
 
 ## Phase 1: Parsing
 
@@ -174,7 +173,7 @@ Analysis extracts information known before rendering:
 
 The walker is the single home for what a node's children are, and it follows the renderer: it skips what never renders, such as a stray child of `mediaSingle` or the marks in a code block. Metadata therefore reports what renders. A macro with a body renders a placeholder over that body and never expands, so the macro itself references nothing, though its body does. The one exception is an `excerpt`, which counts as a definition. The extractor also reads the `AttachmentInventory`, so an inventoried file's reference carries its `downloadUrl`, and an `attachments` macro references every entry.
 
-The heading collector records all explicit anchors during the walk and reserves them before generating slugs, so a slug avoids an anchor wherever it sits in the document. Heading text covers every inline the heading renders. A resolver's or custom renderer's answer isn't known yet, so a macro counts with its fallback label.
+The heading collector records all explicit anchors during the walk and reserves them before generating slugs, so a slug avoids an anchor wherever it sits in the document. Heading text covers every inline the heading renders. A resolver's or custom renderer's answer isn't known yet, so a macro counts with its fallback label. An unknown inline counts as its `UnknownNodePolicy` renders it, and `AdfAnalysis` uses `PLACEHOLDER`, the converter's default.
 
 `ContentMetadata` is a public deliverable. It lets callers build link graphs, search indexes, navigation sidebars, and fetch plans without rendering.
 
@@ -263,7 +262,7 @@ Every type here is a sealed interface over a record in an `internal` package. Ca
 
 ## Concurrency and lifecycle
 
-`AdfToMarkdown` is immutable and thread-safe. An instance is just its options and callbacks over the one static `AdfPipeline`. A `Builder` is mutable and not thread-safe, and a converter keeps no reference to it. `AdfJson` likewise holds one parser and one writer. The pipeline, parser, analyzer, and renderer are stateless, and per-call mutable state, such as a `RenderSession`, is created fresh and never shared.
+`AdfToMarkdown` is immutable and thread-safe. An instance is just its options and callbacks over the one static `AdfPipeline`. A `Builder` is mutable and not thread-safe, and a converter keeps no reference to it. `AdfJson` and `AdfAnalysis` are static in the same way: the first holds one parser and one writer, and the second one analyzer. The pipeline, parser, analyzer, and renderer are stateless, and per-call mutable state, such as a `RenderSession`, is created fresh and never shared.
 
 Recommended lifecycle:
 

@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.wasm;
 
+import dev.nthings.adf4j.AdfAnalysis;
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.internal.Results;
 import dev.nthings.adf4j.markdown.ConversionOptions;
@@ -37,10 +38,11 @@ public final class WasmBridge {
       return AdfJson.writeResult(
           analyze ? Results.Analyzed.failed(diagnostics) : MarkdownOutput.failed(diagnostics));
     }
-    var converter = options.toBuilder().build();
     var context = options.context();
     return AdfJson.writeResult(
-        analyze ? converter.analyze(json, context) : converter.convert(json, context));
+        analyze
+            ? AdfAnalysis.analyze(json, context)
+            : options.toBuilder().build().convert(json, context));
   }
 
   private static String loadVersion() {
