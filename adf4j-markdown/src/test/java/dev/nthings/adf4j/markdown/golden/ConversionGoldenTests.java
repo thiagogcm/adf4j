@@ -12,6 +12,7 @@ import dev.nthings.adf4j.ast.Adf;
 import dev.nthings.adf4j.ast.AdfExtension;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ExtensionRenderer;
+import dev.nthings.adf4j.markdown.MarkdownResult;
 import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.markdown.testing.TestResources;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
@@ -124,7 +125,19 @@ class ConversionGoldenTests {
     var resultSchema =
         schema(
             "../docs/schemas/v2/operation-result.schema.json", SpecificationVersion.DRAFT_2020_12);
+    // Conformance and analysis do not depend on the preset.
+    var conformance = new LinkedHashMap<String, String>();
     var contract = new ArrayList<String>();
+    for (var entry : cases.entrySet()) {
+      conformance.put(entry.getKey(), conformance(entry.getValue(), adfSchema));
+      for (var context : List.of(DocumentContext.empty(), INVENTORY)) {
+        checkContract(
+            resultSchema,
+            "analysis " + entry.getKey(),
+            AdfAnalysis.analyze(entry.getValue(), context),
+            contract);
+      }
+    }
     var actual = new LinkedHashMap<String, Map<String, String>>();
     var bodies = new TreeMap<String, String>();
     for (var preset : PRESETS.entrySet()) {
@@ -134,11 +147,11 @@ class ConversionGoldenTests {
       for (var entry : cases.entrySet()) {
         var name = entry.getKey();
         var adf = entry.getValue();
-        entries.put(name, characterize(converter, context, adf, adfSchema));
-        checkContract(
-            resultSchema, preset.getKey() + " " + name, converter, context, adf, contract);
+        var result = converter.convert(adf, context);
+        entries.put(name, conformance.get(name) + characterize(converter, context, result));
+        checkContract(resultSchema, preset.getKey() + " " + name, result, contract);
         if (preset.getKey().equals("defaults") && name.endsWith(".json")) {
-          bodies.put(name, converter.convert(adf).body());
+          bodies.put(name, result.body());
         }
       }
       actual.put(preset.getKey(), entries);
@@ -207,45 +220,45 @@ class ConversionGoldenTests {
     return cases;
   }
 
-  private static String characterize(
-      AdfToMarkdown converter, DocumentContext context, String adf, Schema adfSchema) {
+  private static String conformance(String adf, Schema adfSchema) {
     var builder = new StringBuilder();
-    var parsed = AdfJson.parse(adf);
-    if (parsed.document() != null) {
-      var written = JSON.readTree(AdfJson.write(parsed.document()));
+    var document = AdfJson.parse(adf).document();
+    if (document != null) {
+      var written = JSON.readTree(AdfJson.write(document));
       line(builder, "schema", adfSchema.validate(written).isEmpty() ? "conforms" : "off-schema");
     }
-    try {
-      var result = converter.convert(adf, context);
-      line(builder, "body", result.body());
-      line(builder, "warnings", result.hasWarnings());
-      for (var diagnostic : result.diagnostics()) {
-        line(
-            builder,
-            "diagnostic",
-            String.join(
-                "|",
-                diagnostic.code().name(),
-                diagnostic.severity().name(),
-                diagnostic.impact().name(),
-                diagnostic.path(),
-                diagnostic.message(),
-                describe(diagnostic.details())));
-      }
-      line(builder, "unresolved", describe(result.unresolved()));
-      var metadata = result.metadata();
-      line(builder, "pages", describe(metadata.pages()));
-      line(builder, "links", describe(metadata.links()));
-      line(builder, "mentions", describe(metadata.mentions()));
-      line(builder, "attachments", describe(metadata.attachments()));
-      line(builder, "pageTrees", describe(metadata.pageTrees()));
-      line(builder, "excerptIncludes", describe(metadata.excerptIncludes()));
-      line(builder, "headings", describe(metadata.headings()));
-      for (var excerpt : metadata.excerpts()) {
-        line(builder, "excerpt", excerpt.name() + ":" + converter.convert(excerpt, context).body());
-      }
-    } catch (RuntimeException failure) {
-      line(builder, "threw", failure.getClass().getName() + ": " + failure.getMessage());
+    return builder.toString();
+  }
+
+  private static String characterize(
+      AdfToMarkdown converter, DocumentContext context, MarkdownResult result) {
+    var builder = new StringBuilder();
+    line(builder, "body", result.body());
+    line(builder, "warnings", result.hasWarnings());
+    for (var diagnostic : result.diagnostics()) {
+      line(
+          builder,
+          "diagnostic",
+          String.join(
+              "|",
+              diagnostic.code().name(),
+              diagnostic.severity().name(),
+              diagnostic.impact().name(),
+              diagnostic.path(),
+              diagnostic.message(),
+              describe(diagnostic.details())));
+    }
+    line(builder, "unresolved", describe(result.unresolved()));
+    var metadata = result.metadata();
+    line(builder, "pages", describe(metadata.pages()));
+    line(builder, "links", describe(metadata.links()));
+    line(builder, "mentions", describe(metadata.mentions()));
+    line(builder, "attachments", describe(metadata.attachments()));
+    line(builder, "pageTrees", describe(metadata.pageTrees()));
+    line(builder, "excerptIncludes", describe(metadata.excerptIncludes()));
+    line(builder, "headings", describe(metadata.headings()));
+    for (var excerpt : metadata.excerpts()) {
+      line(builder, "excerpt", excerpt.name() + ":" + converter.convert(excerpt, context).body());
     }
     return builder.toString();
   }
@@ -274,19 +287,18 @@ class ConversionGoldenTests {
                                 ? null
                                 : List.of(PageTreeEntry.of(0, "Child").withPageId("1"))))
             .build();
+    var result = converter.convert(adf);
     var violations = new ArrayList<String>();
 
     checkContract(
         schema(
             "../docs/schemas/v2/operation-result.schema.json", SpecificationVersion.DRAFT_2020_12),
         "unresolved",
-        converter,
-        DocumentContext.empty(),
-        adf,
+        result,
         violations);
 
     assertThat(violations).isEmpty();
-    var unresolved = JSON.readTree(ResultJson.write(converter.convert(adf))).path("unresolved");
+    var unresolved = JSON.readTree(ResultJson.write(result)).path("unresolved");
     assertThat(unresolved)
         .extracting(item -> item.path("kind").asString())
         .containsExactly(
@@ -301,18 +313,10 @@ class ConversionGoldenTests {
 
   // Convert and analyze results alike must serialize to the published result schema.
   private static void checkContract(
-      Schema schema,
-      String label,
-      AdfToMarkdown converter,
-      DocumentContext context,
-      String adf,
-      List<String> violations) {
-    for (OperationResult result :
-        List.of(converter.convert(adf, context), AdfAnalysis.analyze(adf, context))) {
-      var errors = schema.validate(JSON.readTree(ResultJson.write(result)));
-      if (!errors.isEmpty()) {
-        violations.add(label + ": " + errors);
-      }
+      Schema schema, String label, OperationResult result, List<String> violations) {
+    var errors = schema.validate(JSON.readTree(ResultJson.write(result)));
+    if (!errors.isEmpty()) {
+      violations.add(label + ": " + errors);
     }
   }
 

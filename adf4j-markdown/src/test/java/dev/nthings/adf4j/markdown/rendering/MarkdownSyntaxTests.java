@@ -1,5 +1,9 @@
 package dev.nthings.adf4j.markdown.rendering;
 
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.atom;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.doc;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.paragraph;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.text;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
@@ -80,58 +84,11 @@ class MarkdownSyntaxTests {
 
   @Test
   void convert_escapes_text_after_hard_break_as_a_new_line_start() {
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {
-              "type": "paragraph",
-              "content": [
-                { "type": "text", "text": "alpha" },
-                { "type": "hardBreak" },
-                { "type": "text", "text": "# beta" }
-              ]
-            }
-          ]
-        }
-        """;
-
-    var markdown = processor.convert(adf).body();
-
-    assertThat(markdown).isEqualToNormalizingNewlines("alpha  \n\\# beta");
-  }
-
-  @Test
-  void collapse_hard_breaks_renders_a_soft_break_without_trailing_spaces() {
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {
-              "type": "paragraph",
-              "content": [
-                { "type": "text", "text": "alpha" },
-                { "type": "hardBreak" },
-                { "type": "text", "text": "# beta" }
-              ]
-            }
-          ]
-        }
-        """;
-
+    var adf = doc(paragraph(text("alpha"), atom("hardBreak", "{}"), text("# beta")));
     var collapsing = AdfToMarkdown.builder().markdown(m -> m.collapseHardBreaks(true)).build();
-    var markdown = collapsing.convert(adf).body();
 
-    assertThat(markdown).isEqualToNormalizingNewlines("alpha\n\\# beta");
-    assertThat(markdown)
-        .isEqualTo(
-            """
-            alpha
-            \\# beta""");
+    assertThat(processor.convert(adf).body()).isEqualTo("alpha  \n\\# beta");
+    assertThat(collapsing.convert(adf).body()).isEqualTo("alpha\n\\# beta");
   }
 
   @Test

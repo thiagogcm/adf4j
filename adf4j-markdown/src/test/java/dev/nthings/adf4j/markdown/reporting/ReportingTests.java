@@ -1,5 +1,11 @@
 package dev.nthings.adf4j.markdown.reporting;
 
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.MACRO_TYPE;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.doc;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.macro;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.node;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.paragraph;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.text;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
@@ -17,7 +23,6 @@ import org.junit.jupiter.params.provider.FieldSource;
 /// and `hasWarnings`, and each scenario pins the outcome so an extra report fails.
 class ReportingTests {
 
-  private static final String MACROS = "com.atlassian.confluence.macro.core";
   private static final String HI = paragraph(text("Hi"));
   private static final String UNKNOWN_BLOCK = "{\"type\":\"mysteryBlock\"}";
   private static final String UNKNOWN_MARK =
@@ -119,21 +124,21 @@ class ReportingTests {
               WARNING UNKNOWN_NODE_PLACEHOLDER PLACEHOLDER /content/1/content/0"""),
           scenario(
               "a known node in a parent that cannot hold it is dropped content",
-              doc(node("bulletList", node("listItem", HI), HI)),
+              doc(node("bulletList", "{}", node("listItem", "{}", HI), HI)),
               """
               - Hi
               == diagnostics
               WARNING MISPLACED_NODE_DROPPED CONTENT_DROPPED /content/0/content/1"""),
           scenario(
               "an unknown node with no place for a placeholder is dropped content",
-              doc(node("bulletList", UNKNOWN_BLOCK, node("listItem", HI))),
+              doc(node("bulletList", "{}", UNKNOWN_BLOCK, node("listItem", "{}", HI))),
               """
               - Hi
               == diagnostics
               WARNING UNKNOWN_NODE_SKIPPED CONTENT_DROPPED /content/0/content/0"""),
           scenario(
               "an unknown node with no place for a placeholder still fails under FAIL",
-              doc(node("layoutSection", node("layoutColumn", HI), UNKNOWN_BLOCK)),
+              doc(node("layoutSection", "{}", node("layoutColumn", "{}", HI), UNKNOWN_BLOCK)),
               policy(UnknownNodePolicy.FAIL),
               """
 
@@ -141,7 +146,7 @@ class ReportingTests {
               ERROR UNKNOWN_NODE_REJECTED NONE /content/0/content/1"""),
           scenario(
               "a table without cells reports only the content it drops",
-              doc(node("table", node("tableRow", HI), HI)),
+              doc(node("table", "{}", node("tableRow", "{}", HI), HI)),
               """
 
               == diagnostics
@@ -149,7 +154,12 @@ class ReportingTests {
               WARNING MISPLACED_NODE_DROPPED CONTENT_DROPPED /content/0/content/0/content/0"""),
           scenario(
               "an HTML table reports the content its rows drop",
-              doc(node("table", node("tableRow", HI), node("tableRow", SPANNED_CELL, HI))),
+              doc(
+                  node(
+                      "table",
+                      "{}",
+                      node("tableRow", "{}", HI),
+                      node("tableRow", "{}", SPANNED_CELL, HI))),
               """
               <table><tr><td colspan="2">Hi</td></tr></table>
               == diagnostics
@@ -157,7 +167,7 @@ class ReportingTests {
               WARNING MISPLACED_NODE_DROPPED CONTENT_DROPPED /content/0/content/1/content/1"""),
           scenario(
               "a layout with one column changes nothing",
-              doc(node("layoutSection", node("layoutColumn", HI))),
+              doc(node("layoutSection", "{}", node("layoutColumn", "{}", HI))),
               "Hi"),
           scenario(
               "marks beside code lose their style",
@@ -192,7 +202,7 @@ class ReportingTests {
               "a macro with fallback text is not unsupported",
               doc(
                   "{\"type\":\"extension\",\"attrs\":{\"extensionType\":\""
-                      + MACROS
+                      + MACRO_TYPE
                       + "\",\"extensionKey\":\"detailssummary\",\"text\":\"Static fallback\"}}"),
               "Static fallback"),
           scenario(
@@ -339,36 +349,5 @@ class ReportingTests {
 
   private static AdfToMarkdown policy(UnknownNodePolicy policy) {
     return AdfToMarkdown.builder().unknownNodes(policy).build();
-  }
-
-  private static String doc(String... blocks) {
-    return "{\"type\":\"doc\",\"version\":1,\"content\":[" + String.join(",", blocks) + "]}";
-  }
-
-  private static String node(String type, String... children) {
-    return "{\"type\":\"" + type + "\",\"content\":[" + String.join(",", children) + "]}";
-  }
-
-  private static String paragraph(String... inlines) {
-    return node("paragraph", inlines);
-  }
-
-  private static String text(String value) {
-    return "{\"type\":\"text\",\"text\":\"" + value + "\"}";
-  }
-
-  private static String macro(String type, String key, String params, String... content) {
-    var body = content.length == 0 ? "" : ",\"content\":[" + String.join(",", content) + "]";
-    return "{\"type\":\""
-        + type
-        + "\",\"attrs\":{\"extensionType\":\""
-        + MACROS
-        + "\",\"extensionKey\":\""
-        + key
-        + "\",\"parameters\":{\"macroParams\":"
-        + params
-        + "}}"
-        + body
-        + "}";
   }
 }

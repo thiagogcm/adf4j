@@ -1,7 +1,5 @@
 package dev.nthings.adf4j.markdown.testing;
 
-import dev.nthings.adf4j.AdfJson;
-import dev.nthings.adf4j.ast.AdfDocument;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URISyntaxException;
@@ -37,16 +35,11 @@ public final class TestResources {
     }
   }
 
-  /// The parsed document of the fixture `adf/spec/<name>.json`.
-  public static AdfDocument specDocument(String name) {
-    return AdfJson.parse(spec(name)).requireDocument();
-  }
-
   public static boolean exists(String path) {
     return TestResources.class.getClassLoader().getResource(path) != null;
   }
 
-  public static Path root(String path) {
+  private static Path root(String path) {
     var resource = TestResources.class.getClassLoader().getResource(path);
     if (resource == null) {
       throw new IllegalStateException("Missing test resource directory: " + path);

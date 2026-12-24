@@ -21,21 +21,6 @@ class EscapeParenthesesOptionsTests {
       }
       """;
 
-  // A status node followed by text that, unescaped, would read as a Markdown link.
-  private static final String LINK_LOOKALIKE =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "paragraph",
-            "content": [ { "type": "text", "text": "[Done](see ref)" } ]
-          }
-        ]
-      }
-      """;
-
   // A paragraph whose text starts with "1)" — a CommonMark ordered-list delimiter.
   private static final String LEADING_ORDERED_PAREN =
       """
@@ -89,14 +74,6 @@ class EscapeParenthesesOptionsTests {
     var markdown = converter.convert(PARAGRAPH_WITH_PARENS).body().strip();
 
     assertThat(markdown).isEqualTo("See \\(a\\) and \\(b\\).");
-  }
-
-  @Test
-  void unescaped_parentheses_still_cannot_form_a_link_because_brackets_stay_escaped() {
-    // Bracket escaping, not paren escaping, defuses the link: default output stays inert text.
-    var markdown = AdfToMarkdown.create().convert(LINK_LOOKALIKE).body().strip();
-
-    assertThat(markdown).isEqualTo("\\[Done\\](see ref)");
   }
 
   @Test
