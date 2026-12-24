@@ -1,6 +1,8 @@
 package dev.nthings.adf4j.markdown.internal;
 
 import dev.nthings.adf4j.markdown.internal.InlineFragment.Delimited;
+import java.util.ArrayList;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /// Joins the inline fragments of one block, and gives each delimited text a form that reads back.
@@ -8,19 +10,27 @@ import org.jspecify.annotations.Nullable;
 /// CommonMark reads `**`, `*`, and `~~` as markup only beside certain characters. The closing `**`
 /// of `**Note:**text` follows punctuation and precedes a letter, so it is literal. Such text takes
 /// HTML tags instead: `<strong>Note:</strong>text`.
+///
+/// GitHub also links a bare URL, and takes all up to the next space for the URL: the closing `**`,
+/// or the backslash of an escape. Such a URL gets a backslash of its own, `https\\://`, so that it
+/// stays text.
 final class InlineJoiner {
 
   private final StringBuilder joined = new StringBuilder();
 
   // Its form depends on the character after it, so it waits for the next fragment.
   private @Nullable Delimited pending;
+  private boolean pendingLiteral;
 
   // The delimiters that `joined` ends with. Those of the next text would merge with them.
   private int closingStars;
   private boolean closingTildes;
 
+  // Where to break each bare URL in `joined`. What follows a URL decides whether to.
+  private final List<Integer> bareUrls = new ArrayList<>();
+
   InlineJoiner append(InlineFragment fragment) {
-    append(fragment.before());
+    append(fragment.before(), fragment.literal());
     var next = fragment.delimited();
     if (next != null) {
       if (pending != null && pending.strike()) {
@@ -32,17 +42,18 @@ final class InlineJoiner {
         settle(next.text().codePointAt(0), next.stars());
       }
       pending = next;
+      pendingLiteral = fragment.literal();
     }
-    append(fragment.after());
+    append(fragment.after(), fragment.literal());
     return this;
   }
 
-  private void append(String markdown) {
+  private void append(String markdown, boolean literal) {
     if (markdown.isEmpty()) {
       return;
     }
     settle(markdown.codePointAt(0), 0);
-    joined.append(markdown);
+    write(markdown, literal);
     closingStars = 0;
     closingTildes = false;
   }
@@ -65,7 +76,19 @@ final class InlineJoiner {
   /// The joined Markdown, at the end of its block.
   String finish() {
     settle('\n', 0);
+    for (int breakAt : bareUrls.reversed()) {
+      if (MarkdownText.bareUrlHidesMarkup(joined, breakAt)) {
+        joined.insert(breakAt, "\\");
+      }
+    }
     return joined.toString();
+  }
+
+  private void write(String markdown, boolean literal) {
+    if (literal) {
+      MarkdownText.bareUrlBreaks(markdown).forEach(at -> bareUrls.add(joined.length() + at));
+    }
+    joined.append(markdown);
   }
 
   /// Writes the pending text, now that `next` follows it, past the `nextStars` that touch its own.
@@ -87,7 +110,7 @@ final class InlineJoiner {
     var pairs = (opening + closing) % 3 != 0 || opening % 3 == 0;
     var previous = before(joined.length() - (closingTildes ? 2 : closingStars));
     var markdown = pairs && delimits(previous, delimited.text(), next);
-    joined.append(markdown ? starred(delimited) : tagged(delimited));
+    write(markdown ? starred(delimited) : tagged(delimited), pendingLiteral);
     closingStars = markdown ? stars : 0;
     closingTildes = false;
   }
@@ -96,7 +119,7 @@ final class InlineJoiner {
     // Between tildes or tags, stars always work.
     var text = delimited.stars() == 0 ? delimited.text() : starred(delimited);
     closingTildes = !closingTildes && delimits(before(joined.length()), text, next);
-    joined.append(closingTildes ? "~~" + text + "~~" : "<del>" + text + "</del>");
+    write(closingTildes ? "~~" + text + "~~" : "<del>" + text + "</del>", pendingLiteral);
     closingStars = 0;
   }
 

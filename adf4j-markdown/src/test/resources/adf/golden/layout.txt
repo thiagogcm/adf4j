@@ -36,7 +36,7 @@ excerptIncludes: []
 headings: []
 ### inline/placeholder-metacharacters.json
 schema: conforms
-body: Owner: \\[label\\]\\(http://evil\\) \\*x\\* \\<b>
+body: Owner: \\[label\\]\\(http\\://evil\\) \\*x\\* \\<b>
 warnings: false
 unresolved: []
 pages: []

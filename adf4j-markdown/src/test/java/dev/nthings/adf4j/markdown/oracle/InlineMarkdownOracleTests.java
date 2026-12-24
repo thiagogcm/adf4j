@@ -264,6 +264,39 @@ class InlineMarkdownOracleTests {
         .isEqualTo("~~a~~<strong>(b)</strong>");
   }
 
+  // GitHub takes `https://e.com/\\~me` for the URL, and `https://e.com**` before a no-break space.
+  @Test
+  void a_bare_url_that_would_hide_markup_from_github_is_broken() {
+    assertThat(render(text("https://e.com/~me?a=1&b=2")))
+        .isEqualTo("https\\://e.com/\\~me?a=1\\&b=2");
+    assertThat(render(text("http://e.com!"))).isEqualTo("http\\://e.com\\!");
+    assertThat(render(text("at www.e.com/*"))).isEqualTo("at www\\.e.com/\\*");
+    assertThat(render(text("https://e.com", STRONG), text("\u00a0and")))
+        .isEqualTo("**https\\://e.com**\u00a0and");
+    assertThat(render(text("https://e.com/"), text("id", CODE))).isEqualTo("https\\://e.com/`id`");
+    assertThat(render(text("https://e.com/"), text("id", link("https://e.com/1"))))
+        .isEqualTo("https\\://e.com/[id](https://e.com/1)");
+    assertThat(render(atom("placeholder", "{\"text\":\"https://e.com/<id>\"}")))
+        .isEqualTo("https\\://e.com/\\<id>");
+  }
+
+  @Test
+  void a_bare_url_that_hides_nothing_stays_as_it_is() {
+    for (var url : List.of("https://e.com/a_b?c=(d)", "ftp://e.com", "www.e.com")) {
+      assertThat(render(text(url))).isEqualTo(url);
+      assertThat(render(text(url), text(" *"))).isEqualTo(url + " \\*");
+      assertThat(render(text("(" + url + "), "), text("b", STRONG)))
+          .isEqualTo("(" + url + "), **b**");
+      assertThat(render(text("("), text(url, STRONG), text(")."))).isEqualTo("(**" + url + "**).");
+      assertThat(render(text(url, mark("underline")), text("*")))
+          .isEqualTo("<u>" + url + "</u>\\*");
+    }
+    // Nothing in a link or in code becomes a link.
+    assertThat(render(text("https://e.com/~me", link("https://e.com/~me"))))
+        .isEqualTo("[https://e.com/\\~me](https://e.com/~me)");
+    assertThat(render(text("https://e.com/~me", CODE))).isEqualTo("`https://e.com/~me`");
+  }
+
   @Test
   void no_break_spaces_stay_outside_the_delimiters() {
     assertThat(render(text("a"), text("\u00a0b\u00a0", STRONG), text("c")))
