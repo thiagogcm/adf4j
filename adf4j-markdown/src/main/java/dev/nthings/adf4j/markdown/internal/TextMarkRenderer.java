@@ -22,8 +22,8 @@ import dev.nthings.adf4j.ast.UnknownMark;
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.CssSafety;
 import dev.nthings.adf4j.internal.Strings;
+import dev.nthings.adf4j.markdown.internal.InlineFragment.Delimited;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -42,7 +42,19 @@ final class TextMarkRenderer {
     int rank();
   }
 
-  private record Wrap(int rank, String open, String close) implements MarkEffect {}
+  /// Marks that Markdown has delimiters for. {@link InlineJoiner} writes them.
+  private enum Delimiter implements MarkEffect {
+    STRONG,
+    EM,
+    STRIKE;
+
+    @Override
+    public int rank() {
+      return ordinal();
+    }
+  }
+
+  private record Tag(int rank, String name) implements MarkEffect {}
 
   private record Css(int rank, String declaration) implements MarkEffect {}
 
@@ -60,24 +72,33 @@ final class TextMarkRenderer {
 
   private TextMarkRenderer() {}
 
+  /// {@link #mark} for content with nothing beside it.
+  static String applyMarks(String value, List<AdfMark> marks, RenderContext context) {
+    return marks.isEmpty()
+        ? value
+        : new InlineJoiner().append(mark(value, marks, context)).finish();
+  }
+
   // Inside-out: format marks (canonical order), visual <span>, then the link outermost.
   // `context` sits at the node carrying `marks`.
-  static String applyMarks(String value, List<AdfMark> marks, RenderContext context) {
-    if (marks.isEmpty()) {
-      return value;
-    }
+  static InlineFragment mark(String value, List<AdfMark> marks, RenderContext context) {
     var style = style(marks, context.session());
     var rendered =
         style.code()
-            ? MarkdownText.inlineCodeSpan(value)
-            : applyEffects(value, style.effects().values());
+            ? InlineFragment.of(MarkdownText.inlineCodeSpan(value))
+            : applyEffects(value, style.effects());
     var link = style.link();
     if (link == null) {
       return rendered;
     }
     // The effective (last) link mark is the one a resolver call reports.
     var linkPath = context.markPath(AdfText.effectiveLinkIndex(marks));
-    return applyLink(rendered, link, linkPath, context);
+    // A link over blank text shows its href.
+    var label =
+        !style.code() && value.isBlank()
+            ? InlineFragment.of(context.session().writer().text(link.href(), false))
+            : rendered;
+    return applyLink(label, link, linkPath, context);
   }
 
   /// Which of a node's `marks` change how content looks but leave no trace in the output. Code is
@@ -126,12 +147,12 @@ final class TextMarkRenderer {
 
   private static @Nullable MarkEffect effect(AdfMark mark, boolean visual) {
     return switch (mark) {
-      case Strong _ -> new Wrap(0, "**", "**");
-      case Em _ -> new Wrap(1, "*", "*");
-      case Strike _ -> new Wrap(2, "~~", "~~");
-      case SubSup s when "sup".equalsIgnoreCase(s.subSupType()) -> new Wrap(3, "<sup>", "</sup>");
-      case SubSup s when "sub".equalsIgnoreCase(s.subSupType()) -> new Wrap(3, "<sub>", "</sub>");
-      case Underline _ -> new Wrap(4, "<u>", "</u>");
+      case Strong _ -> Delimiter.STRONG;
+      case Em _ -> Delimiter.EM;
+      case Strike _ -> Delimiter.STRIKE;
+      case SubSup s when "sup".equalsIgnoreCase(s.subSupType()) -> new Tag(3, "sup");
+      case SubSup s when "sub".equalsIgnoreCase(s.subSupType()) -> new Tag(3, "sub");
+      case Underline _ -> new Tag(4, "u");
       case FontSize size when visual -> css(5, "font-size", size.fontSize());
       case TextColor color when visual -> css(6, "color", color.color());
       case BackgroundColor color when visual -> css(7, "background-color", color.color());
@@ -168,32 +189,57 @@ final class TextMarkRenderer {
         session.resources().linkedPageId(href, link.attrs()));
   }
 
-  private static String applyEffects(String value, Collection<MarkEffect> effects) {
-    var rendered = value;
+  // Whitespace around the text stays outside the marks. Blank text takes none.
+  private static InlineFragment applyEffects(String value, Map<Integer, MarkEffect> effects) {
+    if (value.isBlank() || effects.isEmpty()) {
+      return InlineFragment.of(value);
+    }
+    var start = value.length() - value.stripLeading().length();
+    var end = value.stripTrailing().length();
+    var rendered = delimit(value.substring(start, end), effects);
     var declarations = new ArrayList<String>();
-    for (var effect : effects) {
+    for (var effect : effects.values()) {
       switch (effect) {
-        case Wrap wrap -> rendered = wrap(rendered, wrap.open(), wrap.close());
+        case Delimiter _ -> {}
+        case Tag(_, var name) -> rendered = rendered.wrap("<" + name + ">", "</" + name + ">");
         case Css css -> declarations.add(css.declaration());
       }
     }
     // Opt-in: visual-only marks become one combined <span style>, not dropped.
     if (!declarations.isEmpty()) {
-      var style = String.join("; ", declarations);
-      rendered = wrap(rendered, "<span style=\"" + style + "\">", "</span>");
+      rendered =
+          rendered.wrap("<span style=\"" + String.join("; ", declarations) + "\">", "</span>");
     }
-    return rendered;
+    return rendered.wrap(value.substring(0, start), value.substring(end));
   }
 
-  // A PageLinkResolver rewrites the destination only; the visible label is untouched (the href
-  // when the text is blank).
-  private static String applyLink(
-      String rendered, LinkTarget link, String linkPath, RenderContext context) {
-    var session = context.session();
-    var label = rendered.isBlank() ? session.writer().text(link.href(), false) : rendered;
-    var resolved = session.resources().pageLink(link.pageId(), link.href(), linkPath);
+  // Delimiters do not work beside a no-break space either, so it stays outside them.
+  private static InlineFragment delimit(String value, Map<Integer, MarkEffect> effects) {
+    var strong = effects.containsValue(Delimiter.STRONG);
+    var em = effects.containsValue(Delimiter.EM);
+    var strike = effects.containsValue(Delimiter.STRIKE);
+    var start = 0;
+    var end = value.length();
+    while (start < end && MarkdownText.isWhitespace(value.charAt(start))) {
+      start++;
+    }
+    while (start < end && MarkdownText.isWhitespace(value.charAt(end - 1))) {
+      end--;
+    }
+    return start == end || !(strong || em || strike)
+        ? InlineFragment.of(value)
+        : new InlineFragment(
+            value.substring(0, start),
+            new Delimited(value.substring(start, end), strong, em, strike),
+            value.substring(end));
+  }
+
+  // A PageLinkResolver rewrites the destination only; the visible label is untouched.
+  private static InlineFragment applyLink(
+      InlineFragment label, LinkTarget link, String linkPath, RenderContext context) {
+    var resolved = context.session().resources().pageLink(link.pageId(), link.href(), linkPath);
     var destination = resolved == null ? link.href() : resolved;
-    return MarkdownText.link(label, destination, link.title());
+    return label.wrap("[", MarkdownText.linkEnd(destination, link.title()));
   }
 
   // Values are untrusted ADF JSON: anything outside a known-safe shape drops the declaration.
@@ -243,20 +289,5 @@ final class TextMarkRenderer {
       }
     }
     return "";
-  }
-
-  // The non-whitespace core is wrapped; surrounding whitespace stays outside. Blank is unchanged.
-  private static String wrap(String value, String open, String close) {
-    if (value.isBlank()) {
-      return value;
-    }
-
-    var leadingWhitespaceLength = value.length() - value.stripLeading().length();
-    var contentEnd = value.stripTrailing().length();
-    return value.substring(0, leadingWhitespaceLength)
-        + open
-        + value.substring(leadingWhitespaceLength, contentEnd)
-        + close
-        + value.substring(contentEnd);
   }
 }

@@ -11,6 +11,7 @@ import static dev.nthings.adf4j.markdown.testing.AdfSnippets.node;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.paragraph;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.quote;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.text;
+import static java.util.stream.Collectors.joining;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
@@ -18,7 +19,11 @@ import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
+import org.jsoup.nodes.TextNode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -30,6 +35,7 @@ class InlineMarkdownOracleTests {
 
   private static final String STRONG = mark("strong");
   private static final String EM = mark("em");
+  private static final String STRIKE = mark("strike");
   private static final String CODE = mark("code");
 
   private static final AdfToMarkdown CONVERTER = AdfToMarkdown.create();
@@ -159,6 +165,110 @@ class InlineMarkdownOracleTests {
   @Test
   void the_effect_comparison_keeps_differently_marked_runs_apart() {
     assertThat(render(text("a", STRONG), text("b", STRONG, EM))).isEqualTo("**a*****b***");
+  }
+
+  /// Every pair of marked texts, between a neighbor on each side. The edges of the texts are what
+  /// decides whether a delimiter works.
+  @Test
+  void delimited_text_reads_back_whatever_is_beside_it() {
+    var runs = new ArrayList<Run>();
+    for (var value : List.of("b", ".b", "b.", "→b→", "\u00a0b\u00a0")) {
+      for (var marks :
+          List.of("", "strong", "em", "strike", "strong em", "strong strike", "strong link")) {
+        runs.add(new Run(value, marks));
+      }
+    }
+    var neighbors =
+        List.of(new Run("a", ""), new Run(".", ""), new Run(" ", ""), new Run("a", "em"));
+
+    for (var before : neighbors) {
+      for (var first : runs) {
+        for (var second : runs) {
+          for (var after : neighbors) {
+            var sequence = List.of(before, first, second, after);
+            var markdown = render(sequence.stream().map(Run::json).toArray(String[]::new));
+
+            assertThat(formatting(markdown))
+                .as(markdown)
+                .isEqualTo(sequence.stream().map(Run::formatting).collect(joining()));
+          }
+        }
+      }
+    }
+  }
+
+  private record Run(String value, String marks) {
+
+    private static final Map<String, String> TAGS =
+        Map.of("strong", "strong", "em", "em", "strike", "del", "link", "a");
+
+    String json() {
+      return text(
+          value,
+          names()
+              .map(name -> name.equals("link") ? link("https://e.com") : mark(name))
+              .toArray(String[]::new));
+    }
+
+    String formatting() {
+      return describe(value, names().map(TAGS::get));
+    }
+
+    private Stream<String> names() {
+      return marks.isEmpty() ? Stream.empty() : Stream.of(marks.split(" "));
+    }
+  }
+
+  private static String formatting(String markdown) {
+    return parsed(markdown)
+        .expectFirst("p")
+        .nodeStream(TextNode.class)
+        .map(
+            node ->
+                describe(
+                    node.getWholeText(),
+                    Stream.iterate(node.parent(), tag -> !tag.nameIs("p"), Element::parent)
+                        .map(Element::tagName)))
+        .collect(joining());
+  }
+
+  /// Each visible character of `value`, with the tags around it.
+  private static String describe(String value, Stream<String> tags) {
+    var suffix = tags.sorted().toList() + " ";
+    return value
+        .codePoints()
+        .filter(c -> c != ' ' && c != '\u00a0')
+        .mapToObj(c -> Character.toString(c) + suffix)
+        .collect(joining());
+  }
+
+  @Test
+  void delimiters_that_would_stay_literal_become_tags() {
+    assertThat(render(text("Note:", STRONG), text("text"))).isEqualTo("<strong>Note:</strong>text");
+    assertThat(render(text("Note:", STRONG), text(" text"))).isEqualTo("**Note:** text");
+    assertThat(render(text("a"), text("(b)", STRONG, EM)))
+        .isEqualTo("a<em><strong>(b)</strong></em>");
+    assertThat(render(text("a", STRIKE), text("b", STRIKE, STRONG)))
+        .isEqualTo("~~a~~<del>**b**</del>");
+    assertThat(render(text("a", STRONG), text("b", STRONG, EM), text("c", EM)))
+        .isEqualTo("**a**<em><strong>b</strong></em>*c*");
+  }
+
+  @Test
+  void delimiters_do_not_depend_on_the_commonmark_version() {
+    // `→` is punctuation only since CommonMark 0.31.
+    assertThat(render(text("→"), text("(b)", STRONG))).isEqualTo("→<strong>(b)</strong>");
+    assertThat(render(text("a"), text("→b", STRONG))).isEqualTo("a<strong>→b</strong>");
+    // GitHub looks past the tildes for what is beside the `*`.
+    assertThat(render(text("a", STRIKE), text("(b)", STRONG)))
+        .isEqualTo("~~a~~<strong>(b)</strong>");
+  }
+
+  @Test
+  void no_break_spaces_stay_outside_the_delimiters() {
+    assertThat(render(text("a"), text("\u00a0b\u00a0", STRONG), text("c")))
+        .isEqualTo("a\u00a0**b**\u00a0c");
+    assertThat(render(text("a"), text("\u00a0", STRONG), text("c"))).isEqualTo("a\u00a0c");
   }
 
   @ParameterizedTest

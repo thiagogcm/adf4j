@@ -32,7 +32,7 @@ final class InlineRenderer {
   /// (`![icon](src) Title`).
   static String renderInlineNodes(List<Located<AdfInline>> nodes, RenderContext context) {
     var inHeading = context.site() == InlineSite.HEADING;
-    var builder = new StringBuilder();
+    var joiner = new InlineJoiner();
     var lineStart = context.lineStart();
     @Nullable AdfInline previous = null;
     for (var run : runs(nodes, context.session())) {
@@ -45,14 +45,14 @@ final class InlineRenderer {
       if (rendered.isEmpty()) {
         continue;
       }
-      if (inHeading && needsImageSeparator(previous, node, builder, rendered)) {
-        builder.append(' ');
+      if (inHeading && needsImageSeparator(previous, node, joiner, rendered)) {
+        joiner.append(InlineFragment.of(" "));
       }
-      builder.append(rendered);
+      joiner.append(rendered);
       previous = node;
-      lineStart = MarkdownText.endsAtLineStart(builder, context.lineStart());
+      lineStart = joiner.endsAtLineStart(context.lineStart());
     }
-    return builder.toString();
+    return joiner.finish();
   }
 
   /// Nodes that render as one: any single node, or adjacent {@link Text} nodes of the same `style`,
@@ -90,43 +90,46 @@ final class InlineRenderer {
     return runs;
   }
 
-  private static String renderInline(AdfInline node, RenderContext context) {
-    var writer = context.session().writer();
-    var atLineStart = context.atLineStart();
+  private static InlineFragment renderInline(AdfInline node, RenderContext context) {
     return switch (node) {
       case Text text -> renderText(text, context);
-      case HardBreak _ -> hardBreakMarker(context);
-      case AdfCard card -> CardRenderer.renderInlineCard(card, context);
-      case MediaInline media -> MediaRenderer.renderMedia(media, context);
-      // Attribute text escapes like literal text.
-      case Date date -> writer.text(AdfText.dateFromTimestamp(date.timestamp()), atLineStart);
-      case Emoji emoji -> writer.text(AdfText.emojiLabel(emoji), atLineStart);
-      case Mention mention -> writer.text(AdfText.mentionLabel(mention), atLineStart);
-      case Placeholder placeholder -> writer.text(placeholder.text(), atLineStart);
-      case Status status -> writer.label(AdfText.statusLabel(status));
-      case InlineExtension extension -> MacroRenderer.renderExtension(extension, context);
-      case UnknownInline unknown -> renderUnknown(unknown, context);
+      case HardBreak _ -> InlineFragment.of(hardBreakMarker(context));
+      case AdfCard card -> InlineFragment.of(CardRenderer.renderInlineCard(card, context));
+      case MediaInline media -> InlineFragment.of(MediaRenderer.renderMedia(media, context));
+      case Date date -> literal(AdfText.dateFromTimestamp(date.timestamp()), context);
+      case Emoji emoji -> literal(AdfText.emojiLabel(emoji), context);
+      case Mention mention -> literal(AdfText.mentionLabel(mention), context);
+      case Placeholder placeholder -> literal(placeholder.text(), context);
+      case Status status ->
+          InlineFragment.of(context.session().writer().label(AdfText.statusLabel(status)));
+      case InlineExtension extension ->
+          InlineFragment.of(MacroRenderer.renderExtension(extension, context));
+      case UnknownInline unknown -> InlineFragment.of(renderUnknown(unknown, context));
     };
   }
 
+  // Attribute text escapes like literal text.
+  private static InlineFragment literal(@Nullable String value, RenderContext context) {
+    return InlineFragment.of(context.session().writer().text(value, context.atLineStart()));
+  }
+
   private static boolean needsImageSeparator(
-      @Nullable AdfInline previous, AdfInline current, StringBuilder builder, String rendered) {
+      @Nullable AdfInline previous,
+      AdfInline current,
+      InlineJoiner joiner,
+      InlineFragment rendered) {
     if (!HeadingContent.isImage(previous) && !HeadingContent.isImage(current)) {
       return false;
     }
-    if (builder.isEmpty()) {
-      return false;
-    }
-    return !Character.isWhitespace(builder.charAt(builder.length() - 1))
-        && !Character.isWhitespace(rendered.charAt(0));
+    return !joiner.isEmpty() && !joiner.endsWithWhitespace() && !rendered.startsWithWhitespace();
   }
 
-  private static String renderText(Text text, RenderContext context) {
+  private static InlineFragment renderText(Text text, RenderContext context) {
     var value =
         TextMarkRenderer.hasCode(text.marks())
             ? text.text()
             : context.session().writer().text(text.text(), context.atLineStart());
-    return TextMarkRenderer.applyMarks(value, text.marks(), context);
+    return TextMarkRenderer.mark(value, text.marks(), context);
   }
 
   private static String hardBreakMarker(RenderContext context) {
