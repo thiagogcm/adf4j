@@ -171,14 +171,13 @@ class PageTreeResolverOptionsTests {
   }
 
   @Test
-  void request_all_accepts_true_case_insensitively_with_the_legacy_spelling_as_fallback() {
+  void request_all_accepts_true_case_insensitively_and_ignores_all_children() {
     assertThat(request(Map.of()).all()).isFalse();
     assertThat(request(Map.of("all", "TRUE")).all()).isTrue();
     assertThat(request(Map.of("all", "yes")).all()).isFalse();
-    assertThat(request(Map.of("allChildren", "true")).all()).isTrue();
-    // A non-blank "all" wins over the legacy spelling.
-    assertThat(request(Map.of("all", "false", "allChildren", "true")).all()).isFalse();
-    assertThat(request(Map.of("all", " ", "allChildren", "true")).all()).isTrue();
+    assertThat(request(Map.of("all", " ")).all()).isFalse();
+    // Confluence lists only the children for it.
+    assertThat(request(Map.of("allChildren", "true")).all()).isFalse();
   }
 
   private static PageTreeReference request(Map<String, String> parameters) {

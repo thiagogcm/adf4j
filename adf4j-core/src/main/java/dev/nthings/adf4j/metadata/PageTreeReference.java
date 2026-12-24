@@ -35,9 +35,9 @@ public record PageTreeReference(PageTreeMacro macro, Map<String, String> paramet
     return depth > 0 ? OptionalInt.of(depth) : OptionalInt.empty();
   }
 
-  /// Whether `all` (or legacy `allChildren`, when `all` is absent or blank) is `true`, any case.
+  /// Whether the `all` parameter is `true`, any case: every descendant, not only the children.
+  /// Confluence ignores the `allChildren` that older macros also carry.
   public boolean all() {
-    var all = Strings.firstNonBlankStripped(parameters.get("all"), parameters.get("allChildren"));
-    return "true".equalsIgnoreCase(all);
+    return "true".equalsIgnoreCase(Strings.trimToNull(parameters.get("all")));
   }
 }
