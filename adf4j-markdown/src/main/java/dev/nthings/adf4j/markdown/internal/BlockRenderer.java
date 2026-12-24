@@ -40,6 +40,7 @@ import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.analyze.HeadingContent;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -62,7 +63,7 @@ final class BlockRenderer {
 
   private static String dispatchBlock(AdfBlock block, RenderContext context) {
     return switch (block) {
-      case Paragraph paragraph -> renderParagraph(paragraph, context);
+      case Paragraph paragraph -> renderParagraph(paragraph, context).before();
       case Heading heading -> renderHeading(heading, context);
       case Blockquote blockquote -> renderBlockQuote(blockquote, context);
       case Rule _ -> "---";
@@ -100,10 +101,18 @@ final class BlockRenderer {
 
   /// Block children of `parent` (which `context` sits at), joined.
   static String renderBlocks(AdfNode parent, RenderContext context) {
-    var rendered = renderEach(parent, AdfBlock.class, context);
-    return context.site() == InlineSite.GFM_CELL
-        ? MarkdownBlocks.joinWithoutLists(rendered)
-        : MarkdownBlocks.join(rendered);
+    return joinAt(context.site(), renderEach(parent, AdfBlock.class, context));
+  }
+
+  /// What the inline content of one block rendered to.
+  static String join(List<InlineFragment> paragraphs, RenderContext context) {
+    return joinAt(context.site(), paragraphs.stream().map(InlineFragment::before).toList());
+  }
+
+  private static String joinAt(InlineSite site, List<String> blocks) {
+    return site == InlineSite.GFM_CELL
+        ? MarkdownBlocks.joinWithoutLists(blocks)
+        : MarkdownBlocks.join(blocks);
   }
 
   private static List<String> renderEach(
@@ -117,26 +126,38 @@ final class BlockRenderer {
     return InlineRenderer.renderInlineNodes(context.children(node, AdfInline.class), context);
   }
 
-  private static String renderParagraph(Paragraph paragraph, RenderContext context) {
-    var rendered =
-        InlineRenderer.renderInlineNodes(context.children(paragraph, AdfInline.class), context);
-    if (rendered.isBlank()) {
-      return rendered;
-    }
-    // Markdown ignores up to three of these spaces, but after a list marker they widen the indent
-    // that the rest of the item needs. Four or more make a code block.
-    var trimmed = LEADING_SPACES.matcher(rendered).replaceFirst("");
+  /// `paragraph` as a part of the paragraph that includes it.
+  static InlineFragment renderInlineParagraph(Paragraph paragraph, RenderContext context) {
+    context.observeMarks(paragraph);
+    return renderParagraph(paragraph, context);
+  }
+
+  private static InlineFragment renderParagraph(Paragraph paragraph, RenderContext context) {
+    var parts =
+        InlineRenderer.renderParagraphs(context.children(paragraph, AdfInline.class), context);
     // The prefix follows escaping, so the nbsp indent is not neutralised.
-    var prefixed = TextMarkRenderer.indentationPrefix(paragraph.marks()) + trimmed;
-    var styled = TextMarkRenderer.applyMarks(prefixed, paragraph.marks(), context);
-    return TextMarkRenderer.alignmentWrap(styled, paragraph.marks(), context);
+    var indent = TextMarkRenderer.indentationPrefix(paragraph.marks());
+    var indented = new ArrayList<InlineFragment>();
+    for (var part : parts) {
+      // Markdown ignores up to three of these spaces, but after a list marker they widen the indent
+      // that the rest of the item needs. Four or more make a code block.
+      indented.add(
+          part.isBlocks()
+              ? part
+              : InlineFragment.of(indent + LEADING_SPACES.matcher(part.before()).replaceFirst("")));
+    }
+    var styled = TextMarkRenderer.applyMarks(join(indented, context), paragraph.marks(), context);
+    var aligned = TextMarkRenderer.alignmentWrap(styled, paragraph.marks(), context);
+    return parts.stream().anyMatch(InlineFragment::isBlocks)
+        ? InlineFragment.blocks(aligned)
+        : InlineFragment.of(aligned);
   }
 
   private static String renderHeading(Heading heading, RenderContext context) {
-    var text = renderHeadingText(heading, context);
+    var parts = renderHeadingParts(heading, context);
     // An explicit anchor stays even when the heading rendered blank.
     var anchor = HeadingContent.extractAnchorId(heading.content());
-    if (text.isBlank()) {
+    if (parts.isEmpty()) {
       return HtmlFragments.anchor(anchor);
     }
     if (anchor == null) {
@@ -145,11 +166,18 @@ final class BlockRenderer {
 
     var level = AdfText.clampHeadingLevel(heading.level());
     var indent = TextMarkRenderer.indentationPrefix(heading.marks());
-    var markup = "%s %s%s".formatted("#".repeat(level), indent, text).trim();
-    if (anchor != null) {
-      markup = HtmlFragments.anchor(anchor) + "\n" + markup;
+    var blocks = new ArrayList<String>();
+    for (var part : parts) {
+      blocks.add(
+          part.isBlocks()
+              ? part.before()
+              : "%s %s%s".formatted("#".repeat(level), indent, part.before()).trim());
     }
-    return TextMarkRenderer.alignmentWrap(markup, heading.marks(), context);
+    if (anchor != null) {
+      var first = parts.getFirst().isBlocks() ? "\n\n" : "\n";
+      blocks.set(0, HtmlFragments.anchor(anchor) + first + blocks.getFirst());
+    }
+    return TextMarkRenderer.alignmentWrap(MarkdownBlocks.join(blocks), heading.marks(), context);
   }
 
   /// The generated anchor of a heading that a toc macro covers, so toc links do not depend on the
@@ -160,15 +188,22 @@ final class BlockRenderer {
     return heading != null && outline.isTocReferenced(heading) ? heading.anchor() : null;
   }
 
-  private static String renderHeadingText(Heading heading, RenderContext context) {
+  /// The heading, and the whole blocks that an excerpt in it holds, which a heading cannot.
+  private static List<InlineFragment> renderHeadingParts(Heading heading, RenderContext context) {
     var headingNodes =
         context.children(heading, AdfInline.class).stream()
             .filter(child -> !HeadingContent.isAnchor(child.node()))
             .toList();
     var headingContext = context.withSite(InlineSite.HEADING);
-    var rendered = InlineRenderer.renderInlineNodes(headingNodes, headingContext);
-    // An ATX heading is one line, so breaks collapse.
-    return Strings.collapseLineBreaks(rendered).strip();
+    return InlineRenderer.renderParagraphs(headingNodes, headingContext).stream()
+        .map(
+            part ->
+                // An ATX heading is one line, so breaks collapse.
+                part.isBlocks()
+                    ? part
+                    : InlineFragment.of(Strings.collapseLineBreaks(part.before()).strip()))
+        .filter(part -> !part.before().isBlank())
+        .toList();
   }
 
   private static String renderBlockQuote(Blockquote blockquote, RenderContext context) {

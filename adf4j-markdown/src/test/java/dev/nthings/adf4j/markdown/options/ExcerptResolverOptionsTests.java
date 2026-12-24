@@ -4,6 +4,9 @@ import static dev.nthings.adf4j.ast.Adf.bulletList;
 import static dev.nthings.adf4j.ast.Adf.doc;
 import static dev.nthings.adf4j.ast.Adf.em;
 import static dev.nthings.adf4j.ast.Adf.extension;
+import static dev.nthings.adf4j.ast.Adf.hardBreak;
+import static dev.nthings.adf4j.ast.Adf.heading;
+import static dev.nthings.adf4j.ast.Adf.indentation;
 import static dev.nthings.adf4j.ast.Adf.inlineExtension;
 import static dev.nthings.adf4j.ast.Adf.link;
 import static dev.nthings.adf4j.ast.Adf.listItem;
@@ -21,6 +24,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import dev.nthings.adf4j.ast.AdfBlock;
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.ast.Extension;
+import dev.nthings.adf4j.ast.InlineExtension;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.options.ExcerptRequest;
@@ -158,6 +162,72 @@ class ExcerptResolverOptionsTests {
     var converter = resolving(request -> excerpt(paragraph(text("none", em()))));
 
     assertThat(converter.convert(INLINE_NAMED_EXCERPT_INCLUDE).body()).isEqualTo("Status: *none*");
+  }
+
+  // One page of each kind of content, and `nested` only includes `list`.
+  private static final AdfToMarkdown PAGES =
+      resolving(
+          request ->
+              switch (request.reference().page()) {
+                case "word" -> excerpt(paragraph(text("none", em())));
+                case "list" -> excerpt(bulletList(listItem("Item")));
+                case "nested" -> excerpt(paragraph(inlineInclude("list")));
+                case "section" -> excerpt(paragraph("Intro"), heading(3, "Title"));
+                default -> excerpt();
+              });
+
+  private static InlineExtension inlineInclude(String page) {
+    return inlineExtension(MACRO_TYPE, "excerpt-include", macroParameters(Map.of("", page)));
+  }
+
+  @Test
+  void whole_blocks_stand_apart_from_what_is_beside_an_inline_include() {
+    var body =
+        PAGES
+            .convert(
+                doc(
+                    paragraph(
+                        text("Before "),
+                        inlineInclude("word"),
+                        inlineInclude("list"),
+                        text(" "),
+                        inlineInclude("empty"),
+                        inlineInclude("section"),
+                        hardBreak(),
+                        text("1. after"))))
+            .body();
+
+    assertThat(body).isEqualTo("Before *none*\n\n- Item\n\nIntro\n\n### Title\n\n1\\. after");
+  }
+
+  @Test
+  void whole_blocks_stand_apart_through_an_excerpt_that_includes_them() {
+    var body = PAGES.convert(doc(paragraph(text("Before"), inlineInclude("nested")))).body();
+
+    assertThat(body).isEqualTo("Before\n\n- Item");
+  }
+
+  @Test
+  void whole_blocks_take_no_indentation_from_their_paragraph() {
+    var indented = paragraph(inlineInclude("list"), text("after")).withMarks(indentation(1));
+
+    var body = PAGES.convert(doc(indented)).body();
+
+    assertThat(body).isEqualTo("- Item\n\n\u00a0\u00a0\u00a0\u00a0after");
+  }
+
+  @Test
+  void whole_blocks_leave_the_heading_that_includes_them() {
+    var toc = extension(MACRO_TYPE, "toc", macroParameters(Map.of()));
+
+    assertThat(PAGES.convert(doc(heading(2, inlineInclude("word")))).body()).isEqualTo("## *none*");
+    assertThat(PAGES.convert(doc(heading(2, inlineInclude("section")))).body())
+        .isEqualTo("Intro\n\n### Title");
+    assertThat(PAGES.convert(doc(heading(2, text("Notes"), inlineInclude("list")))).body())
+        .isEqualTo("## Notes\n\n- Item");
+    // The target of a link to the heading stays.
+    assertThat(PAGES.convert(doc(toc, heading(2, inlineInclude("list")))).body())
+        .endsWith("(#excerpt-include-list)\n\n<a id=\"excerpt-include-list\"></a>\n\n- Item");
   }
 
   @Test

@@ -23,6 +23,7 @@ import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.CssSafety;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.markdown.internal.InlineFragment.Delimited;
+import dev.nthings.adf4j.markdown.internal.InlineFragment.Kind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -76,7 +77,8 @@ final class TextMarkRenderer {
   static String applyMarks(String value, List<AdfMark> marks, RenderContext context) {
     return marks.isEmpty()
         ? value
-        : new InlineJoiner().append(mark(value, marks, context)).finish();
+        : BlockRenderer.join(
+            new InlineJoiner().append(mark(value, marks, context)).finish(), context);
   }
 
   // Inside-out: format marks (canonical order), visual <span>, then the link outermost.
@@ -232,7 +234,7 @@ final class TextMarkRenderer {
             value.substring(0, start),
             new Delimited(value.substring(start, end), strong, em, strike),
             value.substring(end),
-            false);
+            Kind.MARKUP);
   }
 
   // A PageLinkResolver rewrites the destination only; the visible label is untouched.

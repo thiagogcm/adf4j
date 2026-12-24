@@ -60,6 +60,14 @@ final class MacroRenderer {
     };
   }
 
+  static InlineFragment renderInlineExtension(InlineExtension node, RenderContext context) {
+    var custom = new ExtensionCall(node, context).customOutput();
+    if (custom == null && ConfluenceMacro.of(node) instanceof ExcerptInclude include) {
+      return renderExcerptInclude(include, context, true);
+    }
+    return InlineFragment.of(custom != null ? custom : expand(node, context));
+  }
+
   private static String expand(AdfExtension node, RenderContext context) {
     return switch (ConfluenceMacro.of(node)) {
       // Media in disguise: same resolver and placeholder semantics.
@@ -72,8 +80,7 @@ final class MacroRenderer {
       case Iframe iframe -> renderIframeMacro(iframe, context);
       case ViewPdf pdf -> renderViewPdfMacro(pdf, context);
       case LegacyChart chart -> extensionFallback(node, chart.label(), context);
-      case ExcerptInclude include ->
-          renderExcerptInclude(include, context, node instanceof InlineExtension);
+      case ExcerptInclude include -> renderExcerptInclude(include, context, false).before();
       case Attachments _ -> renderAttachmentsMacro(node, context);
       case Excerpt _, Other _ ->
           extensionFallback(node, AdfText.extensionPlaceholder(node), context);
@@ -128,9 +135,9 @@ final class MacroRenderer {
 
   // The answer of `lookup`, else the placeholder `fallback`, recorded as the dependency that
   // `missing` builds.
-  private static String resolveOr(
-      String fallback,
-      Supplier<@Nullable String> lookup,
+  private static <T> T resolveOr(
+      T fallback,
+      Supplier<@Nullable T> lookup,
       Function<Reason, UnresolvedResource> missing,
       RenderContext context) {
     var answer = context.session().events().resolve(lookup, Impact.PLACEHOLDER, missing);
@@ -210,22 +217,23 @@ final class MacroRenderer {
 
   // Configured Markdown, else resolver expansion, else the labelled placeholder (recorded as
   // unresolved).
-  private static String renderExcerptInclude(
+  private static InlineFragment renderExcerptInclude(
       ExcerptInclude include, RenderContext context, boolean inline) {
     var reference = include.reference();
     var configured = context.session().extensions().excerpt(reference);
     if (configured != null) {
-      return configured;
+      return InlineFragment.of(configured);
     }
     var fallback = context.session().writer().label(include.label());
     return resolveOr(
-        fallback,
+        InlineFragment.of(fallback),
         () -> expandExcerpt(reference, context, inline),
         reason -> new Unresolved.Excerpt(reference, context.path(), reason, fallback),
         context);
   }
 
-  private static @Nullable String expandExcerpt(
+  // One paragraph joins the text around an inline macro. Anything else is whole blocks.
+  private static @Nullable InlineFragment expandExcerpt(
       ExcerptIncludeReference reference, RenderContext context, boolean inline) {
     var excerptContext = context.including();
     return context
@@ -236,8 +244,10 @@ final class MacroRenderer {
             context.path(),
             blocks ->
                 inline && blocks.size() == 1 && blocks.getFirst() instanceof Paragraph paragraph
-                    ? BlockRenderer.renderBlock(paragraph, excerptContext)
-                    : BlockRenderer.renderBlocks(new AdfDocument(1, blocks), excerptContext));
+                    ? BlockRenderer.renderInlineParagraph(paragraph, excerptContext)
+                    : InlineFragment.blocks(
+                        BlockRenderer.renderBlocks(
+                            new AdfDocument(1, blocks), excerptContext.outsideHeading())));
   }
 
   // A bullet list of links, "" when the inventory is authoritatively empty. Only a missing

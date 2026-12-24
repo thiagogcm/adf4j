@@ -1,11 +1,13 @@
 package dev.nthings.adf4j.markdown.internal;
 
 import dev.nthings.adf4j.markdown.internal.InlineFragment.Delimited;
+import dev.nthings.adf4j.markdown.internal.InlineFragment.Kind;
 import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /// Joins the inline fragments of one block, and gives each delimited text a form that reads back.
+/// Fragments that are whole blocks split it.
 ///
 /// CommonMark reads `**`, `*`, and `~~` as markup only beside certain characters. The closing `**`
 /// of `**Note:**text` follows punctuation and precedes a letter, so it is literal. Such text takes
@@ -16,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 /// stays text.
 final class InlineJoiner {
 
+  private final List<InlineFragment> finished = new ArrayList<>();
   private final StringBuilder joined = new StringBuilder();
 
   // Its form depends on the character after it, so it waits for the next fragment.
@@ -30,7 +33,13 @@ final class InlineJoiner {
   private final List<Integer> bareUrls = new ArrayList<>();
 
   InlineJoiner append(InlineFragment fragment) {
-    append(fragment.before(), fragment.literal());
+    if (fragment.isBlocks()) {
+      endParagraph();
+      finished.add(fragment);
+      return this;
+    }
+    var literal = fragment.kind() == Kind.LITERAL;
+    append(fragment.before(), literal);
     var next = fragment.delimited();
     if (next != null) {
       if (pending != null && pending.strike()) {
@@ -42,9 +51,9 @@ final class InlineJoiner {
         settle(next.text().codePointAt(0), next.stars());
       }
       pending = next;
-      pendingLiteral = fragment.literal();
+      pendingLiteral = literal;
     }
-    append(fragment.after(), fragment.literal());
+    append(fragment.after(), literal);
     return this;
   }
 
@@ -70,18 +79,31 @@ final class InlineJoiner {
 
   /// {@link MarkdownText#endsAtLineStart} of what is joined so far.
   boolean endsAtLineStart(boolean startedAtLineStart) {
-    return pending == null && MarkdownText.endsAtLineStart(joined, startedAtLineStart);
+    return pending == null
+        && MarkdownText.endsAtLineStart(joined, startedAtLineStart || !finished.isEmpty());
   }
 
-  /// The joined Markdown, at the end of its block.
-  String finish() {
+  /// The joined Markdown, at the end of its block: one paragraph, or more around whole blocks.
+  List<InlineFragment> finish() {
+    endParagraph();
+    return finished;
+  }
+
+  private void endParagraph() {
     settle('\n', 0);
     for (int breakAt : bareUrls.reversed()) {
       if (MarkdownText.bareUrlHidesMarkup(joined, breakAt)) {
         joined.insert(breakAt, "\\");
       }
     }
-    return joined.toString();
+    var paragraph = joined.toString();
+    if (!paragraph.isBlank()) {
+      finished.add(InlineFragment.of(finished.isEmpty() ? paragraph : paragraph.stripLeading()));
+    }
+    joined.setLength(0);
+    bareUrls.clear();
+    closingStars = 0;
+    closingTildes = false;
   }
 
   private void write(String markdown, boolean literal) {
