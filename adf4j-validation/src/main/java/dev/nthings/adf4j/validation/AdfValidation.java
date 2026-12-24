@@ -2,7 +2,8 @@ package dev.nthings.adf4j.validation;
 
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
-import com.networknt.schema.SpecificationVersion;
+import com.networknt.schema.dialect.Dialect;
+import com.networknt.schema.dialect.Dialects;
 import com.networknt.schema.path.NodePath;
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.internal.DiagnosticRecord;
@@ -14,10 +15,10 @@ import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.ValidationResult;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /// Validates against the bundled ADF schema. {@link #validate(String)} checks the original JSON.
 /// {@link #validate(AdfDocument)} checks the document's serialized form.
@@ -84,8 +85,9 @@ public final class AdfValidation {
   private static Schema schema() {
     try (var stream =
         Objects.requireNonNull(AdfValidation.class.getResourceAsStream("adf-schema.json"))) {
-      return SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_4)
-          .getSchema(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
+      var root = JsonMapper.shared().readTree(stream);
+      var dialect = Dialect.builder(Dialects.getDraft4()).keyword(new TypedAnyOf(root)).build();
+      return SchemaRegistry.withDialect(dialect).getSchema(root);
     } catch (IOException error) {
       throw new UncheckedIOException(error);
     }

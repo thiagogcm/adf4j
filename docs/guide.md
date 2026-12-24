@@ -592,6 +592,13 @@ AdfValidation.requireValid(document);
 
 Pass a JSON string instead to check the original payload and get the parsed document back.
 
+`AdfValidation.validate(...)` returns the violations instead of throwing. Each one points to the value to fix, and a node or mark in the wrong place lists the types that the place allows:
+
+```text
+[ERROR] SCHEMA_VIOLATION at /content/0/content/1: required property 'text' not found
+[ERROR] SCHEMA_VIOLATION at /content/2/type: "listItem" is not allowed here. Allowed: blockCard, blockquote, ...
+```
+
 Parsing and raw record construction preserve imported data even when it is outside the schema. Schema validity does not guarantee acceptance by every Atlassian product.
 
 Text carries its marks: `text("bold", strong())`, `text("docs", link(url))`, `text("x", strong(), em())`. A paragraph or heading takes block marks with `withMarks`, as in `paragraph("Centered").withMarks(alignment(TextAlign.CENTER))`.

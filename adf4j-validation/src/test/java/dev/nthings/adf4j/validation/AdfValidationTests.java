@@ -9,6 +9,8 @@ import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static dev.nthings.adf4j.ast.Adf.text;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.ast.AdfDocument;
@@ -18,7 +20,11 @@ import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /// Documents validate before submission, and unreadable input reports the parser's errors.
 class AdfValidationTests {
@@ -93,6 +99,59 @@ class AdfValidationTests {
         .isNotEmpty()
         .extracting(Diagnostic::code)
         .containsOnly(Diagnostic.Code.SCHEMA_VIOLATION);
+  }
+
+  /// Each document has one mistake, so it gets one diagnostic: the mistake itself.
+  @ParameterizedTest
+  @MethodSource
+  void one_mistake_gives_one_diagnostic(String content, String path, String message) {
+    var validation = AdfValidation.validate(documentOf(content));
+
+    assertThat(validation.diagnostics())
+        .extracting(Diagnostic::path, Diagnostic::message)
+        .containsExactly(tuple(path, message));
+  }
+
+  static Stream<Arguments> one_mistake_gives_one_diagnostic() {
+    return Stream.of(
+        arguments(
+            "{'type':'paragraph','content':[{'type':'text'}]}",
+            "/content/0/content/0",
+            "required property 'text' not found"),
+        arguments(
+            "{'type':'paragraph'},{'type':'mystery'}",
+            "/content/1/type",
+            "\"mystery\" is not allowed here. Allowed: blockCard, blockquote, bodiedExtension,"
+                + " bodiedSyncBlock, bulletList, codeBlock, decisionList, embedCard, expand,"
+                + " extension, heading, layoutSection, mediaGroup, mediaSingle, orderedList, panel,"
+                + " paragraph, rule, syncBlock, table, taskList."),
+        arguments("7", "/content/0", "integer found, object expected"),
+        arguments("{'content':[]}", "/content/0", "required property 'type' not found"),
+        arguments(
+            "{'type':'paragraph','marks':[{'type':'alignment'}]}",
+            "/content/0/marks/0",
+            "required property 'attrs' not found"),
+        arguments(
+            "{'type':'mediaSingle','attrs':{'layout':'center'},'content':["
+                + "{'type':'media','attrs':{'type':'video'}}]}",
+            "/content/0/content/0/attrs/type",
+            "\"video\" is not allowed here. Allowed: external, file, link."));
+  }
+
+  @Test
+  void alternatives_that_are_equally_close_are_all_reported() {
+    var strongCode =
+        documentOf(
+            "{'type':'paragraph','content':[{'type':'text','text':'x',"
+                + "'marks':[{'type':'strong'},{'type':'code'}]}]}");
+
+    assertThat(AdfValidation.validate(strongCode).diagnostics())
+        .extracting(Diagnostic::path)
+        .containsExactly("/content/0/content/0/marks/1/type", "/content/0/content/0/marks/0/type");
+  }
+
+  private static String documentOf(String content) {
+    return "{'type':'doc','version':1,'content':[%s]}".formatted(content).replace('\'', '"');
   }
 
   @Test

@@ -158,6 +158,10 @@ Unknown block and inline nodes keep their raw JSON in `Unknown*` nodes. The pars
 
 The parser reports anything that guarantee cannot cover as one `UNPRESERVED_JSON` warning: non-object array elements, unknown keys, and values of the wrong JSON type on structural fields. These occur only in malformed input. Duplicate keys are the one silent exception: Jackson keeps the last value before the AST sees the node.
 
+### Validation
+
+`AdfValidation` checks the JSON tree, not the AST, so it sees what the parser would tolerate. The schema lists every node that a place allows in one `anyOf`, and a standard validator reports the errors of every branch: dozens for one mistake, or thousands when it is deeply nested. `TypedAnyOf` replaces that keyword. It evaluates only the branches whose `type` matches the node and reports the closest one. It never changes whether a document is valid.
+
 ## Phase 2: Analysis
 
 Analysis extracts information known before rendering:
