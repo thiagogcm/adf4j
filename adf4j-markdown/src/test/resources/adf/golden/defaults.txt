@@ -4511,7 +4511,7 @@ excerptIncludes: []
 headings: []
 ### nodes/escape-block-promotion-indented.json
 schema: conforms
-body:   \\# x\n\n   \\- y\n\n  1\\. z\n\n \\> w
+body: \\# x\n\n\\- y\n\n1\\. z\n\n\\> w
 warnings: false
 unresolved: []
 pages: []
