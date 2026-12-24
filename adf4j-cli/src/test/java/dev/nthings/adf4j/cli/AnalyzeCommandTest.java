@@ -203,6 +203,22 @@ class AnalyzeCommandTest {
   }
 
   @Test
+  void repeatedCausesPrintOnceWithTheirCount() {
+    var result =
+        run(
+            """
+            {"type":"doc","version":1,"content":[
+              {"type":"bogusBlock"},{"type":"otherBlock"},{"type":"bogusBlock"}]}
+            """,
+            "analyze");
+    assertThat(result.err())
+        .isEqualTo(
+            "[WARNING] UNKNOWN_NODE_PLACEHOLDER: Unknown node 'bogusBlock' rendered as a"
+                + " placeholder. (first of 3)\n");
+    assertThat(JSON.readTree(result.out()).path("diagnostics")).hasSize(3);
+  }
+
+  @Test
   void unknownNodesDoNotAbort() {
     assertThat(run(UNKNOWN_NODE_DOC, "analyze").exitCode()).isZero();
   }

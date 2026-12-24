@@ -2,9 +2,9 @@ package dev.nthings.adf4j.cli;
 
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.result.Diagnostic;
+import dev.nthings.adf4j.result.OperationResult;
 import dev.nthings.adf4j.result.ParseResult;
 import java.nio.file.Path;
-import java.util.List;
 import org.aesh.command.Command;
 import org.aesh.command.CommandResult;
 import org.aesh.command.invocation.CommandInvocation;
@@ -56,10 +56,15 @@ abstract class Adf4jSubcommand implements Command<CommandInvocation> {
     return CliIo.read(path, "input file");
   }
 
-  /// Lists diagnostics on stderr, unless `--quiet`.
-  void printDiagnostics(List<Diagnostic> diagnostics) {
-    if (!common.quiet) {
-      diagnostics.forEach(diagnostic -> System.err.println(describe(diagnostic)));
+  /// Prints one line per cause on stderr, unless `--quiet`: its first occurrence and the count.
+  void printDiagnostics(OperationResult result) {
+    if (common.quiet) {
+      return;
+    }
+    for (var occurrences : result.diagnosticsByCode().values()) {
+      var first = describe(occurrences.getFirst());
+      var count = occurrences.size();
+      System.err.println(count == 1 ? first : first + " (first of " + count + ")");
     }
   }
 

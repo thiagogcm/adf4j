@@ -98,7 +98,7 @@ A media node is an image when its `__fileMimeType` or `mediaType` attribute says
 
 ## Diagnostics
 
-A `Diagnostic` reports one occurrence of an issue. `MarkdownResult.diagnostics()` holds parse diagnostics first, then what rendering met, in rendering order. Content that rendering never visits reports nothing.
+A `Diagnostic` reports one occurrence of an issue. `MarkdownResult.diagnostics()` holds parse diagnostics first, then what rendering met, in rendering order. Content that rendering never visits reports nothing. `diagnosticsByCode()` groups them by cause, in the order each cause first occurred.
 
 | Accessor | Value |
 | --- | --- |
@@ -211,7 +211,7 @@ Caller-provided Markdown from `ExtensionRenderer` and `ExcerptResolver` is inser
 adf4j <command> [options] [<input-file>]
 ```
 
-Input comes from `<input-file>` or stdin (also when the file is `-`) and must be UTF-8. Stdout contains only the requested output. Diagnostics and warnings go to stderr, except that `validate` reports its diagnostics as its stdout output. `-o` writes atomically. Help output honors the `NO_COLOR` environment variable.
+Input comes from `<input-file>` or stdin (also when the file is `-`) and must be UTF-8. Stdout contains only the requested output. Diagnostics and warnings go to stderr, with one line per code that shows the first occurrence and the count. `validate` instead reports every diagnostic as its stdout output. `-o` writes atomically. Help output honors the `NO_COLOR` environment variable.
 
 | Command | Library method | Output |
 | --- | --- | --- |

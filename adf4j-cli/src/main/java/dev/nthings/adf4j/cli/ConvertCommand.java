@@ -72,7 +72,7 @@ public class ConvertCommand extends Adf4jSubcommand {
 
     printSummary(result.diagnostics());
     if (!result.isSuccess()) {
-      printDiagnostics(result.diagnostics());
+      printDiagnostics(result);
       return ExitCodes.CONTENT_FAILURE;
     }
     if ((failOnWarning && result.hasWarnings())
