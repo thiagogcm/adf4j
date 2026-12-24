@@ -27,6 +27,8 @@
 | `withPageTreeResolver(reference -> entries)` | `pageTrees(request -> entries)`, with the macro in `request.reference()`. |
 | `new PageTreeEntry(depth, title, pageNodeId)` | `PageTreeEntry.of(depth, title).withPageId(pageId)`. |
 | Unresolved lookups grouped into page-only collections | One `List<UnresolvedResource>` holds every missing output dependency, with its reason, source pointer, and emitted fallback. Its [kinds](guide.md#unresolved-resources) carry the value that the matching resolver request holds. |
+| `Adf.PanelType`, `Adf.TaskState`, `Adf.StatusColor`, `Adf.MediaLayout`, `Adf.TableLayout`, `Adf.TextAlign` | The same enums at the top level of `dev.nthings.adf4j.ast`, so `import static ...Adf.*` no longer brings them in. |
+| `Panel.panelType()`, `TaskItem.state()`, `Status.color()`, `MediaSingle.layout()`, and `Alignment.align()` returning a `String` | They return the enum, or `null` for any other value. `attrs().text("panelType")` returns the text. |
 | `new AttachmentReference(...)` in the attachment inventory | `AttachmentEntry.of(fileId)`, then `withTitle`, `withMediaType`, and `withDownloadUrl`. `AttachmentReference` is now only the file that a document refers to, and the library creates it. |
 | `ContentMetadata` constructor and accessors | Only the library creates it, under [new names](#metadata-names). |
 | `withExtensionRenderers(List.of(extension -> markdown))` | `extensions((extension, context) -> markdown)`. The answer replaces the whole extension, while the body used to follow it. Add `"\n\n" + context.renderBody()` to keep the body. `null` still declines. |

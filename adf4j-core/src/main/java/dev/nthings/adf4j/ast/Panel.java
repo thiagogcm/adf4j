@@ -3,8 +3,7 @@ package dev.nthings.adf4j.ast;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/// Callout box around `content`. `panelType` is `null` when unset. Schema values are `info`,
-/// `note`, `tip`, `warning`, `error`, `success` and `custom`.
+/// Callout box around `content`.
 public record Panel(Attributes attrs, List<AdfBlock> content, List<AdfMark> marks)
     implements AdfBlock,
         BodiedExtensionContent,
@@ -25,7 +24,8 @@ public record Panel(Attributes attrs, List<AdfBlock> content, List<AdfMark> mark
     return "panel";
   }
 
-  public @Nullable String panelType() {
-    return attrs.text("panelType");
+  /// `null` when unset or not a schema value; `attrs` holds the original text.
+  public @Nullable PanelType panelType() {
+    return PanelType.fromValue(attrs.text("panelType"));
   }
 }

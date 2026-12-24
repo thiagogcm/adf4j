@@ -221,9 +221,9 @@ final class TextMarkRenderer {
       if (mark instanceof Alignment alignment) {
         var align =
             switch (alignment.align()) {
-              case "center" -> "center";
-              case "end" -> "right";
-              case null, default -> null;
+              case CENTER -> "center";
+              case END -> "right";
+              case null -> null;
             };
         if (align != null) {
           // The blank lines make CommonMark parse the body as Markdown, not as raw HTML.

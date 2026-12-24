@@ -17,6 +17,7 @@ import dev.nthings.adf4j.ast.Attributes;
 import dev.nthings.adf4j.ast.BulletList;
 import dev.nthings.adf4j.ast.Extension;
 import dev.nthings.adf4j.ast.ListItem;
+import dev.nthings.adf4j.ast.PanelType;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.List;
@@ -252,8 +253,7 @@ class HeadingOutlineOracleTests {
     var document =
         new AdfDocument(
             1,
-            List.of(
-                tocMacro(), Adf.panel(Adf.PanelType.INFO, Adf.paragraph("intro"), shared), shared));
+            List.of(tocMacro(), Adf.panel(PanelType.INFO, Adf.paragraph("intro"), shared), shared));
 
     var result = CONVERTER.convert(document);
 

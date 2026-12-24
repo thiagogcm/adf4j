@@ -11,10 +11,10 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.ast.Adf;
-import dev.nthings.adf4j.ast.Adf.PanelType;
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.ast.Extension;
 import dev.nthings.adf4j.ast.Heading;
+import dev.nthings.adf4j.ast.PanelType;
 import dev.nthings.adf4j.internal.AttachmentInventory;
 import dev.nthings.adf4j.internal.analyze.AdfDocumentAnalyzer;
 import dev.nthings.adf4j.internal.analyze.HeadingOutline;

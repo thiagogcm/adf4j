@@ -1,6 +1,5 @@
 package dev.nthings.adf4j.markdown.api;
 
-import static dev.nthings.adf4j.ast.Adf.PanelType;
 import static dev.nthings.adf4j.ast.Adf.bulletList;
 import static dev.nthings.adf4j.ast.Adf.codeBlock;
 import static dev.nthings.adf4j.ast.Adf.date;
@@ -26,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import dev.nthings.adf4j.AdfAnalysis;
 import dev.nthings.adf4j.AdfJson;
+import dev.nthings.adf4j.ast.PanelType;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.options.AttachmentEntry;
