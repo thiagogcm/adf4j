@@ -1,7 +1,7 @@
 package dev.nthings.adf4j.ast;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -21,16 +21,19 @@ final class LocalIds {
 
   private LocalIds() {}
 
-  /// `blocks` with missing `localId`s filled in, except in the very blocks that `kept` holds. Each
-  /// new id avoids every id in `blocks`.
+  /// `blocks` with missing `localId`s filled in, except in the very blocks that `kept` holds. A
+  /// block that repeats a kept one is new. Each new id avoids every id in `blocks`.
   static List<AdfBlock> fill(List<? extends AdfBlock> blocks, List<AdfBlock> kept) {
-    var unchanged = Collections.newSetFromMap(new IdentityHashMap<AdfBlock, Boolean>());
-    unchanged.addAll(kept);
+    var unchanged = new IdentityHashMap<AdfBlock, Integer>();
+    kept.forEach(block -> unchanged.merge(block, 1, Integer::sum));
     var ids = new LocalIds();
     blocks.forEach(ids::reserve);
-    return blocks.stream()
-        .<AdfBlock>map(block -> unchanged.contains(block) ? block : ids.assign(block))
-        .toList();
+    var filled = new ArrayList<AdfBlock>(blocks.size());
+    for (var block : blocks) {
+      var keep = unchanged.merge(block, -1, Integer::sum) >= 0;
+      filled.add(keep ? block : ids.assign(block));
+    }
+    return filled;
   }
 
   private void reserve(AdfNode node) {
