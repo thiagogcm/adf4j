@@ -364,7 +364,7 @@ The CLI is built on [aesh](https://aeshell.github.io/), which also provides shel
 | `--extension-map FILE` | `resolvers.extensions` |
 | `--attachments FILE` | `context.attachments` |
 
-[Configured resolvers](#configured-resolvers) describes each value. The CLI warns on stderr when `--excerpt-map` or `--extension-map` is used, because their Markdown is not sanitized.
+[Configured resolvers](#configured-resolvers) describes each value. The CLI warns on stderr about each `excerpts` or `extensions` value, from a flag or from the `--config` file, because its Markdown is not sanitized.
 
 ### JSON output
 

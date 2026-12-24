@@ -57,23 +57,4 @@ final class ResolverOptions {
     config.setFromFile("--excerpt-map", "/resolvers/excerpts", excerptMap);
     config.setFromFile("--extension-map", "/resolvers/extensions", extensionMap);
   }
-
-  /// Warns on stderr that verbatim-emitted files are not HTML-sanitized, unless `--quiet`.
-  void warnVerbatim(boolean quiet) {
-    if (quiet) {
-      return;
-    }
-    warnVerbatim("excerpt-map", excerptMap);
-    warnVerbatim("extension-map", extensionMap);
-  }
-
-  private static void warnVerbatim(String flag, @Nullable String value) {
-    if (value != null) {
-      System.err.println(
-          "warning: --"
-              + flag
-              + " content is emitted verbatim and not HTML-sanitized;"
-              + " use only trusted files");
-    }
-  }
 }

@@ -4,6 +4,7 @@ import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.result.AdfException;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JsonPointer;
@@ -71,6 +72,19 @@ final class CliConfig {
     var pointer = JsonPointer.compile(key);
     root.withObject(pointer.head()).set(pointer.last().getMatchingProperty(), value);
     flagsByKey.put(pointer, flag);
+  }
+
+  /// Warns on stderr about each value that inserts Markdown as it is, from a flag or the file.
+  void warnVerbatim() {
+    for (var name : List.of("excerpts", "extensions")) {
+      var key = JsonPointer.compile("/resolvers/" + name);
+      if (!root.at(key).isEmpty()) {
+        System.err.println(
+            "warning: "
+                + flagsByKey.getOrDefault(key, "--config resolvers." + name)
+                + " content is emitted verbatim and not HTML-sanitized; use only trusted files");
+      }
+    }
   }
 
   ConversionOptions options() {
