@@ -1,7 +1,9 @@
 package dev.nthings.adf4j.markdown.internal;
 
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 /// The configured URLs of one kind of resource: those listed by id, and a template for the others.
@@ -13,15 +15,25 @@ record UrlLookup(Map<String, String> urls, @Nullable String template) {
   private static final char[] HEX = "0123456789ABCDEF".toCharArray();
 
   /// The URL listed for `id`, unless it is blank, else the template filled with `values`. `null`
-  /// when neither answers.
-  @Nullable String url(String id, Map<String, String> values) {
+  /// when neither answers. A template does not answer when one of its placeholders has no value,
+  /// because the URL would miss a part.
+  @Nullable String url(String id, Function<String, @Nullable String> values) {
     var listed = urls.get(id);
     if (listed != null && !listed.isBlank()) {
       return listed;
     }
-    return template == null
-        ? null
-        : Placeholders.fill(template, name -> percentEncoded(values.getOrDefault(name, "")));
+    if (template == null) {
+      return null;
+    }
+    var encoded = new HashMap<String, String>();
+    for (var name : Placeholders.names(template)) {
+      var value = values.apply(name);
+      if (value == null || value.isBlank()) {
+        return null;
+      }
+      encoded.put(name, percentEncoded(value));
+    }
+    return Placeholders.fill(template, name -> encoded.getOrDefault(name, ""));
   }
 
   // Keeps only the RFC 3986 unreserved characters, so that a value from the document cannot change

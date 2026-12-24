@@ -10,7 +10,10 @@ export interface Adf4jAttachmentEntry {
 export interface Adf4jUrlLookup {
   /** URL by resource id. */
   urls?: Record<string, string | null> | null;
-  /** URL for the others. Its placeholders are filled with percent-encoded values. */
+  /**
+   * URL for the others. Its placeholders are filled with percent-encoded values. It does not apply
+   * to a resource that lacks a value it uses.
+   */
   template?: string | null;
 }
 

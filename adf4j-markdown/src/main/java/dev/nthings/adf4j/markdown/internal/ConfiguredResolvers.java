@@ -13,7 +13,6 @@ import dev.nthings.adf4j.options.PageLinkRequest;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.PageTreeRequest;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
@@ -69,21 +68,30 @@ public record ConfiguredResolvers(
           .media()
           .url(
               id,
-              Map.of(
-                  "id", id,
-                  "collection", requireNonNullElse(node.collection(), ""),
-                  "localId", requireNonNullElse(node.localId(), "")));
+              name ->
+                  switch (name) {
+                    case "id" -> id;
+                    case "collection" -> node.collection();
+                    case "localId" -> node.localId();
+                    default -> null;
+                  });
     }
     var attachment = request.attachment();
-    var title = attachment == null ? null : attachment.title();
     return files
         .attachments()
-        .url(id, Map.of("fileId", id, "title", requireNonNullElse(title, "")));
+        .url(
+            id,
+            name ->
+                switch (name) {
+                  case "fileId" -> id;
+                  case "title" -> attachment == null ? null : attachment.title();
+                  default -> null;
+                });
   }
 
   // Data cannot say where a fragment goes, so the link keeps pointing at its section.
   private @Nullable String pageLink(PageLinkRequest request) {
-    var url = pageLinks.url(request.pageId(), Map.of("pageId", request.pageId()));
+    var url = pageLinks.url(request.pageId(), _ -> request.pageId());
     return url == null || url.contains("#") ? url : url + request.fragment();
   }
 
