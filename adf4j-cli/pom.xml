@@ -14,6 +14,11 @@
     <name>adf4j-cli</name>
     <description>Command-line interface for converting ADF JSON documents.</description>
 
+    <properties>
+        <!-- The coverage gate is for the library. -->
+        <jacoco.haltOnFailure>false</jacoco.haltOnFailure>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>dev.nthings</groupId>
@@ -40,18 +45,6 @@
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-nop</artifactId>
             <scope>runtime</scope>
-        </dependency>
-
-        <!-- Testing libraries -->
-        <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.assertj</groupId>
-            <artifactId>assertj-core</artifactId>
-            <scope>test</scope>
         </dependency>
     </dependencies>
 

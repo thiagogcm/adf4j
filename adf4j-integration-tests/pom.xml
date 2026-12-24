@@ -15,24 +15,16 @@
     <name>adf4j-integration-tests</name>
     <description>Uses the library from outside, the way an application does. Not published.</description>
 
+    <properties>
+        <!-- These modules measure nothing, and the agent would slow down the compiler that runs in the
+             documentation tests. -->
+        <jacoco.skip>true</jacoco.skip>
+    </properties>
+
     <modules>
         <module>core-consumer</module>
         <module>markdown-consumer</module>
         <module>validation-consumer</module>
         <module>documentation</module>
     </modules>
-
-    <dependencies>
-        <!-- Testing libraries -->
-        <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.assertj</groupId>
-            <artifactId>assertj-core</artifactId>
-            <scope>test</scope>
-        </dependency>
-    </dependencies>
 </project>
