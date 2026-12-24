@@ -38,7 +38,6 @@ import org.jspecify.annotations.Nullable;
 /// Bad input never throws. A failed result holds the error diagnostics, and its
 /// {@link MarkdownResult#requireSuccess} throws them. The caller keeps callbacks thread-safe.
 public final class AdfToMarkdown {
-  private static final AdfPipeline PIPELINE = AdfPipeline.createDefault();
   private static final MarkdownAdfRenderer RENDERER = MarkdownAdfRenderer.createDefault();
 
   private final UnknownNodePolicy unknownNodes;
@@ -87,7 +86,7 @@ public final class AdfToMarkdown {
 
   /// Keeps the parse diagnostics in the result.
   public MarkdownResult convert(ParseResult parsed, DocumentContext context) {
-    return PIPELINE.render(
+    return AdfPipeline.render(
         Objects.requireNonNull(parsed),
         Objects.requireNonNull(context),
         unknownNodes,

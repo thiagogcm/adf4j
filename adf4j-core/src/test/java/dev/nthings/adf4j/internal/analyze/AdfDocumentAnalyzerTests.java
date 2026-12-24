@@ -49,7 +49,7 @@ class AdfDocumentAnalyzerTests {
   }
 
   private static DocumentFacts analyze(String json, UnknownNodePolicy policy) {
-    return AdfDocumentAnalyzer.createDefault()
-        .analyze(AdfJson.parse(json).requireDocument(), policy, AttachmentInventory.from(null));
+    return AdfDocumentAnalyzer.analyze(
+        AdfJson.parse(json).requireDocument(), policy, AttachmentInventory.from(null));
   }
 }

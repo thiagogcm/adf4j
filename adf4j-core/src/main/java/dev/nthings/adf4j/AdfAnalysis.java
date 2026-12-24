@@ -26,7 +26,6 @@ import org.jspecify.annotations.Nullable;
 /// {@link UnknownNodePolicy#PLACEHOLDER}. A conversion with another policy returns its own
 /// headings.
 public final class AdfAnalysis {
-  private static final AdfDocumentAnalyzer ANALYZER = AdfDocumentAnalyzer.createDefault();
 
   private AdfAnalysis() {}
 
@@ -54,7 +53,7 @@ public final class AdfAnalysis {
       return Results.Analyzed.failed(parsed.diagnostics());
     }
     var attachments = AttachmentInventory.from(context.attachments());
-    var facts = ANALYZER.analyze(document, UnknownNodePolicy.PLACEHOLDER, attachments);
+    var facts = AdfDocumentAnalyzer.analyze(document, UnknownNodePolicy.PLACEHOLDER, attachments);
     return new Results.Analyzed(facts.metadata(), parsed.diagnostics());
   }
 
