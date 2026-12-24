@@ -27,12 +27,17 @@ The public entry point is `AdfToMarkdown`: `convert(json)` returns the body, met
 ## Example
 
 ```java
+import dev.nthings.adf4j.markdown.AdfToMarkdown;
+
 String markdown = AdfToMarkdown.create().convert(adfJson).requireSuccess().body();
 ```
 
 For metadata and diagnostics:
 
 ```java
+import dev.nthings.adf4j.markdown.MarkdownResult;
+import dev.nthings.adf4j.metadata.ContentMetadata;
+
 MarkdownResult result = AdfToMarkdown.create().convert(adfJson);
 String body = result.body();
 ContentMetadata metadata = result.metadata();

@@ -13,12 +13,13 @@
     <artifactId>adf4j-integration-tests</artifactId>
     <packaging>pom</packaging>
     <name>adf4j-integration-tests</name>
-    <description>Uses each library artifact the way an application does. Not published.</description>
+    <description>Uses the library from outside, the way an application does. Not published.</description>
 
     <modules>
         <module>core-consumer</module>
         <module>markdown-consumer</module>
         <module>validation-consumer</module>
+        <module>documentation</module>
     </modules>
 
     <dependencies>

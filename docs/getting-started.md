@@ -14,12 +14,12 @@ adf4j requires **JDK 25**. To convert ADF to Markdown, depend on `adf4j-markdown
 </dependency>
 ```
 
-Each artifact is a JPMS module. The other two require `adf4j-core` transitively, so one dependency and one `requires` line are enough for each task:
+Each artifact is a JPMS module. `adf4j-markdown` and `adf4j-validation` bring in `adf4j-core`, so one dependency and one `requires` line are enough for each task:
 
 | Task | Artifact | Module | Packages |
 | --- | --- | --- | --- |
 | Parse, build, write, and analyze ADF | `adf4j-core` | `dev.nthings.adf4j.core` | `dev.nthings.adf4j`, `.ast`, `.metadata`, `.options`, `.result` |
-| Convert to Markdown and extract metadata | `adf4j-markdown` | `dev.nthings.adf4j.markdown` | `dev.nthings.adf4j.markdown` |
+| Convert ADF to Markdown | `adf4j-markdown` | `dev.nthings.adf4j.markdown` | `dev.nthings.adf4j.markdown` |
 | Validate against the ADF schema | `adf4j-validation` | `dev.nthings.adf4j.validation` | `dev.nthings.adf4j.validation` |
 
 If your application uses modules:

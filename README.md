@@ -2,7 +2,7 @@
 
 Java tools for Atlassian Document Format (ADF). adf4j converts Confluence and Jira rich-text JSON to GitHub-Flavored Markdown, extracts document metadata, validates ADF structure, and builds ADF documents in code.
 
-- **Library:** three artifacts on Maven Central. Depend on the one you need; each brings in `adf4j-core`.
+- **Library:** three artifacts on Maven Central. Depend on the one you need. The first two bring in `adf4j-core`.
   - `dev.nthings:adf4j-markdown` converts ADF to Markdown.
   - `dev.nthings:adf4j-validation` validates documents against the ADF schema.
   - `dev.nthings:adf4j-core` parses, builds, and writes ADF, and extracts metadata.
@@ -24,19 +24,6 @@ adf4j is immutable, thread-safe, dependency-light, and I/O-free. It never calls 
     <version>2.0.0</version>
 </dependency>
 ```
-
-## Build
-
-This repo uses [`just`](https://just.systems) as its task runner. Run `just` to list recipes; the same recipes back both local development and CI. Repository-level Node tasks require Node 24 or newer.
-
-```bash
-just verify   # compile, test, coverage gate, and format checks
-just native   # GraalVM native CLI executable
-just wasm     # GraalVM WASM web image
-just chrome-ext # unpacked Confluence Cloud Chrome extension
-```
-
-Each recipe wraps the Maven wrapper, so `./mvnw verify` and friends still work directly.
 
 ## Convert ADF
 
@@ -102,14 +89,14 @@ npm install @nthings.dev/adf4j-wasm
 import { loadAdf4j } from "@nthings.dev/adf4j-wasm";
 
 const adf4j = await loadAdf4j();
-const result = adf4j.convert(adfJsonString, { title: "Page title" });
+const result = adf4j.convert(adfJsonString, { context: { title: "Page title" } });
 if (!result.ok) {
   throw new Error(result.error);
 }
 console.log(result.body);
 ```
 
-`convert` returns an outcome with `ok`, `body`, `hasWarnings`, diagnostics, source metadata, and unresolved resources. Failures include `error` and an empty body. The optional configuration is `{ markdown, context: { attachments, title } }`; `analyze` extracts metadata without rendering. See the [2.0 migration guide](docs/migration-2.md).
+`convert` returns an outcome with `ok`, `body`, `hasWarnings`, diagnostics, source metadata, and unresolved resources. Failures include `error` and an empty body. The second argument is the optional [portable configuration](docs/reference.md#portable-configuration), which the CLI reads too. `analyze` extracts metadata without rendering.
 
 One entry point runs in Node.js, Bun, Deno, and the browser. The npm package bundles the GraalVM Web Image loader and the compiled `.wasm`. In Vite, add the shipped plugin (`import adf4jWasm from '@nthings.dev/adf4j-wasm/vite'`) or set `optimizeDeps.exclude: ['@nthings.dev/adf4j-wasm']`. See the [package README](adf4j-wasm/src/npm/README.md) for bundler, runtime, and self-hosting details.
 
@@ -126,9 +113,23 @@ Build the unpacked extension with `just chrome-ext`, then load `adf4j-chrome-ext
 | [Getting started](docs/getting-started.md) | Install, convert a first document, inspect results, and run the CLI. |
 | [Guide](docs/guide.md) | Resolver patterns, macros, attachments, options, and AST usage. |
 | [Reference](docs/reference.md) | Complete option, mapping, diagnostic, safety, CLI, and exit-code tables. |
+| [Migrating to 2.0](docs/migration-2.md) | What changed from 1.x in the Java API, the CLI, and the npm package. |
 | [Architecture](docs/architecture.md) | Internal design for contributors and advanced integrators. |
 
 The local [ADF spec snapshot](docs/spec/README.md) mirrors Atlassian's format for offline reference.
+
+## Build from source
+
+The repository uses [`just`](https://just.systems) as its task runner. Local development and CI run the same recipes, and `just` alone lists them. The recipes for Node need version 24 or newer.
+
+```bash
+just verify     # compile, test, coverage gate, and format checks
+just native     # GraalVM native CLI executable
+just wasm       # GraalVM WASM web image
+just chrome-ext # unpacked Confluence Cloud Chrome extension
+```
+
+Each recipe wraps the Maven wrapper, so `./mvnw verify` also works.
 
 ## Release
 

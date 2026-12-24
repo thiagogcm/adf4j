@@ -87,6 +87,8 @@ Severity separates lost content from cosmetic loss:
 Gate on `hasWarnings()` when lost content matters:
 
 ```java
+import dev.nthings.adf4j.result.Diagnostic;
+
 if (result.hasWarnings()) {
     result.diagnosticsByCode().forEach((code, occurrences) -> {
         if (code.severity() == Diagnostic.Severity.WARNING) {
@@ -124,6 +126,12 @@ The kind of entry decides which value identifies it. Where a hook exists, its re
 You can therefore convert once to learn what is missing, fetch it, and convert again:
 
 ```java
+import dev.nthings.adf4j.metadata.ExcerptDefinition;
+import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
+import dev.nthings.adf4j.result.UnresolvedResource;
+import java.util.HashMap;
+import java.util.Map;
+
 Map<String, String> pageUrls = new HashMap<>();
 Map<ExcerptIncludeReference, ExcerptDefinition> excerpts = new HashMap<>();
 
@@ -581,7 +589,7 @@ Closed attribute sets are enums in `dev.nthings.adf4j.ast`, such as `PanelType`,
 
 The signatures carry the schema's rules, so these don't compile:
 
-```java
+```java does-not-compile
 listItem(heading(1, "No"));                     // a listItem can't hold a heading
 panel(PanelType.INFO);                          // a panel needs content
 layoutSection(layoutColumn(100, paragraph("x"))); // a section has two or three columns
