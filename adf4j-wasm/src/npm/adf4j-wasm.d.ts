@@ -93,7 +93,7 @@ export interface Adf4jAttachmentReference {
 export interface Adf4jPageTreeReference {
   macro: 'PAGETREE' | 'CHILDREN';
   root: string | null;
-  depth?: number;
+  depth: number | null;
   all: boolean;
   parameters: Record<string, string>;
 }

@@ -382,7 +382,7 @@ The CLI is built on [aesh](https://aeshell.github.io/), which also provides shel
 | `pages`, `links`, `referencedFileIds` | Arrays of strings: page node ids, URLs, and file ids. |
 | `mentions[]` | `{ id, text }`. `text` is `null` when the mention states none. |
 | `attachments[]` | `{ fileId, title, mediaType, downloadUrl }` |
-| `pageTrees[]` | `{ macro, root, depth, all, parameters }`. `macro` is `PAGETREE` or `CHILDREN`. `depth` appears only when the macro sets one. |
+| `pageTrees[]` | `{ macro, root, depth, all, parameters }`. `macro` is `PAGETREE` or `CHILDREN`. `depth` is `null` when the macro sets none. |
 | `excerptIncludes[]` | `{ page, excerptName, parameters }`. `page` is the macro's unnamed parameter; `parameters` holds the named ones. |
 | `excerpts[]` | `{ name }` describing source excerpts. |
 | `headings[]` | `{ level, text, anchor }` |

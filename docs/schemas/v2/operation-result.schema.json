@@ -174,7 +174,6 @@
           }
         }
       },
-      "required": [],
       "additionalProperties": false,
       "description": "Source metadata. analyze --select may emit a subset of sections."
     },
@@ -414,7 +413,10 @@
           ]
         },
         "depth": {
-          "type": "integer"
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "all": {
           "type": "boolean"
@@ -429,6 +431,7 @@
       "required": [
         "macro",
         "root",
+        "depth",
         "all",
         "parameters"
       ],

@@ -164,7 +164,12 @@ public final class ResultJson {
     var item = JSON.createObjectNode();
     item.put("macro", reference.macro().name());
     item.put("root", reference.root());
-    reference.depth().ifPresent(depth -> item.put("depth", depth));
+    var depth = reference.depth();
+    if (depth.isPresent()) {
+      item.put("depth", depth.getAsInt());
+    } else {
+      item.putNull("depth");
+    }
     item.put("all", reference.all());
     item.set("parameters", stringMap(reference.parameters()));
     return item;
