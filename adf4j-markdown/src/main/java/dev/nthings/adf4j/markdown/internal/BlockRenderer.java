@@ -40,6 +40,7 @@ import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.analyze.HeadingContent;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /// Renders blocks: dispatches each to its delegate and renders simple containers itself.
@@ -54,7 +55,7 @@ final class BlockRenderer {
   private final MacroRenderer macroRenderer;
   private final CardRenderer cardRenderer;
 
-  BlockRenderer(CellHtmlRenderer cellHtmlRenderer) {
+  BlockRenderer() {
     this.markRenderer = new TextMarkRenderer();
     this.cardRenderer = new CardRenderer();
     this.mediaRenderer = new MediaRenderer(markRenderer, this);
@@ -62,25 +63,19 @@ final class BlockRenderer {
     this.inlineRenderer =
         new InlineRenderer(markRenderer, mediaRenderer, macroRenderer, cardRenderer);
     this.listRenderer = new ListRenderer(this, inlineRenderer);
-    this.tableRenderer = new TableRenderer(this, cellHtmlRenderer);
+    this.tableRenderer = new TableRenderer(this);
   }
 
-  // Right-trimmed so a custom renderer's trailing newline adds no blank lines to a parent.
-  // `context` sits at the block. A paragraph at column 0 starts a line.
+  /// Every block renders through here, so each is observed once. `context` sits at the block.
+  /// Right-trimmed so a custom renderer's trailing newline adds no blank lines to a parent.
   String renderBlock(AdfBlock block, RenderContext context) {
-    return renderBlock(block, context, true);
-  }
-
-  /// Every block renders through here, so each is observed once. `atLineStart` is false only for
-  /// a paragraph after a checkbox on the same line.
-  String renderBlock(AdfBlock block, RenderContext context, boolean atLineStart) {
     context.observeMarks(block);
-    return dispatchBlock(block, context, atLineStart).stripTrailing();
+    return dispatchBlock(block, context).stripTrailing();
   }
 
-  private String dispatchBlock(AdfBlock block, RenderContext context, boolean atLineStart) {
+  private String dispatchBlock(AdfBlock block, RenderContext context) {
     return switch (block) {
-      case Paragraph paragraph -> renderParagraph(paragraph, context, atLineStart);
+      case Paragraph paragraph -> renderParagraph(paragraph, context);
       case Heading heading -> renderHeading(heading, context);
       case Blockquote blockquote -> renderBlockQuote(blockquote, context);
       case Rule _ -> "---";
@@ -95,8 +90,9 @@ final class BlockRenderer {
       case DecisionItem decisionItem -> listRenderer.renderDecisionItem(decisionItem, context);
       case ListItem listItem -> renderBlocks(listItem, context);
       case Table table -> tableRenderer.renderTable(table, context);
-      case TableRow row -> tableRenderer.renderTableRow(row, context);
-      case TableCell cell -> tableRenderer.renderTableCell(cell, context);
+      // Outside a table, only the content of a row or a cell is Markdown.
+      case TableRow row -> MarkdownBlocks.join(renderEach(row, TableCell.class, context));
+      case TableCell cell -> renderBlocks(cell, context);
       case Expand expand -> renderExpand(expand.title(), expand, context);
       case NestedExpand expand -> renderExpand(expand.title(), expand, context);
       case LayoutSection layout -> renderLayoutSection(layout, context);
@@ -117,41 +113,44 @@ final class BlockRenderer {
 
   /// Block children of `parent` (which `context` sits at), joined.
   String renderBlocks(AdfNode parent, RenderContext context) {
-    var rendered =
-        context.children(parent, AdfBlock.class).stream()
-            .map(block -> renderBlock(block.node(), context.at(block)))
-            .toList();
+    var rendered = renderEach(parent, AdfBlock.class, context);
     return context.site() == InlineSite.GFM_CELL
         ? MarkdownBlocks.joinWithoutLists(rendered)
         : MarkdownBlocks.join(rendered);
   }
 
-  // A caption is its own block at column 0.
-  String renderCaption(Caption node, RenderContext context) {
-    return inlineRenderer.renderInlineNodes(context.children(node, AdfInline.class), context, true);
+  private List<String> renderEach(
+      AdfNode parent, Class<? extends AdfBlock> type, RenderContext context) {
+    return context.children(parent, type).stream()
+        .map(block -> renderBlock(block.node(), context.at(block)))
+        .toList();
   }
 
-  private String renderParagraph(Paragraph paragraph, RenderContext context, boolean atLineStart) {
+  String renderCaption(Caption node, RenderContext context) {
+    return inlineRenderer.renderInlineNodes(context.children(node, AdfInline.class), context);
+  }
+
+  private String renderParagraph(Paragraph paragraph, RenderContext context) {
     var rendered =
-        inlineRenderer.renderInlineNodes(
-            context.children(paragraph, AdfInline.class), context, atLineStart);
+        inlineRenderer.renderInlineNodes(context.children(paragraph, AdfInline.class), context);
     if (rendered.isBlank()) {
       return rendered;
     }
     // The prefix follows escaping, so the nbsp indent is not neutralised.
     var prefixed = markRenderer.indentationPrefix(paragraph.marks()) + rendered;
     var styled = markRenderer.applyMarks(prefixed, paragraph.marks(), context);
-    return markRenderer.alignmentWrap(
-        styled, paragraph.marks(), context.session().markdown().htmlVisualMarks());
+    return markRenderer.alignmentWrap(styled, paragraph.marks(), context);
   }
 
   private String renderHeading(Heading heading, RenderContext context) {
     var text = renderHeadingText(heading, context);
-    var anchor =
-        HeadingAnchors.anchorToInject(
-            context.session().headingOutline(), heading, context.path(), text.isBlank());
+    // An explicit anchor stays even when the heading rendered blank.
+    var anchor = HeadingContent.extractAnchorId(heading.content());
     if (text.isBlank()) {
       return HtmlFragments.anchor(anchor);
+    }
+    if (anchor == null) {
+      anchor = tocAnchor(context);
     }
 
     var level = AdfText.clampHeadingLevel(heading.level());
@@ -160,8 +159,15 @@ final class BlockRenderer {
     if (anchor != null) {
       markup = HtmlFragments.anchor(anchor) + "\n" + markup;
     }
-    return markRenderer.alignmentWrap(
-        markup, heading.marks(), context.session().markdown().htmlVisualMarks());
+    return markRenderer.alignmentWrap(markup, heading.marks(), context);
+  }
+
+  /// The generated anchor of a heading that a toc macro covers, so toc links do not depend on the
+  /// slugger of whatever displays the Markdown. The outline has no heading of an included excerpt.
+  private static @Nullable String tocAnchor(RenderContext context) {
+    var outline = context.session().headingOutline();
+    var heading = outline.headingAt(context.path());
+    return heading != null && outline.isTocReferenced(heading) ? heading.anchor() : null;
   }
 
   private String renderHeadingText(Heading heading, RenderContext context) {
@@ -170,7 +176,7 @@ final class BlockRenderer {
             .filter(child -> !HeadingContent.isAnchor(child.node()))
             .toList();
     var headingContext = context.withSite(InlineSite.HEADING);
-    var rendered = inlineRenderer.renderInlineNodes(headingNodes, headingContext, false);
+    var rendered = inlineRenderer.renderInlineNodes(headingNodes, headingContext);
     // An ATX heading is one line, so breaks collapse.
     return Strings.collapseLineBreaks(rendered).strip();
   }
@@ -199,15 +205,8 @@ final class BlockRenderer {
     };
   }
 
-  private String toBlockQuote(String value) {
-    if (value.isBlank()) {
-      return "";
-    }
-    var lines =
-        MarkdownText.splitLines(value).stream()
-            .map(line -> line.isBlank() ? ">" : "> " + line)
-            .toList();
-    return String.join("\n", lines);
+  private static String toBlockQuote(String value) {
+    return value.isBlank() ? "" : MarkdownBlocks.indent(value, "> ");
   }
 
   private String renderCodeBlock(CodeBlock codeBlock, RenderContext context) {
@@ -217,22 +216,17 @@ final class BlockRenderer {
   }
 
   private String renderLayoutSection(LayoutSection layout, RenderContext context) {
-    var columns = context.children(layout, LayoutColumn.class);
     // A single column is already sequential.
-    if (columns.size() > 1) {
-      context.session().events().layoutFlattened(context.path(), columns.size());
+    var columns = layout.columns().size();
+    if (columns > 1) {
+      context.session().events().layoutFlattened(context.path(), columns);
     }
-    return MarkdownBlocks.join(
-        columns.stream().map(column -> renderBlocks(column.node(), context.at(column))).toList());
+    return MarkdownBlocks.join(renderEach(layout, LayoutColumn.class, context));
   }
 
   private String renderExpand(String title, AdfBlock expand, RenderContext context) {
-    var safeTitle = title.trim();
     var body = renderBlocks(expand, context);
-    var summary =
-        safeTitle.isBlank()
-            ? "<summary></summary>"
-            : "<summary>" + HtmlFragments.escapeHtmlText(safeTitle) + "</summary>";
+    var summary = "<summary>" + HtmlFragments.escape(title.strip()) + "</summary>";
     if (body.isBlank()) {
       return "<details>" + summary + "</details>";
     }

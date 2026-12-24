@@ -10,7 +10,6 @@ module dev.nthings.adf4j.markdown {
   requires org.commonmark.ext.gfm.tables;
   requires org.commonmark.ext.image.attributes;
   requires org.commonmark.ext.task.list.items;
-  requires org.jsoup;
 
   exports dev.nthings.adf4j.markdown;
 }

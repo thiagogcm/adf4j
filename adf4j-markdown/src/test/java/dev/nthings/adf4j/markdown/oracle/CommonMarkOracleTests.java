@@ -1,51 +1,41 @@
 package dev.nthings.adf4j.markdown.oracle;
 
+import static dev.nthings.adf4j.markdown.oracle.CommonMarkTestSupport.parsed;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.atom;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.doc;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.heading;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.link;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.mark;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.markedParagraph;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.node;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.paragraph;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.text;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.toc;
+import static dev.nthings.adf4j.markdown.testing.TestResources.spec;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;
 
-/// Each case parses the converter's Markdown with `commonmark`, using production's extension
-/// list, and checks the HTML tree. A stray heading, a list escaping its paragraph, or a leaked
-/// HTML tag fails.
+/// Each case parses the converter's Markdown with `commonmark` and checks the HTML tree. A stray
+/// heading, a list escaping its paragraph, or a leaked HTML tag fails.
 class CommonMarkOracleTests {
 
   private static final AdfToMarkdown CONVERTER = AdfToMarkdown.create();
   private static final AdfToMarkdown VISUAL_CONVERTER =
       AdfToMarkdown.builder().markdown(m -> m.htmlVisualMarks(true)).build();
 
-  private static String toHtml(String adfJson) {
-    return CommonMarkTestSupport.toHtml(CONVERTER.convert(adfJson).body());
-  }
-
-  private static String toHtmlVisual(String adfJson) {
-    return CommonMarkTestSupport.toHtml(VISUAL_CONVERTER.convert(adfJson).body());
-  }
-
-  private static String roundTripMarkdown(String adfJson) {
-    return CommonMarkTestSupport.roundTripMarkdown(CONVERTER.convert(adfJson).body());
-  }
-
-  private static String roundTripToHtml(String adfJson) {
-    return CommonMarkTestSupport.roundTripToHtml(CONVERTER.convert(adfJson).body());
+  private static Document document(String adfJson) {
+    return parsed(CONVERTER.convert(adfJson).body());
   }
 
   @Test
   void level_two_heading_parses_to_an_h2_with_matching_text() {
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "heading", "attrs": {"level": 2},
-             "content": [{"type": "text", "text": "Release Notes"}]}
-          ]
-        }
-        """;
+    var adf = doc(heading(2, text("Release Notes")));
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     assertThat(document.select("h2")).hasSize(1);
     assertThat(document.selectFirst("h2").text()).isEqualTo("Release Notes");
@@ -55,20 +45,9 @@ class CommonMarkOracleTests {
   @Test
   void indented_paragraph_stays_a_paragraph_and_does_not_promote_to_a_code_block() {
     // The nbsp indent run is plain text: a deep indent must stay <p>, not an indented code block.
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "paragraph",
-             "marks": [{"type": "indentation", "attrs": {"level": 2}}],
-             "content": [{"type": "text", "text": "Indented twice."}]}
-          ]
-        }
-        """;
+    var adf = spec("nodes/paragraph-indentation");
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     assertThat(document.select("pre, code")).isEmpty();
     assertThat(document.select("p")).hasSize(1);
@@ -78,20 +57,9 @@ class CommonMarkOracleTests {
   @Test
   void indented_heading_stays_a_heading() {
     // The nbsp run sits after the "# " marker, so the block is still parsed as an ATX heading.
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "heading", "attrs": {"level": 2},
-             "marks": [{"type": "indentation", "attrs": {"level": 1}}],
-             "content": [{"type": "text", "text": "Indented heading"}]}
-          ]
-        }
-        """;
+    var adf = spec("nodes/heading-indentation");
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     assertThat(document.select("h2")).hasSize(1);
     assertThat(document.selectFirst("h2").text()).endsWith("Indented heading");
@@ -100,19 +68,9 @@ class CommonMarkOracleTests {
   @Test
   void paragraph_that_merely_starts_with_text_does_not_produce_a_stray_heading() {
     // "# notes" inside a paragraph's text must render as a paragraph, never an ATX heading.
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "paragraph",
-             "content": [{"type": "text", "text": "# notes are not a heading"}]}
-          ]
-        }
-        """;
+    var adf = doc(paragraph(text("# notes are not a heading")));
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     assertThat(document.select("h1, h2, h3, h4, h5, h6")).isEmpty();
     assertThat(document.select("p")).hasSize(1);
@@ -121,20 +79,9 @@ class CommonMarkOracleTests {
 
   @Test
   void expand_title_with_inline_html_does_not_introduce_a_live_b_element() {
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "expand", "attrs": {"title": "A <b>B</b> & C"},
-             "content": [{"type": "paragraph",
-               "content": [{"type": "text", "text": "Body."}]}]}
-          ]
-        }
-        """;
+    var adf = spec("nodes/expand-title-escapes-html");
 
-    var html = toHtml(adf);
+    var html = CommonMarkTestSupport.toHtml(CONVERTER.convert(adf).body());
     var document = Jsoup.parse(html);
 
     assertThat(document.select("summary b")).isEmpty();
@@ -144,19 +91,9 @@ class CommonMarkOracleTests {
 
   @Test
   void single_text_node_with_embedded_markers_stays_one_paragraph() {
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "paragraph",
-             "content": [{"type": "text", "text": "intro\\n# heading\\n- item"}]}
-          ]
-        }
-        """;
+    var adf = spec("nodes/escape-text-node-embedded-newline");
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     assertThat(document.select("p")).hasSize(1);
     assertThat(document.select("h1")).isEmpty();
@@ -169,21 +106,9 @@ class CommonMarkOracleTests {
   @Test
   void link_on_whitespace_with_bracket_in_href_stays_a_real_anchor() {
     // A ']' in a whitespace-only link href must still yield a parseable anchor.
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "paragraph", "content": [
-              {"type": "text", "text": " ",
-               "marks": [{"type": "link", "attrs": {"href": "https://e.com/x]y"}}]}
-            ]}
-          ]
-        }
-        """;
+    var adf = spec("marks/link-blank-text-bracket-href");
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     var anchor = document.selectFirst("a");
     assertThat(anchor).as("the link was not broken into literal text").isNotNull();
@@ -193,20 +118,11 @@ class CommonMarkOracleTests {
   @Test
   void placeholder_with_link_and_emphasis_metacharacters_stays_inert_text() {
     var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "paragraph", "content": [
-              {"type": "text", "text": "Owner: "},
-              {"type": "placeholder", "attrs": {"text": "[label](http://evil) *x*"}}
-            ]}
-          ]
-        }
-        """;
+        doc(
+            paragraph(
+                text("Owner: "), atom("placeholder", "{\"text\":\"[label](http://evil) *x*\"}")));
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     assertThat(document.select("a")).isEmpty();
     assertThat(document.select("em")).isEmpty();
@@ -216,20 +132,9 @@ class CommonMarkOracleTests {
   @Test
   void placeholder_as_first_inline_starting_with_hash_does_not_become_a_heading() {
     // A placeholder is a block's first inline; its "# ..." text must stay a paragraph.
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "paragraph", "content": [
-              {"type": "placeholder", "attrs": {"text": "# fill in the title"}}
-            ]}
-          ]
-        }
-        """;
+    var adf = spec("inline/placeholder-leading-hash");
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     assertThat(document.select("h1, h2, h3, h4, h5, h6")).isEmpty();
     assertThat(document.select("p")).hasSize(1);
@@ -238,20 +143,9 @@ class CommonMarkOracleTests {
 
   @Test
   void mention_as_first_inline_starting_with_dash_does_not_become_a_list() {
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "paragraph", "content": [
-              {"type": "mention", "attrs": {"id": "user-7", "text": "- dash-led name"}}
-            ]}
-          ]
-        }
-        """;
+    var adf = spec("inline/mention-leading-dash");
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     assertThat(document.select("ul, ol, li")).isEmpty();
     assertThat(document.select("p")).hasSize(1);
@@ -261,20 +155,9 @@ class CommonMarkOracleTests {
   @Test
   void non_numeric_date_as_first_inline_starting_with_gt_does_not_become_a_blockquote() {
     // Non-numeric date passes through verbatim; a leading ">" must not start a quote.
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "paragraph", "content": [
-              {"type": "date", "attrs": {"timestamp": "> see linked page"}}
-            ]}
-          ]
-        }
-        """;
+    var adf = spec("inline/date-leading-quote");
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     assertThat(document.select("blockquote")).isEmpty();
     assertThat(document.select("p")).hasSize(1);
@@ -284,21 +167,9 @@ class CommonMarkOracleTests {
   @Test
   void status_then_placeholder_with_leading_paren_does_not_inject_a_link() {
     // "[Done]" (status) glued to "(see ref)" (placeholder) must not parse into an inline link.
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "paragraph", "content": [
-              {"type": "status", "attrs": {"text": "Done", "color": "green"}},
-              {"type": "placeholder", "attrs": {"text": "(see ref)"}}
-            ]}
-          ]
-        }
-        """;
+    var adf = spec("inline/status-then-placeholder-paren");
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     assertThat(document.select("a")).isEmpty();
     assertThat(document.selectFirst("p").text()).isEqualTo("[Done](see ref)");
@@ -306,31 +177,9 @@ class CommonMarkOracleTests {
 
   @Test
   void gfm_table_with_header_row_parses_to_a_table_with_a_header_cell() {
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "table", "content": [
-              {"type": "tableRow", "content": [
-                {"type": "tableHeader",
-                 "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Name"}]}]},
-                {"type": "tableHeader",
-                 "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Score"}]}]}
-              ]},
-              {"type": "tableRow", "content": [
-                {"type": "tableCell",
-                 "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Ada"}]}]},
-                {"type": "tableCell",
-                 "content": [{"type": "paragraph", "content": [{"type": "text", "text": "100"}]}]}
-              ]}
-            ]}
-          ]
-        }
-        """;
+    var adf = spec("nodes/table-with-header-row");
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     assertThat(document.select("table")).hasSize(1);
     assertThat(document.select("th")).hasSize(2);
@@ -342,21 +191,9 @@ class CommonMarkOracleTests {
   void toc_referenced_heading_emits_an_anchor_that_matches_its_toc_link() {
     // Duplicate slugs ("dup", "dup-1"): each injected <a id> equals its toc link target, so the
     // link resolves without a consumer-side slugger.
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "extension", "attrs": {"extensionType": "com.atlassian.confluence.macro.core",
-              "extensionKey": "toc"}},
-            {"type": "heading", "attrs": {"level": 1}, "content": [{"type": "text", "text": "Dup"}]},
-            {"type": "heading", "attrs": {"level": 1}, "content": [{"type": "text", "text": "Dup"}]}
-          ]
-        }
-        """;
+    var adf = doc(toc(), heading(1, text("Dup")), heading(1, text("Dup")));
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     var tocTargets = document.select("ul a").eachAttr("href");
     assertThat(tocTargets).containsExactly("#dup", "#dup-1");
@@ -371,31 +208,9 @@ class CommonMarkOracleTests {
   void header_column_table_keeps_the_header_cells_in_the_left_column_of_both_rows() {
     // A header column (first cell of each row is tableHeader) stays raw HTML: <th> remains in the
     // left column and does not become a GFM header row.
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "table", "content": [
-              {"type": "tableRow", "content": [
-                {"type": "tableHeader",
-                 "content": [{"type": "paragraph", "content": [{"type": "text", "text": "R1H"}]}]},
-                {"type": "tableCell",
-                 "content": [{"type": "paragraph", "content": [{"type": "text", "text": "r1c2"}]}]}
-              ]},
-              {"type": "tableRow", "content": [
-                {"type": "tableHeader",
-                 "content": [{"type": "paragraph", "content": [{"type": "text", "text": "R2H"}]}]},
-                {"type": "tableCell",
-                 "content": [{"type": "paragraph", "content": [{"type": "text", "text": "r2c2"}]}]}
-              ]}
-            ]}
-          ]
-        }
-        """;
+    var adf = spec("nodes/table-header-column-html-fallback");
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     assertThat(document.select("table")).hasSize(1);
     assertThat(document.select("th").eachText()).containsExactly("R1H", "R2H");
@@ -408,31 +223,9 @@ class CommonMarkOracleTests {
   @Test
   void header_row_that_is_not_first_keeps_its_cells_as_th_outside_the_first_row() {
     // A header row in second position must stay <th> and must not move to the first row.
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "table", "content": [
-              {"type": "tableRow", "content": [
-                {"type": "tableCell",
-                 "content": [{"type": "paragraph", "content": [{"type": "text", "text": "d1"}]}]},
-                {"type": "tableCell",
-                 "content": [{"type": "paragraph", "content": [{"type": "text", "text": "d2"}]}]}
-              ]},
-              {"type": "tableRow", "content": [
-                {"type": "tableHeader",
-                 "content": [{"type": "paragraph", "content": [{"type": "text", "text": "H1"}]}]},
-                {"type": "tableHeader",
-                 "content": [{"type": "paragraph", "content": [{"type": "text", "text": "H2"}]}]}
-              ]}
-            ]}
-          ]
-        }
-        """;
+    var adf = spec("nodes/table-header-row-not-first");
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     assertThat(document.select("table")).hasSize(1);
     assertThat(document.select("th").eachText()).containsExactly("H1", "H2");
@@ -442,28 +235,11 @@ class CommonMarkOracleTests {
   }
 
   @Test
-  void panel_with_nested_list_round_trips_through_commonmark_markdown_renderer() {
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "panel", "attrs": {"panelType": "info"},
-             "content": [{"type": "bulletList", "content": [
-               {"type": "listItem", "content": [
-                 {"type": "paragraph", "content": [{"type": "text", "text": "Alpha"}]}
-               ]},
-               {"type": "listItem", "content": [
-                 {"type": "paragraph", "content": [{"type": "text", "text": "Beta"}]}
-               ]}
-             ]}]}
-          ]
-        }
-        """;
+  void panel_with_nested_list_keeps_its_structure() {
+    var adf = spec("nodes/list-nested-in-panel");
 
-    var markdown = roundTripMarkdown(adf);
-    var document = Jsoup.parse(roundTripToHtml(adf));
+    var markdown = CONVERTER.convert(adf).body();
+    var document = parsed(markdown);
 
     assertThat(markdown).contains("> [!NOTE]").contains("> - Alpha").contains("> - Beta");
     assertThat(document.select("div.markdown-alert")).hasSize(1);
@@ -472,27 +248,11 @@ class CommonMarkOracleTests {
   }
 
   @Test
-  void task_list_round_trips_through_commonmark_markdown_renderer() {
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "taskList", "attrs": {"localId": "list-1"}, "content": [
-              {"type": "taskItem", "attrs": {"localId": "item-1", "state": "DONE"},
-               "content": [{"type": "text", "text": "Parent"}]},
-              {"type": "taskList", "attrs": {"localId": "list-2"}, "content": [
-                {"type": "taskItem", "attrs": {"localId": "item-2", "state": "TODO"},
-                 "content": [{"type": "text", "text": "Child"}]}
-              ]}
-            ]}
-          ]
-        }
-        """;
+  void task_list_keeps_its_structure() {
+    var adf = spec("nodes/task-list-nested");
 
-    var markdown = roundTripMarkdown(adf);
-    var document = Jsoup.parse(roundTripToHtml(adf));
+    var markdown = CONVERTER.convert(adf).body();
+    var document = parsed(markdown);
 
     assertThat(markdown).contains("- [x] Parent").contains("  - [ ] Child");
     assertThat(document.select("li").eachText()).containsExactly("Parent Child", "Child");
@@ -501,33 +261,29 @@ class CommonMarkOracleTests {
   }
 
   @Test
-  void html_table_fallback_cell_keeps_task_list_and_alert_after_round_trip() {
+  void html_table_fallback_cell_keeps_task_list_and_alert() {
     var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "table", "content": [
-              {"type": "tableRow", "content": [
-                {"type": "tableCell", "attrs": {"colspan": 2}, "content": [
-                  {"type": "taskList", "attrs": {"localId": "tasks"}, "content": [
-                    {"type": "taskItem", "attrs": {"localId": "task-1", "state": "DONE"},
-                     "content": [{"type": "text", "text": "Checked in table"}]},
-                    {"type": "taskItem", "attrs": {"localId": "task-2", "state": "TODO"},
-                     "content": [{"type": "text", "text": "Open in table"}]}
-                  ]},
-                  {"type": "panel", "attrs": {"panelType": "warning"},
-                   "content": [{"type": "paragraph",
-                     "content": [{"type": "text", "text": "Alert in table"}]}]}
-                ]}
-              ]}
-            ]}
-          ]
-        }
-        """;
+        doc(
+            node(
+                "table",
+                "{}",
+                node(
+                    "tableRow",
+                    "{}",
+                    node(
+                        "tableCell",
+                        "{\"colspan\":2}",
+                        node(
+                            "taskList",
+                            "{}",
+                            node("taskItem", "{\"state\":\"DONE\"}", text("Checked in table")),
+                            node("taskItem", "{\"state\":\"TODO\"}", text("Open in table"))),
+                        node(
+                            "panel",
+                            "{\"panelType\":\"warning\"}",
+                            paragraph(text("Alert in table")))))));
 
-    var document = Jsoup.parse(roundTripToHtml(adf));
+    var document = document(adf);
 
     assertThat(document.select("table")).hasSize(1);
     assertThat(document.select("td[colspan=2]")).hasSize(1);
@@ -541,22 +297,9 @@ class CommonMarkOracleTests {
   @Test
   void bang_before_a_linked_text_node_does_not_form_an_image() {
     // "Heads up!" glued to a link "the runbook" must not let the "!"+"[" parse into an image.
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "paragraph", "content": [
-              {"type": "text", "text": "Heads up!"},
-              {"type": "text", "text": "the runbook",
-               "marks": [{"type": "link", "attrs": {"href": "https://ex.com/r"}}]}
-            ]}
-          ]
-        }
-        """;
+    var adf = doc(paragraph(text("Heads up!"), text("the runbook", link("https://ex.com/r"))));
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     assertThat(document.select("a")).as("the link survived as an anchor").hasSize(1);
     assertThat(document.selectFirst("a").attr("href")).isEqualTo("https://ex.com/r");
@@ -567,21 +310,15 @@ class CommonMarkOracleTests {
   void inline_card_label_with_metacharacters_stays_inert_link_text() {
     // data.name with '*', backtick and '!' must escape in the link text, not spawn markup.
     var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "paragraph", "content": [
-              {"type": "text", "text": "See "},
-              {"type": "inlineCard", "attrs": {"data": {"@type": "Object",
-                 "name": "Use *bold* `now`!", "url": "https://example.com/x"}}}
-            ]}
-          ]
-        }
-        """;
+        doc(
+            paragraph(
+                text("See "),
+                atom(
+                    "inlineCard",
+                    "{\"data\":{\"@type\":\"Object\",\"name\":\"Use *bold* `now`!\","
+                        + "\"url\":\"https://example.com/x\"}}")));
 
-    var document = Jsoup.parse(toHtml(adf));
+    var document = document(adf);
 
     var anchor = document.selectFirst("a[href=https://example.com/x]");
     assertThat(anchor).as("the card linkified").isNotNull();
@@ -595,23 +332,17 @@ class CommonMarkOracleTests {
   void aligned_block_wraps_in_a_div_whose_markdown_still_renders() {
     // Under htmlVisualMarks, the heading and the bold text parse inside the <div align> wrapper.
     var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {"type": "heading", "attrs": {"level": 2},
-             "marks": [{"type": "alignment", "attrs": {"align": "center"}}],
-             "content": [{"type": "text", "text": "Centered"}]},
-            {"type": "paragraph",
-             "marks": [{"type": "alignment", "attrs": {"align": "end"}}],
-             "content": [{"type": "text", "text": "right "},
-                         {"type": "text", "text": "bold", "marks": [{"type": "strong"}]}]}
-          ]
-        }
-        """;
+        doc(
+            node("heading", "{\"level\":2}", text("Centered"))
+                .replace(
+                    "\"content\"",
+                    "\"marks\":[" + mark("alignment", "{\"align\":\"center\"}") + "],\"content\""),
+            markedParagraph(
+                mark("alignment", "{\"align\":\"end\"}"),
+                text("right "),
+                text("bold", mark("strong"))));
 
-    var document = Jsoup.parse(toHtmlVisual(adf));
+    var document = parsed(VISUAL_CONVERTER.convert(adf).body());
 
     var centered = document.selectFirst("div[align=center]");
     assertThat(centered).as("centered heading is wrapped").isNotNull();

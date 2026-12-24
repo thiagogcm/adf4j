@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.markdown.oracle;
 
+import static dev.nthings.adf4j.markdown.oracle.CommonMarkTestSupport.parsed;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.atom;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.doc;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.heading;
@@ -18,7 +19,6 @@ import dev.nthings.adf4j.result.Diagnostic;
 import java.util.ArrayList;
 import java.util.List;
 import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -38,10 +38,6 @@ class InlineMarkdownOracleTests {
 
   private static String render(String... inlines) {
     return CONVERTER.convert(doc(paragraph(inlines))).body();
-  }
-
-  private static Document parsed(String markdown) {
-    return Jsoup.parse(CommonMarkTestSupport.toHtml(markdown));
   }
 
   private static String color(String value) {

@@ -37,7 +37,7 @@ final class TextMarkRenderer {
   private static final String INDENT_UNIT = "    ";
 
   /// A mark's effect on text, applied in `rank` order.
-  private sealed interface MarkEffect {
+  sealed interface MarkEffect {
 
     int rank();
   }
@@ -48,12 +48,15 @@ final class TextMarkRenderer {
 
   /// `pageId` is the `PageLinkResolver` lookup. Links that can resolve differently differ
   /// here without a resolver call.
-  private record LinkTarget(String href, @Nullable String title, @Nullable String pageId) {}
+  record LinkTarget(String href, @Nullable String title, @Nullable String pageId) {}
 
   /// Effective style: `effects` by rank, where a later mark replaces an earlier one of the same
   /// rank. A code mark makes the text literal and drops the effects. Equal styles render
-  /// identically.
-  private record Style(boolean code, Map<Integer, MarkEffect> effects, @Nullable LinkTarget link) {}
+  /// identically. Finding it calls no resolver, so different hrefs stay apart even when a
+  /// `PageLinkResolver` maps them to one page.
+  record Style(boolean code, Map<Integer, MarkEffect> effects, @Nullable LinkTarget link) {
+    private static final Style PLAIN = new Style(false, Map.of(), null);
+  }
 
   // Inside-out: format marks (canonical order), visual <span>, then the link outermost.
   // `context` sits at the node carrying `marks`.
@@ -73,12 +76,6 @@ final class TextMarkRenderer {
     // The effective (last) link mark is the one a resolver call reports.
     var linkPath = context.markPath(AdfText.effectiveLinkIndex(marks));
     return applyLink(rendered, link, linkPath, context);
-  }
-
-  /// Whether runs with these marks render alike and merge. Calls no resolver: different hrefs
-  /// stay apart even when a `PageLinkResolver` maps them to one page.
-  boolean rendersAlike(List<AdfMark> left, List<AdfMark> right, RenderSession session) {
-    return left.equals(right) || style(left, session).equals(style(right, session));
   }
 
   /// Which of a node's `marks` change how content looks but leave no trace in the output. Code is
@@ -109,7 +106,10 @@ final class TextMarkRenderer {
     return marks.stream().anyMatch(Code.class::isInstance);
   }
 
-  private static Style style(List<AdfMark> marks, RenderSession session) {
+  static Style style(List<AdfMark> marks, RenderSession session) {
+    if (marks.isEmpty()) {
+      return Style.PLAIN;
+    }
     var visual = session.markdown().htmlVisualMarks();
     var code = hasCode(marks);
     var effects = new TreeMap<Integer, MarkEffect>();
@@ -191,10 +191,7 @@ final class TextMarkRenderer {
     var label = rendered.isBlank() ? session.writer().text(link.href(), false) : rendered;
     var resolved = session.resources().pageLink(link.pageId(), link.href(), linkPath);
     var destination = resolved == null ? link.href() : resolved;
-    var title = link.title();
-    return title == null
-        ? MarkdownText.linkRendered(label, destination)
-        : MarkdownText.linkRendered(label, destination, title);
+    return MarkdownText.link(label, destination, link.title());
   }
 
   // Values are untrusted ADF JSON: anything outside a known-safe shape drops the declaration.
@@ -213,8 +210,8 @@ final class TextMarkRenderer {
   }
 
   // <div align> for center/end alignment, when htmlVisualMarks is on.
-  String alignmentWrap(String body, List<AdfMark> marks, boolean htmlVisualMarks) {
-    if (!htmlVisualMarks || body.isBlank()) {
+  String alignmentWrap(String body, List<AdfMark> marks, RenderContext context) {
+    if (!context.session().markdown().htmlVisualMarks() || body.isBlank()) {
       return body;
     }
     for (var mark : marks) {
@@ -226,8 +223,10 @@ final class TextMarkRenderer {
               case null -> null;
             };
         if (align != null) {
-          // The blank lines make CommonMark parse the body as Markdown, not as raw HTML.
-          return "<div align=\"" + align + "\">\n\n" + body + "\n\n</div>";
+          // The blank lines make CommonMark parse the body as Markdown, not as raw HTML. A pipe
+          // cell is inline already.
+          var gap = context.site() == InlineSite.GFM_CELL ? "" : "\n\n";
+          return "<div align=\"" + align + "\">" + gap + body + gap + "</div>";
         }
       }
     }

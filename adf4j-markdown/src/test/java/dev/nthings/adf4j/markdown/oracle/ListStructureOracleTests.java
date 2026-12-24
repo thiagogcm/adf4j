@@ -1,36 +1,20 @@
 package dev.nthings.adf4j.markdown.oracle;
 
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.blockTaskItem;
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.blockquote;
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.bulletList;
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.decisionItem;
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.decisionList;
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.expand;
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.listItem;
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.orderedList;
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.panel;
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.paragraph;
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.paragraphOf;
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.table;
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.tableCell;
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.tableRow;
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.taskItem;
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.taskList;
-import static dev.nthings.adf4j.markdown.testing.AdfNodes.text;
+import static dev.nthings.adf4j.markdown.oracle.CommonMarkTestSupport.parsed;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.atom;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.bulletList;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.doc;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.item;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.node;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.orderedList;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.paragraph;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.quote;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.text;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.nthings.adf4j.ast.AdfBlock;
-import dev.nthings.adf4j.ast.AdfDocument;
-import dev.nthings.adf4j.ast.AdfInline;
-import dev.nthings.adf4j.ast.Attributes;
-import dev.nthings.adf4j.ast.BulletList;
-import dev.nthings.adf4j.ast.HardBreak;
-import dev.nthings.adf4j.ast.OrderedList;
-import dev.nthings.adf4j.ast.TaskItem;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import java.util.List;
 import java.util.function.Consumer;
-import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.Test;
@@ -44,22 +28,16 @@ class ListStructureOracleTests {
   @ParameterizedTest
   @ValueSource(strings = {"document", "panel", "listItem", "blockTask"})
   void adjacent_lists_keep_their_boundaries_and_numbering(String container) {
-    var content =
-        List.<AdfBlock>of(
-            orderedList(1, List.of(listItem(List.of(paragraph("Alpha"))))),
-            paragraph(""),
-            orderedList(10, List.of(listItem(List.of(paragraph("Beta"))))));
-    var document =
-        new AdfDocument(
-            1,
-            switch (container) {
-              case "panel" -> List.of(panel("info", content));
-              case "listItem" -> List.of(bulletList(List.of(listItem(content))));
-              case "blockTask" -> List.of(taskList(List.of(blockTaskItem("TODO", content))));
-              default -> content;
-            });
+    String[] content = {orderedList(1, item(p("Alpha"))), p(""), orderedList(10, item(p("Beta")))};
+    var blocks =
+        switch (container) {
+          case "panel" -> new String[] {panel("info", content)};
+          case "listItem" -> new String[] {bulletList(item(content))};
+          case "blockTask" -> new String[] {taskList(blockTask("TODO", content))};
+          default -> content;
+        };
     assertHtml(
-        document,
+        doc(blocks),
         html -> {
           var lists = html.select("ol");
           assertThat(lists).hasSize(2);
@@ -71,17 +49,9 @@ class ListStructureOracleTests {
 
   @Test
   void html_table_keeps_empty_ordered_items_including_an_entirely_empty_list() {
-    var empty = listItem(List.of(paragraph("")));
-    var cell =
-        tableCell(
-            false,
-            1,
-            1,
-            List.of(
-                orderedList(3, List.of(empty, listItem(List.of(paragraph("Beta"))), empty)),
-                orderedList(8, List.of(empty))));
+    var empty = item(p(""));
     assertHtml(
-        table(false, List.of(tableRow(List.of(cell)))),
+        doc(table("{}", orderedList(3, empty, item(p("Beta")), empty), orderedList(8, empty))),
         html -> {
           var lists = html.select("td > ol");
           assertThat(lists.eachAttr("start")).containsExactly("3", "8");
@@ -94,15 +64,11 @@ class ListStructureOracleTests {
 
   @Test
   void adjacent_bullets_tasks_and_decisions_remain_separate_lists() {
-    var document =
-        new AdfDocument(
-            1,
-            List.of(
-                bulletList(List.of(listItem(List.of(paragraph("Bullet"))))),
-                taskList(List.of(task("DONE", "Task"))),
-                decisionList(List.of(decisionItem("DECIDED", List.of(text("Decision")))))));
     assertHtml(
-        document,
+        doc(
+            bulletList(item(p("Bullet"))),
+            taskList(task("DONE", text("Task"))),
+            decisionList(decision(text("Decision")))),
         html -> {
           var lists = html.select("body > ul");
           assertThat(lists).hasSize(3);
@@ -114,14 +80,12 @@ class ListStructureOracleTests {
 
   @Test
   void sibling_nested_task_lists_remain_separate_under_the_same_parent() {
-    var root =
-        taskList(
-            List.of(
-                task("DONE", "Parent"),
-                taskList(List.of(task("TODO", "First"))),
-                taskList(List.of(task("TODO", "Second")))));
     assertHtml(
-        root,
+        doc(
+            taskList(
+                task("DONE", text("Parent")),
+                taskList(task("TODO", text("First"))),
+                taskList(task("TODO", text("Second"))))),
         html -> {
           assertThat(html.select("body > ul > li > ul").eachText())
               .containsExactly("First", "Second");
@@ -132,17 +96,16 @@ class ListStructureOracleTests {
   @ParameterizedTest
   @ValueSource(strings = {"panel", "blockquote", "expand"})
   void containers_inside_two_list_levels_preserve_tasks_and_decisions(String kind) {
-    var content =
-        List.<AdfBlock>of(
-            taskList(List.of(task("DONE", "Checked"), task("TODO", "Open"))),
-            paragraph("Decisions"),
-            decisionList(List.of(decisionItem("DECIDED", List.of(text("Choice"))))));
-    AdfBlock container =
+    String[] content = {
+      taskList(task("DONE", text("Checked")), task("TODO", text("Open"))),
+      p("Decisions"),
+      decisionList(decision(text("Choice")))
+    };
+    var container =
         switch (kind) {
           case "panel" -> panel("info", content);
-          case "blockquote" -> blockquote(content);
-          case "expand" -> expand("Details", content);
-          default -> throw new IllegalArgumentException(kind);
+          case "blockquote" -> node("blockquote", "{}", content);
+          default -> node("expand", "{\"title\":\"Details\"}", content);
         };
     var selector =
         switch (kind) {
@@ -150,10 +113,8 @@ class ListStructureOracleTests {
           case "blockquote" -> "blockquote";
           default -> "details";
         };
-    var root = ordered(10, "Outer", bullet("Inner", container));
-
     assertHtml(
-        root,
+        doc(orderedList(10, item(p("Outer"), bulletList(item(p("Inner"), container))))),
         document -> {
           var containers = document.select("body > ol > li > ul > li > " + selector);
           assertThat(containers).hasSize(1);
@@ -167,22 +128,17 @@ class ListStructureOracleTests {
 
   @Test
   void nested_block_task_keeps_its_child_list_and_continuation_paragraph() {
-    var root =
-        taskList(
-            List.of(
-                task("DONE", "Parent"),
-                taskList(
-                    List.of(
-                        blockTaskItem(
-                            "TODO",
-                            List.of(
-                                paragraph("Block task"),
-                                taskList(List.of(task("TODO", "Child"))),
-                                paragraph("Detail"),
-                                ordered(10, "Numbered", paragraph("Numbered detail"))))))));
-
     assertHtml(
-        root,
+        doc(
+            taskList(
+                task("DONE", text("Parent")),
+                taskList(
+                    blockTask(
+                        "TODO",
+                        p("Block task"),
+                        taskList(task("TODO", text("Child"))),
+                        p("Detail"),
+                        orderedList(10, item(p("Numbered"), p("Numbered detail"))))))),
         document -> {
           assertThat(document.select("body > ul > li > ul > li > ul > li").eachText())
               .containsExactly("Child");
@@ -199,12 +155,8 @@ class ListStructureOracleTests {
   @ParameterizedTest
   @ValueSource(ints = {0, 10})
   void block_task_can_start_with_an_ordered_list_above_or_below_one(int start) {
-    var root =
-        taskList(
-            List.of(blockTaskItem("TODO", List.of(ordered(start, "First", paragraph("Detail"))))));
-
     assertHtml(
-        root,
+        doc(taskList(blockTask("TODO", orderedList(start, item(p("First"), p("Detail")))))),
         document -> {
           assertThat(document.select("body > ul > li > ol").eachAttr("start"))
               .containsExactly(Integer.toString(start));
@@ -216,25 +168,19 @@ class ListStructureOracleTests {
   @ParameterizedTest
   @ValueSource(strings = {"task", "decision", "blockTask"})
   void continuation_text_and_literal_markers_stay_inside_the_item(String kind) {
-    var content =
-        List.<AdfInline>of(
-            text("Before"),
-            new HardBreak(Attributes.empty(), List.of()),
-            new HardBreak(Attributes.empty(), List.of()),
-            text("# After"),
-            new HardBreak(Attributes.empty(), List.of()),
-            text("- literal"));
-    AdfBlock item =
+    var lineBreak = atom("hardBreak", "{}");
+    String[] content = {
+      text("Before"), lineBreak, lineBreak, text("# After"), lineBreak, text("- literal")
+    };
+    var list =
         switch (kind) {
-          case "task" -> taskList(List.of(taskItem("TODO", content)));
-          case "decision" -> decisionList(List.of(decisionItem("DECIDED", content)));
-          case "blockTask" ->
-              taskList(List.of(blockTaskItem("TODO", List.of(paragraphOf(content)))));
-          default -> throw new IllegalArgumentException(kind);
+          case "task" -> taskList(task("TODO", content));
+          case "decision" -> decisionList(decision(content));
+          default -> taskList(blockTask("TODO", paragraph(content)));
         };
 
     assertHtml(
-        bullet("Outer", item),
+        doc(bulletList(item(p("Outer"), list))),
         document -> {
           var items = document.select("body > ul > li > ul > li");
           assertThat(items).hasSize(1);
@@ -247,18 +193,12 @@ class ListStructureOracleTests {
   @ParameterizedTest
   @ValueSource(ints = {9, 99})
   void ordered_marker_width_changes_keep_children_under_their_own_items(int start) {
-    var root =
-        orderedList(
-            start,
-            List.of(
-                listItem(
-                    List.of(paragraph("First"), bullet("First child", paragraph("First detail")))),
-                listItem(
-                    List.of(
-                        paragraph("Second"), bullet("Second child", paragraph("Second detail"))))));
-
     assertHtml(
-        root,
+        doc(
+            orderedList(
+                start,
+                item(p("First"), bulletList(item(p("First child"), p("First detail")))),
+                item(p("Second"), bulletList(item(p("Second child"), p("Second detail")))))),
         document -> {
           var items = document.select("body > ol > li");
           assertThat(items).hasSize(2);
@@ -275,18 +215,11 @@ class ListStructureOracleTests {
   @ParameterizedTest
   @ValueSource(ints = {0, 1, 10})
   void html_table_lists_keep_their_start_and_nested_checkboxes(int start) {
-    var lists =
-        ordered(
-            start,
-            "Outer",
-            ordered(
-                start,
-                "Inner",
-                panel("info", List.of(taskList(List.of(task("DONE", "Checked")))))));
-    var root = table(false, List.of(tableRow(List.of(tableCell(false, 2, 1, List.of(lists))))));
+    var checked = panel("info", taskList(task("DONE", text("Checked"))));
+    var lists = orderedList(start, item(p("Outer"), orderedList(start, item(p("Inner"), checked))));
 
     assertHtml(
-        root,
+        doc(table("{\"colspan\":2}", lists)),
         document -> {
           var orderedLists = document.select("td[colspan=2] ol");
           assertThat(orderedLists).hasSize(2);
@@ -300,25 +233,73 @@ class ListStructureOracleTests {
         });
   }
 
-  private static void assertHtml(AdfBlock block, Consumer<Document> assertions) {
-    assertHtml(new AdfDocument(1, List.of(block)), assertions);
+  @ParameterizedTest
+  @ValueSource(strings = {"bullet", "ordered", "blockTask"})
+  void a_nested_list_opening_with_an_empty_item_stays_a_list(String kind) {
+    // An empty item cannot interrupt a paragraph, and a "-" below text underlines a heading.
+    var nested =
+        kind.equals("ordered")
+            ? orderedList(1, item(), item(p("b")))
+            : bulletList(item(), item(p("b")));
+
+    assertHtml(
+        doc(
+            kind.equals("blockTask")
+                ? taskList(blockTask("TODO", p("a"), nested))
+                : bulletList(item(p("a"), nested))),
+        document -> {
+          assertThat(document.select("h1, h2")).isEmpty();
+          assertThat(document.select("body > ul > li > * > li"))
+              .extracting(Element::text)
+              .containsExactly("", "b");
+        });
   }
 
-  private static void assertHtml(AdfDocument document, Consumer<Document> assertions) {
-    var markdown = CONVERTER.convert(document).body();
-    assertions.accept(Jsoup.parse(CommonMarkTestSupport.toHtml(markdown)));
-    assertions.accept(Jsoup.parse(CommonMarkTestSupport.roundTripToHtml(markdown)));
+  @Test
+  void a_nested_list_after_an_html_block_stays_a_list() {
+    var expand = node("expand", "{\"title\":\"t\"}", p("body"));
+
+    assertHtml(
+        doc(bulletList(item(p("a"), expand, bulletList(item(p("b")))))),
+        document ->
+            assertThat(document.select("body > ul > li > ul > li").eachText())
+                .containsExactly("b"));
   }
 
-  private static TaskItem task(String state, String value) {
-    return taskItem(state, List.of(text(value)));
+  private static void assertHtml(String adf, Consumer<Document> assertions) {
+    assertions.accept(parsed(CONVERTER.convert(adf).body()));
   }
 
-  private static BulletList bullet(String value, AdfBlock child) {
-    return bulletList(List.of(listItem(List.of(paragraph(value), child))));
+  private static String p(String value) {
+    return paragraph(text(value));
   }
 
-  private static OrderedList ordered(int start, String value, AdfBlock child) {
-    return orderedList(start, List.of(listItem(List.of(paragraph(value), child))));
+  private static String panel(String type, String... blocks) {
+    return node("panel", "{\"panelType\":" + quote(type) + "}", blocks);
+  }
+
+  /// A table of one cell.
+  private static String table(String cellAttrs, String... blocks) {
+    return node("table", "{}", node("tableRow", "{}", node("tableCell", cellAttrs, blocks)));
+  }
+
+  private static String taskList(String... items) {
+    return node("taskList", "{}", items);
+  }
+
+  private static String task(String state, String... inlines) {
+    return node("taskItem", "{\"state\":" + quote(state) + "}", inlines);
+  }
+
+  private static String blockTask(String state, String... blocks) {
+    return node("blockTaskItem", "{\"state\":" + quote(state) + "}", blocks);
+  }
+
+  private static String decisionList(String... items) {
+    return node("decisionList", "{}", items);
+  }
+
+  private static String decision(String... inlines) {
+    return node("decisionItem", "{\"state\":\"DECIDED\"}", inlines);
   }
 }

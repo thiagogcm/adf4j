@@ -5,6 +5,7 @@ import static dev.nthings.adf4j.markdown.testing.AdfSnippets.atom;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.doc;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.heading;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.link;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.macro;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.paragraph;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.text;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.toc;
@@ -19,9 +20,9 @@ import dev.nthings.adf4j.ast.Extension;
 import dev.nthings.adf4j.ast.ListItem;
 import dev.nthings.adf4j.ast.PanelType;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
+import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.List;
-import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -33,7 +34,7 @@ class HeadingOutlineOracleTests {
   private static final AdfToMarkdown CONVERTER = AdfToMarkdown.create();
 
   private static List<String> anchorIds(String markdown) {
-    return Jsoup.parse(CommonMarkTestSupport.toHtml(markdown)).select("a[id]").eachAttr("id");
+    return CommonMarkTestSupport.parsed(markdown).select("a[id]").eachAttr("id");
   }
 
   @ParameterizedTest
@@ -277,6 +278,24 @@ class HeadingOutlineOracleTests {
     assertThat(result.metadata().headings())
         .extracting("text", "anchor")
         .containsExactly(tuple("Shared", "shared"), tuple("Shared", "shared-1"));
+  }
+
+  @Test
+  void a_heading_from_another_page_has_no_generated_anchor() {
+    var converter =
+        AdfToMarkdown.builder()
+            .resolvers(
+                r ->
+                    r.excerpts(
+                        request ->
+                            new ExcerptDefinition(null, List.of(Adf.heading(2, "Included")))))
+            .build();
+    var include = macro("extension", "excerpt-include", "{\"\":{\"value\":\"Source\"}}");
+
+    var result = converter.convert(doc(toc(), heading(2, text("Own")), include));
+
+    assertThat(result.body()).endsWith("## Included");
+    assertThat(anchorIds(result.body())).containsExactly("own");
   }
 
   private static Extension tocMacro() {

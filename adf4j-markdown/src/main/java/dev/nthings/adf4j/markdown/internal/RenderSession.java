@@ -9,23 +9,15 @@ import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.List;
 
-/// Per-render Markdown state wrapping the shared {@link RenderEnvironment} with Markdown policy,
-/// custom extension renderers, and the escaping writer.
+/// Per-render Markdown state wrapping the shared {@link RenderEnvironment} with Markdown policy and
+/// custom extension renderers.
 record RenderSession(
     RenderEnvironment environment,
     MarkdownOptions markdown,
-    List<ExtensionRenderer> extensionRenderers,
-    MarkdownWriter writer) {
+    List<ExtensionRenderer> extensionRenderers) {
 
-  static RenderSession from(
-      RenderEnvironment environment,
-      MarkdownOptions markdown,
-      List<ExtensionRenderer> extensionRenderers) {
-    return new RenderSession(
-        environment,
-        markdown,
-        extensionRenderers,
-        new MarkdownWriter(markdown.escapeParentheses()));
+  MarkdownWriter writer() {
+    return new MarkdownWriter(markdown.escapeParentheses());
   }
 
   HeadingOutline headingOutline() {

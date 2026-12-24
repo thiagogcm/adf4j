@@ -8,46 +8,49 @@ import dev.nthings.adf4j.ast.Paragraph;
 import dev.nthings.adf4j.ast.Table;
 import dev.nthings.adf4j.ast.TableCell;
 import dev.nthings.adf4j.ast.TableRow;
+import dev.nthings.adf4j.markdown.TableFallback;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /// Renders ADF tables as GFM pipe tables, routing to {@link HtmlTableRenderer} when a table
 /// can't be expressed as one.
 final class TableRenderer {
 
+  // Pads columns to line up, up to here: one long cell would pad every row to its length.
+  private static final int MAX_PADDED_WIDTH = 80;
+
   private final BlockRenderer blockRenderer;
   private final HtmlTableRenderer htmlTableRenderer;
 
-  TableRenderer(BlockRenderer blockRenderer, CellHtmlRenderer cellHtmlRenderer) {
+  TableRenderer(BlockRenderer blockRenderer) {
     this.blockRenderer = blockRenderer;
-    this.htmlTableRenderer = new HtmlTableRenderer(blockRenderer, cellHtmlRenderer);
+    this.htmlTableRenderer = new HtmlTableRenderer(blockRenderer);
   }
 
   String renderTable(Table node, RenderContext context) {
-    var rows = node.rows();
+    var rows = node.rows().stream().filter(row -> !row.cells().isEmpty()).toList();
     // Without cells there is no table to restructure, only children to report as dropped.
-    if (rows.stream().allMatch(row -> row.cells().isEmpty())) {
+    if (rows.isEmpty()) {
       return renderGfmTable(node, context, false);
     }
-
-    var numberColumn = node.numberColumnEnabled();
-    // Not GFM: number column, colspan/rowspan, non-GFM cell content, or a non-canonical header.
-    if (numberColumn
-        || requiresHtmlTableFallback(rows)
-        || (hasHeaderCell(rows) && !firstRowIsHeader(rows))) {
-      return htmlTableRenderer.renderHtmlTable(node, context, numberColumn);
+    if (!isGfmTable(node, rows)) {
+      return htmlTableRenderer.renderHtmlTable(node, context);
     }
-    if (firstRowIsHeader(rows)) {
+    if (isHeaderRow(rows.getFirst())) {
       return renderGfmTable(node, context, false);
     }
-    // GFM-safe but headerless: the fallback policy applies. Promoting the first row needs no
-    // extra step; that row already sits above the separator.
+    // GFM has no header cell outside the first row. A headerless table follows the policy.
+    var fallback =
+        cells(rows).anyMatch(TableCell::header)
+            ? TableFallback.HTML
+            : context.session().markdown().tableFallback();
     var events = context.session().events();
-    return switch (context.session().markdown().tableFallback()) {
-      case HTML -> htmlTableRenderer.renderHtmlTable(node, context, numberColumn);
+    return switch (fallback) {
+      case HTML -> htmlTableRenderer.renderHtmlTable(node, context);
+      // The first row already sits above the separator.
       case GFM_PROMOTE_FIRST_ROW -> {
         events.tableRestructured(
             context.path(), "promoted", "First table row promoted to the header.");
@@ -61,154 +64,80 @@ final class TableRenderer {
     };
   }
 
-  private String renderGfmTable(Table table, RenderContext context, boolean syntheticEmptyHeader) {
-    var renderedRows = new ArrayList<List<String>>();
-    var maxColumns = 0;
-
+  private String renderGfmTable(Table table, RenderContext context, boolean emptyHeader) {
+    var rows = new ArrayList<List<String>>();
     for (var row : context.children(table, TableRow.class)) {
-      var rendered = renderTableRowCells(row.node(), context.at(row));
-      if (rendered.isEmpty()) {
-        continue;
+      var rowContext = context.at(row);
+      var cells =
+          rowContext.children(row.node(), TableCell.class).stream()
+              .map(cell -> renderCell(cell.node(), rowContext.at(cell)))
+              .toList();
+      if (!cells.isEmpty()) {
+        rows.add(cells);
       }
-      renderedRows.add(rendered);
-      maxColumns = Math.max(maxColumns, rendered.size());
     }
-
-    if (renderedRows.isEmpty()) {
+    if (rows.isEmpty()) {
       return "";
     }
-
-    // GFM requires a header row.
-    if (syntheticEmptyHeader) {
-      renderedRows.addFirst(Collections.nCopies(maxColumns, ""));
+    if (emptyHeader) {
+      rows.addFirst(List.of());
     }
 
-    final var columns = maxColumns;
-    var normalizedRows = renderedRows.stream().map(row -> withPadding(row, columns)).toList();
-
-    // Delimiter row needs at least three dashes per column.
-    var widths = new int[columns];
+    // The delimiter row needs at least three dashes per column.
+    var widths = new int[rows.stream().mapToInt(List::size).max().orElseThrow()];
     Arrays.fill(widths, 3);
-    for (var row : normalizedRows) {
-      for (var index = 0; index < row.size(); index++) {
-        widths[index] = Math.max(widths[index], row.get(index).length());
-      }
-    }
-
-    var separator = renderTableSeparator(widths);
-    var lines = new ArrayList<String>();
-
-    for (var rowIndex = 0; rowIndex < normalizedRows.size(); rowIndex++) {
-      var row = normalizedRows.get(rowIndex);
-      var padded = new ArrayList<String>();
-      for (var index = 0; index < row.size(); index++) {
-        padded.add(padRight(row.get(index), widths[index]));
-      }
-      lines.add("| " + String.join(" | ", padded) + " |");
-      if (rowIndex == 0) {
-        lines.add(separator);
-      }
-    }
-
-    return String.join("\n", lines);
-  }
-
-  String renderTableRow(TableRow node, RenderContext context) {
-    var rendered = renderTableRowCells(node, context);
-    return rendered.isEmpty() ? "" : "| " + String.join(" | ", rendered) + " |";
-  }
-
-  String renderTableCell(TableCell cell, RenderContext context) {
-    var text = blockRenderer.renderBlocks(cell, context.withSite(InlineSite.GFM_CELL)).trim();
-    if (text.isBlank()) {
-      return "";
-    }
-    return text.replace("|", "\\|").replace("\n", "<br>");
-  }
-
-  private List<String> renderTableRowCells(TableRow row, RenderContext context) {
-    var rendered = new ArrayList<String>();
-    for (var cell : context.children(row, TableCell.class)) {
-      rendered.add(renderTableCell(cell.node(), context.at(cell)));
-    }
-    return rendered;
-  }
-
-  private boolean hasHeaderCell(List<TableRow> rows) {
     for (var row : rows) {
-      for (var cell : row.cells()) {
-        if (cell.header()) {
-          return true;
-        }
+      for (var column = 0; column < row.size(); column++) {
+        var width = Math.min(row.get(column).length(), MAX_PADDED_WIDTH);
+        widths[column] = Math.max(widths[column], width);
       }
     }
-    return false;
+    rows.add(1, IntStream.of(widths).mapToObj("-"::repeat).toList());
+    return String.join("\n", rows.stream().map(row -> pipeRow(row, widths)).toList());
   }
 
-  private boolean firstRowIsHeader(List<TableRow> rows) {
-    for (var row : rows) {
-      var cells = row.cells();
-      if (cells.isEmpty()) {
-        continue;
-      }
-      return isHeaderRow(cells);
+  // A short row ends in empty cells.
+  private static String pipeRow(List<String> cells, int[] widths) {
+    var row = new StringBuilder("|");
+    for (var column = 0; column < widths.length; column++) {
+      var cell = column < cells.size() ? cells.get(column) : "";
+      row.append(' ').append(cell);
+      row.repeat(' ', Math.max(0, widths[column] - cell.length())).append(" |");
     }
-    return false;
+    return row.toString();
   }
 
-  private String renderTableSeparator(int[] widths) {
-    var columns = IntStream.of(widths).mapToObj("-"::repeat).toList();
-    return "| " + String.join(" | ", columns) + " |";
+  private String renderCell(TableCell cell, RenderContext context) {
+    return blockRenderer
+        .renderBlocks(cell, context.withSite(InlineSite.GFM_CELL))
+        .strip()
+        .replace("|", "\\|")
+        .replace("\n", "<br>");
   }
 
-  private boolean requiresHtmlTableFallback(List<TableRow> rows) {
-    for (var row : rows) {
-      for (var cell : row.cells()) {
-        if (cell.colspan() > 1 || cell.rowspan() > 1) {
-          return true;
-        }
-        for (var child : cell.content()) {
-          if (!isGfmCellSafe(child)) {
-            return true;
-          }
-        }
-      }
-    }
-    return false;
+  private static Stream<TableCell> cells(List<TableRow> rows) {
+    return rows.stream().flatMap(row -> row.cells().stream());
   }
 
-  private boolean isGfmCellSafe(AdfBlock block) {
+  private static boolean isGfmTable(Table table, List<TableRow> rows) {
+    return !table.numberColumnEnabled()
+        && cells(rows)
+            .allMatch(
+                cell ->
+                    cell.colspan() <= 1
+                        && cell.rowspan() <= 1
+                        && cell.content().stream().allMatch(TableRenderer::isGfmCellSafe));
+  }
+
+  private static boolean isGfmCellSafe(AdfBlock block) {
     return block instanceof Paragraph
         || block instanceof MediaSingle
         || block instanceof MediaGroup
         || block instanceof Media;
   }
 
-  // Shared with HtmlTableRenderer: every cell is a header cell.
-  static boolean isHeaderRow(List<TableCell> cells) {
-    if (cells.isEmpty()) {
-      return false;
-    }
-    for (var cell : cells) {
-      if (!cell.header()) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  private String padRight(String value, int width) {
-    if (value.length() >= width) {
-      return value;
-    }
-    return value + " ".repeat(width - value.length());
-  }
-
-  private static List<String> withPadding(List<String> cells, int columns) {
-    var padded = new ArrayList<>(cells);
-    while (padded.size() < columns) {
-      padded.add("");
-    }
-    return padded;
+  /// Whether every cell of a row that has cells is a header cell.
+  static boolean isHeaderRow(TableRow row) {
+    return row.cells().stream().allMatch(TableCell::header);
   }
 }

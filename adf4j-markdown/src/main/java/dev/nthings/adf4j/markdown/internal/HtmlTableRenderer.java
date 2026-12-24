@@ -1,117 +1,90 @@
 package dev.nthings.adf4j.markdown.internal;
 
-import dev.nthings.adf4j.ast.AdfBlock;
-import dev.nthings.adf4j.ast.AdfNode;
-import dev.nthings.adf4j.ast.BulletList;
-import dev.nthings.adf4j.ast.ListItem;
-import dev.nthings.adf4j.ast.OrderedList;
 import dev.nthings.adf4j.ast.Table;
 import dev.nthings.adf4j.ast.TableCell;
 import dev.nthings.adf4j.ast.TableRow;
-import java.util.ArrayList;
-import org.jsoup.nodes.Element;
-import org.jsoup.parser.Tag;
+import java.util.List;
+import java.util.regex.Pattern;
+import org.commonmark.Extension;
+import org.commonmark.ext.gfm.alerts.AlertsExtension;
+import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension;
+import org.commonmark.ext.gfm.tables.TablesExtension;
+import org.commonmark.ext.image.attributes.ImageAttributesExtension;
+import org.commonmark.ext.task.list.items.TaskListItemsExtension;
+import org.commonmark.parser.Parser;
+import org.commonmark.renderer.html.DefaultUrlSanitizer;
+import org.commonmark.renderer.html.HtmlRenderer;
 
-/// HTML table fallback: a jsoup `<table>` for ADF tables GFM pipe syntax can't express (colspan,
-/// rowspan, number column, non-paragraph cell content, non-canonical header placement).
+/// HTML table fallback, for ADF tables that GFM pipe syntax can't express (colspan, rowspan, number
+/// column, non-paragraph cell content, non-canonical header placement). A cell renders as a
+/// Markdown document of its own, which CommonMark then converts to HTML.
 final class HtmlTableRenderer {
 
-  private final BlockRenderer blockRenderer;
-  private final CellHtmlRenderer cellHtmlRenderer;
+  // The dialect this library writes.
+  private static final List<Extension> EXTENSIONS =
+      List.of(
+          TablesExtension.create(),
+          StrikethroughExtension.create(),
+          TaskListItemsExtension.create(),
+          ImageAttributesExtension.create(),
+          AlertsExtension.builder().allowNestedAlerts(true).build());
 
-  HtmlTableRenderer(BlockRenderer blockRenderer, CellHtmlRenderer cellHtmlRenderer) {
+  private static final Parser PARSER = Parser.builder().extensions(EXTENSIONS).build();
+
+  // Destinations are sanitized when written, except those of a custom extension renderer.
+  private static final HtmlRenderer HTML =
+      HtmlRenderer.builder()
+          .extensions(EXTENSIONS)
+          .omitSingleParagraphP(true)
+          .softbreak("<br>")
+          .sanitizeUrls(true)
+          .urlSanitizer(new DefaultUrlSanitizer(MarkdownText.URL_SCHEMES))
+          .build();
+
+  private static final Pattern LINE_BREAK_BEFORE_BLANK_LINE = Pattern.compile("\n(?=[ \t]*\n)");
+
+  private final BlockRenderer blockRenderer;
+
+  HtmlTableRenderer(BlockRenderer blockRenderer) {
     this.blockRenderer = blockRenderer;
-    this.cellHtmlRenderer = cellHtmlRenderer;
   }
 
-  String renderHtmlTable(Table node, RenderContext context, boolean numberColumn) {
-    var table = new Element(Tag.valueOf("table"), "");
-    var dataRowIndex = 0;
-
+  String renderHtmlTable(Table node, RenderContext context) {
+    var html = new StringBuilder("<table>");
+    var number = 0;
     for (var row : context.children(node, TableRow.class)) {
       var rowContext = context.at(row);
       var cells = rowContext.children(row.node(), TableCell.class);
       if (cells.isEmpty()) {
         continue;
       }
-
-      var tableRow = new Element(Tag.valueOf("tr"), "");
-      var rowIsHeader = TableRenderer.isHeaderRow(row.node().cells());
-
-      if (numberColumn) {
-        var leading = new Element(Tag.valueOf(rowIsHeader ? "th" : "td"), "");
-        if (!rowIsHeader) {
-          dataRowIndex++;
-          leading.text(Integer.toString(dataRowIndex));
-        }
-        tableRow.appendChild(leading);
+      html.append("<tr>");
+      if (node.numberColumnEnabled()) {
+        html.append(
+            TableRenderer.isHeaderRow(row.node()) ? "<th></th>" : "<td>" + ++number + "</td>");
       }
-
       for (var cell : cells) {
-        tableRow.appendChild(renderHtmlTableCell(cell.node(), rowContext.at(cell)));
+        appendCell(html, cell.node(), rowContext.at(cell));
       }
-      table.appendChild(tableRow);
+      html.append("</tr>");
     }
-
-    return HtmlFragments.outerHtml(table);
+    html.append("</table>");
+    // A blank line, as in a code block, would end the table and leave the rest to be read as
+    // Markdown.
+    return LINE_BREAK_BEFORE_BLANK_LINE.matcher(html).replaceAll("&#10;");
   }
 
-  private Element renderHtmlTableCell(TableCell cell, RenderContext context) {
+  private void appendCell(StringBuilder html, TableCell cell, RenderContext context) {
     var tag = cell.header() ? "th" : "td";
-    var element = new Element(Tag.valueOf(tag), "");
-
+    html.append('<').append(tag);
     if (cell.colspan() > 1) {
-      element.attr("colspan", Integer.toString(cell.colspan()));
+      html.append(" colspan=\"").append(cell.colspan()).append('"');
     }
     if (cell.rowspan() > 1) {
-      element.attr("rowspan", Integer.toString(cell.rowspan()));
+      html.append(" rowspan=\"").append(cell.rowspan()).append('"');
     }
-
-    element.html(joinCellBlocks(cell, context.withSite(InlineSite.HTML_CELL)));
-    return element;
-  }
-
-  // Block children of `parent`, which `context` sits at, as cell HTML.
-  private String joinCellBlocks(AdfNode parent, RenderContext context) {
-    var renderedBlocks = new ArrayList<String>();
-    for (var block : context.children(parent, AdfBlock.class)) {
-      var rendered = renderHtmlTableCellBlock(block.node(), context.at(block));
-      if (!rendered.isBlank()) {
-        renderedBlocks.add(rendered);
-      }
-    }
-    return String.join("<br>", renderedBlocks);
-  }
-
-  private String renderHtmlTableCellBlock(AdfBlock block, RenderContext context) {
-    if (block instanceof BulletList bulletList) {
-      return renderHtmlList(bulletList, context, false, 1);
-    }
-    if (block instanceof OrderedList orderedList) {
-      return renderHtmlList(orderedList, context, true, orderedList.order());
-    }
-    var rendered = blockRenderer.renderBlock(block, context).trim();
-    return rendered.isBlank() ? "" : cellHtmlRenderer.render(rendered);
-  }
-
-  private String renderHtmlList(AdfNode items, RenderContext context, boolean ordered, int start) {
-    var tag = ordered ? "ol" : "ul";
-    var list = new Element(Tag.valueOf(tag), "");
-    if (ordered && start != 1) {
-      list.attr("start", Integer.toString(start));
-    }
-    for (var item : context.children(items, ListItem.class)) {
-      list.appendChild(renderHtmlListItem(item.node(), context.at(item)));
-    }
-    if (list.children().isEmpty()) {
-      return "";
-    }
-    return HtmlFragments.outerHtml(list);
-  }
-
-  private Element renderHtmlListItem(ListItem item, RenderContext context) {
-    var element = new Element(Tag.valueOf("li"), "");
-    element.html(joinCellBlocks(item, context));
-    return element;
+    var markdown = blockRenderer.renderBlocks(cell, context.withSite(InlineSite.BODY));
+    html.append('>').append(HTML.render(PARSER.parse(markdown)).strip());
+    html.append("</").append(tag).append('>');
   }
 }

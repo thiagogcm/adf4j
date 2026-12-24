@@ -1,9 +1,20 @@
 package dev.nthings.adf4j.markdown.options;
 
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.atom;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.doc;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.link;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.mark;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.markedParagraph;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.node;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.paragraph;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.text;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.TableFallback;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.Test;
 
 class TableFallbackOptionsTests {
@@ -66,31 +77,6 @@ class TableFallbackOptionsTests {
         ]
       }
       """;
-
-  @Test
-  void html_fallback_keeps_a_headerless_table_as_raw_html() {
-    var converter =
-        AdfToMarkdown.builder().markdown(m -> m.tableFallback(TableFallback.HTML)).build();
-    var markdown = converter.convert(HEADERLESS_TABLE).body().strip();
-
-    assertThat(markdown)
-        .isEqualTo(
-            "<table><tr><td>a1</td><td>a2</td></tr>" + "<tr><td>b1</td><td>b2</td></tr></table>");
-  }
-
-  @Test
-  void default_keeps_every_original_row_as_data() {
-
-    var markdown = AdfToMarkdown.create().convert(HEADERLESS_TABLE).body().strip();
-
-    assertThat(markdown)
-        .isEqualTo(
-            """
-            |     |     |
-            | --- | --- |
-            | a1  | a2  |
-            | b1  | b2  |""");
-  }
 
   @Test
   void gfm_promote_first_row_treats_the_first_row_as_the_header() {
@@ -189,7 +175,7 @@ class TableFallbackOptionsTests {
     assertThat(html)
         .isEqualTo(
             """
-            <table><tr><td colspan="2"><p><img src="https://a/1.png" alt="media"></p>
+            <table><tr><td colspan="2"><p><img src="https://a/1.png" alt="media" /></p>
             <p>cap</p></td></tr></table>""");
   }
 
@@ -214,5 +200,71 @@ class TableFallbackOptionsTests {
     var markdown = AdfToMarkdown.create().convert(json).requireSuccess().body();
 
     assertThat(markdown).contains("<h2>Notes</h2>").doesNotContain("id=\"notes\"");
+  }
+
+  private static Document cell(String... blocks) {
+    var table =
+        node("table", "{}", node("tableRow", "{}", node("tableCell", "{\"colspan\":2}", blocks)));
+    return Jsoup.parse(AdfToMarkdown.create().convert(doc(table)).body());
+  }
+
+  @Test
+  void code_in_an_html_cell_keeps_blank_lines_without_ending_the_table() {
+    var code = "a\u00a0b\n\n \n# c";
+    var table =
+        node(
+            "table",
+            "{}",
+            node("tableRow", "{}", node("tableCell", "{\"colspan\":2}", codeBlock(code))));
+
+    var markdown = AdfToMarkdown.create().convert(doc(table)).body();
+
+    assertThat(markdown).doesNotContainPattern("\n[ \\t]*\n");
+    assertThat(Jsoup.parse(markdown).select("td pre code").first().wholeText())
+        .isEqualTo(code + "\n");
+  }
+
+  @Test
+  void text_in_an_html_cell_keeps_its_invisible_characters_and_opens_no_block() {
+    var cell =
+        cell(
+            paragraph(text("\u200b# a")),
+            paragraph(text("\u00a0- b")),
+            markedParagraph(mark("indentation", "{\"level\":1}"), text("c")));
+
+    assertThat(cell.select("td h1, td ul, td pre")).isEmpty();
+    assertThat(cell.select("td p").stream().map(Element::wholeText))
+        .containsExactly("\u200b# a", "\u00a0- b", "\u00a0".repeat(4) + "c");
+  }
+
+  @Test
+  void a_line_break_survives_in_every_block_of_an_html_cell() {
+    var lines = paragraph(text("a"), atom("hardBreak", "{}"), text("b\nc"));
+
+    assertThat(cell(lines).select("td > br")).hasSize(2);
+    assertThat(cell(node("panel", "{\"panelType\":\"info\"}", lines)).select("p br")).hasSize(2);
+  }
+
+  @Test
+  void an_html_cell_allows_the_same_url_schemes_as_the_body() {
+    var links =
+        cell(paragraph(text("a", link("tel:1")), text("b", link("javascript:x")))).select("a");
+
+    assertThat(links.eachAttr("href")).containsExactly("tel:1", "javascript%3Ax");
+  }
+
+  @Test
+  void one_long_cell_does_not_pad_every_row_to_its_length() {
+    var row = node("tableRow", "{}", node("tableHeader", "{}", paragraph(text("a"))));
+    var longRow = node("tableRow", "{}", node("tableCell", "{}", paragraph(text("b".repeat(500)))));
+
+    var lines =
+        AdfToMarkdown.create().convert(doc(node("table", "{}", row, longRow))).body().lines();
+
+    assertThat(lines.map(String::length)).containsExactly(84, 84, 504);
+  }
+
+  private static String codeBlock(String code) {
+    return node("codeBlock", "{}", text(code));
   }
 }

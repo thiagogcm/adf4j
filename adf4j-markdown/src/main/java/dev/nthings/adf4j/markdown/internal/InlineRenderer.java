@@ -16,6 +16,7 @@ import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.ast.UnknownInline;
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.Located;
+import dev.nthings.adf4j.markdown.internal.TextMarkRenderer.Style;
 import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -39,23 +40,21 @@ final class InlineRenderer {
     this.cardRenderer = cardRenderer;
   }
 
-  /// `startAtLineStart` applies leading-block escaping at column 0 (paragraphs, captions), not
-  /// mid-line (headings, task items). Later nodes use their real column, whitespace-only inlines
-  /// included. HEADING and GFM_CELL are one line, so nothing in them starts a line. In a heading
-  /// an image takes a space from adjacent text (`![icon](src) Title`).
-  String renderInlineNodes(
-      List<Located<AdfInline>> nodes, RenderContext context, boolean startAtLineStart) {
+  /// The first node sits where `context` does, and each later one at its real column, past
+  /// whitespace-only inlines. In a heading an image takes a space from adjacent text
+  /// (`![icon](src) Title`).
+  String renderInlineNodes(List<Located<AdfInline>> nodes, RenderContext context) {
     var inHeading = context.site() == InlineSite.HEADING;
-    var hasLines = !inHeading && context.site() != InlineSite.GFM_CELL;
     var builder = new StringBuilder();
-    var atLineStart = hasLines && startAtLineStart;
+    var lineStart = context.lineStart();
     @Nullable AdfInline previous = null;
     for (var run : runs(nodes, context.session())) {
-      for (var source : run) {
+      for (var source : run.nodes()) {
         context.at(source).observeMarks(source.node());
       }
-      var node = merged(run);
-      var rendered = renderInline(node, context.at(run.getFirst()), atLineStart);
+      var node = run.merged();
+      var rendered =
+          renderInline(node, context.at(run.nodes().getFirst()).withLineStart(lineStart));
       if (rendered.isEmpty()) {
         continue;
       }
@@ -64,48 +63,51 @@ final class InlineRenderer {
       }
       builder.append(rendered);
       previous = node;
-      atLineStart = hasLines && MarkdownText.endsAtLineStart(builder, startAtLineStart);
+      lineStart = MarkdownText.endsAtLineStart(builder, context.lineStart());
     }
     return builder.toString();
   }
 
-  /// Groups adjacent {@link Text} nodes that render alike, so they share one set of delimiters.
-  /// Every other node is a run of its own.
-  private List<List<Located<AdfInline>>> runs(
-      List<Located<AdfInline>> nodes, RenderSession session) {
-    var runs = new ArrayList<List<Located<AdfInline>>>(nodes.size());
+  /// Nodes that render as one: any single node, or adjacent {@link Text} nodes of the same `style`,
+  /// which share one set of delimiters.
+  private record Run(List<Located<AdfInline>> nodes, @Nullable Style style) {
+
+    AdfInline merged() {
+      var first = nodes.getFirst().node();
+      if (nodes.size() == 1) {
+        return first;
+      }
+      var text = new StringBuilder();
+      for (var located : nodes) {
+        text.append(((Text) located.node()).text());
+      }
+      return new Text(text.toString(), first.marks());
+    }
+  }
+
+  private static List<Run> runs(List<Located<AdfInline>> nodes, RenderSession session) {
+    var runs = new ArrayList<Run>(nodes.size());
     for (var located : nodes) {
-      if (located.node() instanceof Text text
-          && !runs.isEmpty()
-          && runs.getLast().getFirst().node() instanceof Text first
-          && markRenderer.rendersAlike(first.marks(), text.marks(), session)) {
-        runs.getLast().add(located);
+      var style =
+          located.node() instanceof Text text
+              ? TextMarkRenderer.style(text.marks(), session)
+              : null;
+      if (style != null && !runs.isEmpty() && style.equals(runs.getLast().style())) {
+        runs.getLast().nodes().add(located);
       } else {
         var run = new ArrayList<Located<AdfInline>>();
         run.add(located);
-        runs.add(run);
+        runs.add(new Run(run, style));
       }
     }
     return runs;
   }
 
-  /// The one node a run renders as.
-  private static AdfInline merged(List<Located<AdfInline>> run) {
-    var first = run.getFirst().node();
-    if (run.size() == 1) {
-      return first;
-    }
-    var text = new StringBuilder();
-    for (var located : run) {
-      text.append(((Text) located.node()).text());
-    }
-    return new Text(text.toString(), first.marks());
-  }
-
-  private String renderInline(AdfInline node, RenderContext context, boolean atLineStart) {
+  private String renderInline(AdfInline node, RenderContext context) {
     var writer = context.session().writer();
+    var atLineStart = context.atLineStart();
     return switch (node) {
-      case Text text -> renderText(text, context, atLineStart);
+      case Text text -> renderText(text, context);
       case HardBreak _ -> hardBreakMarker(context);
       case AdfCard card -> cardRenderer.renderInlineCard(card, context);
       case MediaInline media -> mediaRenderer.renderMedia(media, context);
@@ -133,11 +135,11 @@ final class InlineRenderer {
         && !Character.isWhitespace(rendered.charAt(0));
   }
 
-  private String renderText(Text text, RenderContext context, boolean atLineStart) {
+  private String renderText(Text text, RenderContext context) {
     var value =
         TextMarkRenderer.hasCode(text.marks())
             ? text.text()
-            : context.session().writer().text(text.text(), atLineStart);
+            : context.session().writer().text(text.text(), context.atLineStart());
     return markRenderer.applyMarks(value, text.marks(), context);
   }
 
@@ -145,8 +147,8 @@ final class InlineRenderer {
     return switch (context.site()) {
       // A break ends the ATX heading.
       case HEADING -> " ";
-      // Cells: one "\n" (a <br> after unwrap), not the two-space form.
-      case GFM_CELL, HTML_CELL -> "\n";
+      // The cell turns it into a <br>.
+      case GFM_CELL -> "\n";
       // collapseHardBreaks turns the two-space break into a plain newline.
       case BODY -> context.session().markdown().collapseHardBreaks() ? "\n" : "  \n";
     };

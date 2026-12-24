@@ -253,7 +253,8 @@ final class MacroRenderer {
             context.path(),
             blocks ->
                 inline && blocks.size() == 1 && blocks.getFirst() instanceof Paragraph paragraph
-                    ? blockRenderer.renderBlock(paragraph, excerptContext, atLineStart)
+                    ? blockRenderer.renderBlock(
+                        paragraph, excerptContext.withLineStart(atLineStart))
                     : blockRenderer.renderBlocks(new AdfDocument(1, blocks), excerptContext));
   }
 

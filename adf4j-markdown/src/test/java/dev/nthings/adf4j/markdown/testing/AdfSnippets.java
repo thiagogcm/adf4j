@@ -40,10 +40,22 @@ public final class AdfSnippets {
     return node("heading", "{\"level\":" + level + "}", inlines);
   }
 
-  public static String bullets(String... items) {
-    var wrapped =
-        List.of(items).stream().map(item -> node("listItem", "{}", paragraph(text(item))));
-    return node("bulletList", "{}", wrapped.toArray(String[]::new));
+  public static String item(String... blocks) {
+    return node("listItem", "{}", blocks);
+  }
+
+  public static String bulletList(String... items) {
+    return node("bulletList", "{}", items);
+  }
+
+  public static String orderedList(int order, String... items) {
+    return node("orderedList", "{\"order\":" + order + "}", items);
+  }
+
+  /// A bullet list of one-paragraph items.
+  public static String bullets(String... texts) {
+    var items = List.of(texts).stream().map(value -> item(paragraph(text(value))));
+    return bulletList(items.toArray(String[]::new));
   }
 
   public static String text(String value, String... marks) {
@@ -55,7 +67,7 @@ public final class AdfSnippets {
   }
 
   public static String mark(String type, String attrs) {
-    return "{\"type\":" + quote(type) + ",\"attrs\":" + attrs + "}";
+    return atom(type, attrs);
   }
 
   public static String link(String href) {

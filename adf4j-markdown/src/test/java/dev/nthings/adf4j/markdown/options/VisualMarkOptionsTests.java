@@ -16,96 +16,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class VisualMarkOptionsTests {
 
-  private static final String TEXT_COLOR =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "paragraph",
-            "content": [
-              {
-                "type": "text",
-                "text": "danger",
-                "marks": [ { "type": "textColor", "attrs": { "color": "#ff0000" } } ]
-              }
-            ]
-          }
-        ]
-      }
-      """;
-
-  private static final String COLOR_AND_BACKGROUND =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "paragraph",
-            "content": [
-              {
-                "type": "text",
-                "text": "marked",
-                "marks": [
-                  { "type": "textColor", "attrs": { "color": "#ff0000" } },
-                  { "type": "backgroundColor", "attrs": { "color": "#00ff00" } }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-      """;
-
-  private static final String FONT_SIZE =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "paragraph",
-            "marks": [ { "type": "fontSize", "attrs": { "fontSize": "small" } } ],
-            "content": [
-              {
-                "type": "text",
-                "text": "tiny"
-              }
-            ]
-          }
-        ]
-      }
-      """;
-
-  private static final String CENTERED_PARAGRAPH =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "paragraph",
-            "marks": [ { "type": "alignment", "attrs": { "align": "center" } } ],
-            "content": [ { "type": "text", "text": "middle" } ]
-          }
-        ]
-      }
-      """;
-
-  @Test
-  void default_drops_visual_only_marks() {
-    assertThat(AdfToMarkdown.create().convert(TEXT_COLOR).body().strip()).isEqualTo("danger");
-    assertThat(AdfToMarkdown.create().convert(COLOR_AND_BACKGROUND).body().strip())
-        .isEqualTo("marked");
-    assertThat(AdfToMarkdown.create().convert(FONT_SIZE).body().strip()).isEqualTo("tiny");
-  }
-
   @Test
   void opt_in_combines_multiple_visual_marks_into_one_span() {
-    var converter = AdfToMarkdown.builder().markdown(m -> m.htmlVisualMarks(true)).build();
-    var markdown = converter.convert(COLOR_AND_BACKGROUND).body().strip();
+    var color = mark("textColor", "{\"color\":\"#ff0000\"}");
+    var background = mark("backgroundColor", "{\"color\":\"#00ff00\"}");
+    var markdown = visual(doc(paragraph(text("marked", color, background))));
 
     assertThat(markdown)
         .isEqualTo("<span style=\"color:#ff0000; background-color:#00ff00\">marked</span>");
@@ -113,24 +28,18 @@ class VisualMarkOptionsTests {
 
   @Test
   void opt_in_preserves_font_size_keyword() {
-    var converter = AdfToMarkdown.builder().markdown(m -> m.htmlVisualMarks(true)).build();
-    var markdown = converter.convert(FONT_SIZE).body().strip();
+    var markdown =
+        visual(doc(markedParagraph(mark("fontSize", "{\"fontSize\":\"small\"}"), text("tiny"))));
 
     assertThat(markdown).isEqualTo("<span style=\"font-size:small\">tiny</span>");
   }
 
   @Test
   void opt_in_wraps_a_centered_block_in_a_div() {
-    var converter = AdfToMarkdown.builder().markdown(m -> m.htmlVisualMarks(true)).build();
-    var markdown = converter.convert(CENTERED_PARAGRAPH).body().strip();
+    var markdown =
+        visual(doc(markedParagraph(mark("alignment", "{\"align\":\"center\"}"), text("middle"))));
 
     assertThat(markdown).isEqualTo("<div align=\"center\">\n\nmiddle\n\n</div>");
-  }
-
-  @Test
-  void default_drops_alignment_without_a_div() {
-    assertThat(AdfToMarkdown.create().convert(CENTERED_PARAGRAPH).body().strip())
-        .isEqualTo("middle");
   }
 
   private static String visual(String json) {
@@ -255,5 +164,17 @@ class VisualMarkOptionsTests {
                     text("x"))));
 
     assertThat(markdown).isEqualTo("<div align=\"right\">\n\nx\n\n</div>");
+  }
+
+  @Test
+  void an_aligned_paragraph_in_a_pipe_cell_stays_on_its_line() {
+    var cell =
+        node(
+            "tableHeader",
+            "{}",
+            markedParagraph(mark("alignment", "{\"align\":\"center\"}"), text("x")));
+
+    assertThat(visual(doc(node("table", "{}", node("tableRow", "{}", cell)))))
+        .startsWith("| <div align=\"center\">x</div> |");
   }
 }

@@ -208,23 +208,23 @@ Shared rendering contracts live in `internal.render` (`AdfDocumentRenderer`, `Re
 Key state:
 
 - `RenderEnvironment` is the renderer-neutral bundle built by `AdfPipeline`: heading outline, document title, `UnknownNodePolicy`, `AttachmentInventory`, `ResourceResolver`, and `RenderEvents`.
-- `RenderSession` wraps `RenderEnvironment` with Markdown-specific state: `MarkdownOptions`, the extension renderers, and `MarkdownWriter`.
-- `RenderContext` is the immutable cursor. It holds the `RenderSession`, the `InlineSite` (`BODY`, `GFM_CELL`, `HTML_CELL`, or `HEADING`) that changes on descent and decides escaping and hard-break form, and the JSON Pointer of the node being rendered. The per-render `ResourceResolver` memoizes excerpt answers, cuts excerpt cycles, and limits how deep and how often excerpts nest. Renderers descend through `children` and `at`, which take each pointer from the child's index in its parent's `content`, so every report locates content by position, never by object identity. `children` also reports each child that its parent cannot hold, so nothing leaves the output unnoticed. The content of an included excerpt has no position in the source, so all of it sits at the macro that includes it.
+- `RenderSession` wraps `RenderEnvironment` with Markdown-specific state: `MarkdownOptions` and the extension renderers.
+- `RenderContext` is the immutable cursor. It holds the `RenderSession`, the `InlineSite` (`BODY`, `GFM_CELL`, or `HEADING`) that changes on descent and decides hard-break form, whether output there starts a line and so needs its block markers escaped, and the JSON Pointer of the node being rendered. The per-render `ResourceResolver` memoizes excerpt answers, cuts excerpt cycles, and limits how deep and how often excerpts nest. Renderers descend through `children` and `at`, which take each pointer from the child's index in its parent's `content`, so every report locates content by position, never by object identity. `children` also reports each child that its parent cannot hold, so nothing leaves the output unnoticed. The content of an included excerpt has no position in the source, so all of it sits at the macro that includes it.
 - `RenderEvents` collects what the render reports: one diagnostic per occurrence, in rendering order, and the unresolved dependencies among them. It is the only source of loss diagnostics.
 - `ExtensionCall` is one extension being rendered. It asks the custom renderers in order, serves as their `ExtensionContext`, and renders the body at most once, so a renderer that reads the body and declines reports nothing twice. Other lookups are renderer-neutral and live in `ResourceResolver`, and renderers record what stays unresolved after every fallback.
-- `MarkdownWriter` binds the `MarkdownText` operations to the render's `escapeParentheses` value.
+- `MarkdownWriter` escapes literal text under the render's `escapeParentheses` value.
 
-`BlockRenderer` is the hub. It dispatches each block and renders the simple containers itself. It builds focused delegates for lists, tables, media, macros, cards, and marks, and hands them itself so they can recurse into nested blocks. `InlineRenderer` renders inline runs. It merges adjacent text nodes whose marks render identically, compared by rendered form rather than by the marks themselves, so a run gets one set of delimiters, and it tracks whether the next node sits at a line start.
+`BlockRenderer` is the hub. It dispatches each block and renders the simple containers itself. It builds focused delegates for lists, tables, media, macros, cards, and marks, and hands them itself so they can recurse into nested blocks. `InlineRenderer` renders inline runs. It merges adjacent text nodes whose marks render identically, compared by rendered form rather than by the marks themselves, so a run gets one set of delimiters, and it tracks whether the next node starts a line.
 
-List subtrees render relative to their own starting column. Each parent list item indents its child blocks once by the width of its marker and following space, including lists inside panels, blockquotes, and expand containers. Task checkboxes are paragraph content, so their continuation indent comes from the two-character bullet prefix. HTML table lists preserve ordered-list starting numbers and render nested Markdown without inherited list indentation.
+List subtrees render relative to their own starting column. Each parent list item indents its child blocks once by the width of its marker and following space, including lists inside panels, blockquotes, and expand containers. Task checkboxes are paragraph content, so their continuation indent comes from the two-character bullet prefix.
 
-`MarkdownBlocks` joins and indents rendered blocks. Adjacent lists of the same Markdown kind are separated by an invisible `<!-- -->` comment, because blank lines alone merge them into one loose list. The check reads the rendered Markdown, not the AST, so it sees through transparent containers such as layouts and excerpts, and through every macro that expands to a list. Empty list items are retained in HTML tables so their numbering and structure survive conversion.
+`MarkdownBlocks` joins and indents rendered blocks. Adjacent lists of the same Markdown kind are separated by an invisible `<!-- -->` comment, because blank lines alone merge them into one loose list. The check reads the rendered Markdown, not the AST, so it sees through transparent containers such as layouts and excerpts, and through every macro that expands to a list. A list nests in an item without a blank line only when CommonMark lets it interrupt a paragraph, which the rendered Markdown decides too.
 
 ### GFM fallback strategy
 
 The renderer prefers native GFM and falls back only when needed:
 
-- Complex tables use HTML.
+- Complex tables use HTML. Each cell renders as a Markdown document, and `HtmlTableRenderer` converts it with CommonMark, so a cell supports whatever the body does.
 - Visual marks drop by default or become inline HTML with `htmlVisualMarks`.
 - Missing media and attachment URLs become inert placeholders.
 - Unsupported macros become placeholders with diagnostics.
@@ -234,7 +234,7 @@ The complete behavior list is in [Lossy and by-design behaviours](./reference.md
 
 ### Text and URL safety
 
-`MarkdownText` centralizes Markdown escaping, block-marker neutralization, and code fence sizing. `CellHtmlRenderer` re-parses Markdown fragments into HTML for table cells, and `MarkdownInputCleaner` normalizes the text first.
+`MarkdownWriter` centralizes escaping and block-marker neutralization of literal text, and `MarkdownText` holds what no option changes: destinations, code spans, and code fence sizing. A blank line ends most Markdown and HTML constructs and leaves the rest to be read as Markdown. So whatever builds a one-line construct, such as a label, a code span, or an HTML attribute, also replaces the line breaks in it, and `LiteralTextOracleTests` checks that no text adds structure.
 
 URL destinations are scheme-sanitized before output. `htmlVisualMarks` allowlists CSS values and drops anything else. `ExtensionRenderer` is the exception, because its Markdown is inserted verbatim.
 
@@ -306,7 +306,6 @@ The library targets JDK 25 and uses:
 | --- | --- | --- |
 | Jackson | All three | JSON tree reading and writing. |
 | CommonMark plus GFM extensions | `adf4j-markdown` | Markdown parsing and HTML conversion for table fallback (`markdown.internal`). |
-| jsoup | `adf4j-markdown` | HTML table construction and serialization. |
 | json-schema-validator | `adf4j-validation` | Schema validation in `AdfValidation`. It logs through SLF4J, so the CLI binds the no-op provider. |
 | JSpecify | All three | Nullness annotations. |
 

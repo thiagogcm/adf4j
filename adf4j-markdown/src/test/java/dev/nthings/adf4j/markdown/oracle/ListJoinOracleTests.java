@@ -1,12 +1,16 @@
 package dev.nthings.adf4j.markdown.oracle;
 
+import static dev.nthings.adf4j.markdown.oracle.CommonMarkTestSupport.parsed;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.atom;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.bulletList;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.bullets;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.doc;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.heading;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.item;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.mark;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.markedParagraph;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.node;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.orderedList;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.paragraph;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.text;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.toc;
@@ -15,8 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.testing.AdfSnippets;
 import java.util.List;
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;
 
 /// Block marks on a list item's first paragraph, and the separator between adjacent lists, follow
@@ -31,22 +33,6 @@ class ListJoinOracleTests {
   private static final AdfToMarkdown CONVERTER = AdfToMarkdown.create();
   private static final AdfToMarkdown VISUAL =
       AdfToMarkdown.builder().markdown(m -> m.htmlVisualMarks(true)).build();
-
-  private static Document parsed(String markdown) {
-    return Jsoup.parse(CommonMarkTestSupport.toHtml(markdown));
-  }
-
-  private static String item(String... blocks) {
-    return node("listItem", "{}", blocks);
-  }
-
-  private static String bulletList(String... items) {
-    return node("bulletList", "{}", items);
-  }
-
-  private static String orderedList(int order, String... items) {
-    return node("orderedList", "{\"order\":" + order + "}", items);
-  }
 
   private static String numbers(String... values) {
     return orderedList(

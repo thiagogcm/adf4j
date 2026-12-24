@@ -5264,7 +5264,7 @@ excerptIncludes: []
 headings: []
 ### nodes/table-with-list-cell-html-fallback.json
 schema: conforms
-body: <table><tr><td colspan="2"><ul><li>First</li><li>Second</li></ul></td></tr></table>
+body: <table><tr><td colspan="2"><ul>\n<li>First</li>\n<li>Second</li>\n</ul></td></tr></table>
 warnings: false
 unresolved: []
 pages: []
@@ -7245,7 +7245,7 @@ excerptIncludes: []
 headings: []
 ### pos-tablerow-in-doc
 schema: off-schema
-body: | x |
+body: x
 warnings: false
 unresolved: []
 pages: []

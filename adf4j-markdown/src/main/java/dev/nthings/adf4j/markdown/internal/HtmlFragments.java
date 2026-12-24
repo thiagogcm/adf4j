@@ -1,8 +1,5 @@
 package dev.nthings.adf4j.markdown.internal;
 
-import org.jsoup.nodes.Document;
-import org.jsoup.nodes.Element;
-import org.jsoup.parser.Tag;
 import org.jspecify.annotations.Nullable;
 
 final class HtmlFragments {
@@ -10,29 +7,19 @@ final class HtmlFragments {
   private HtmlFragments() {}
 
   /// An empty `<a id>` target, or `""` without an id.
-  static String anchor(@Nullable String anchor) {
-    if (anchor == null) {
-      return "";
-    }
-
-    var element = new Element(Tag.valueOf("a"), "");
-    element.attr("id", anchor);
-    return outerHtml(element);
+  static String anchor(@Nullable String id) {
+    return id == null ? "" : "<a id=\"" + escape(id) + "\"></a>";
   }
 
-  /// Escapes HTML text-significant characters.
-  static String escapeHtmlText(String value) {
+  /// Escapes text for an HTML element or a quoted attribute. Line breaks too: a blank line would
+  /// end the HTML and leave the rest to be read as Markdown.
+  static String escape(String value) {
     return value
         .replace("&", "&amp;")
         .replace("<", "&lt;")
         .replace(">", "&gt;")
-        .replace("\"", "&quot;");
-  }
-
-  static String outerHtml(Element element) {
-    var document = Document.createShell("");
-    document.outputSettings(new Document.OutputSettings().prettyPrint(false));
-    document.body().appendChild(element);
-    return document.body().html();
+        .replace("\"", "&quot;")
+        .replace("\n", "&#10;")
+        .replace("\r", "&#13;");
   }
 }

@@ -5,26 +5,40 @@ import dev.nthings.adf4j.internal.Located;
 import java.util.ArrayList;
 import java.util.List;
 
-/// Traversal position: output site and JSON Pointer of the node.
+/// Traversal position: output site, whether output here starts a line, and JSON Pointer of the
+/// node.
 /// Renderers descend with {@link #children} and {@link #at}, so pointers follow source position.
 /// `included` content comes from another page. The source has no pointer to it, so all of it sits
 /// at the node that includes it.
-record RenderContext(RenderSession session, InlineSite site, String path, boolean included) {
-  RenderContext(RenderSession session, InlineSite site) {
-    this(session, site, "", false);
+record RenderContext(
+    RenderSession session, InlineSite site, boolean lineStart, String path, boolean included) {
+
+  /// The root of a document.
+  RenderContext(RenderSession session) {
+    this(session, InlineSite.BODY, true, "", false);
   }
 
   RenderContext withSite(InlineSite value) {
-    return new RenderContext(session, value, path, included);
+    return new RenderContext(session, value, lineStart, path, included);
+  }
+
+  RenderContext withLineStart(boolean value) {
+    return new RenderContext(session, site, value, path, included);
+  }
+
+  /// Whether text written here opens a line, so that a leading block marker needs escaping.
+  boolean atLineStart() {
+    return lineStart && site == InlineSite.BODY;
   }
 
   /// The position of content from another page that the node here includes.
   RenderContext including() {
-    return new RenderContext(session, site, path, true);
+    return new RenderContext(session, site, lineStart, path, true);
   }
 
+  /// The position of `child`, which starts a line unless the caller says otherwise.
   RenderContext at(Located<?> child) {
-    return new RenderContext(session, site, child.path(), included);
+    return new RenderContext(session, site, true, child.path(), included);
   }
 
   /// The `type` children of `parent`, which this context sits at. Those are all that `parent`
@@ -49,6 +63,9 @@ record RenderContext(RenderSession session, InlineSite site, String path, boolea
 
   /// Records the marks of `node`, which this context sits at, that Markdown loses.
   void observeMarks(AdfNode node) {
+    if (node.marks().isEmpty()) {
+      return;
+    }
     session
         .events()
         .observeMarks(

@@ -3,6 +3,7 @@ package dev.nthings.adf4j.markdown.internal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 final class MarkdownBlocks {
@@ -13,6 +14,8 @@ final class MarkdownBlocks {
   static final String LIST_SEPARATOR = "<!-- -->";
 
   private static final Pattern ORDERED_MARKER = Pattern.compile("\\d+\\.(?: |$)");
+
+  private static final Pattern HTML_BLOCK_END = Pattern.compile("</(?:details|div|table)>$");
 
   private enum ListKind {
     NONE,
@@ -77,21 +80,21 @@ final class MarkdownBlocks {
     return ListKind.NONE;
   }
 
-  /// Lines of `value` under `indent`; empty when blank.
-  static List<String> indentLines(String value, String indent) {
-    if (value.isBlank()) {
-      return List.of();
+  /// What joins `next` to `previous` in a list item: nothing but a line break when `next` is a list
+  /// that can interrupt a paragraph, else a blank line. CommonMark lets a list do so when its first
+  /// item is not empty and has no number but 1. Only a blank line ends an HTML block.
+  static String itemSeparator(String previous, String next) {
+    if (needsListSeparator(previous, next)) {
+      return "\n\n" + LIST_SEPARATOR + "\n\n";
     }
-
-    var lines = new ArrayList<String>();
-    for (var line : MarkdownText.splitLines(value)) {
-      lines.add(indentLine(line, indent));
-    }
-    return lines;
+    var interrupts = next.startsWith("- ") || next.startsWith("1. ");
+    return interrupts && !HTML_BLOCK_END.matcher(previous).find() ? "\n" : "\n\n";
   }
 
-  /// One line under `indent`; blank lines get no trailing spaces.
-  static String indentLine(String line, String indent) {
-    return line.isBlank() ? indent.stripTrailing() : indent + line;
+  /// Every line of `value` under `indent`; a blank line gets no trailing spaces.
+  static String indent(String value, String indent) {
+    return MarkdownText.splitLines(value).stream()
+        .map(line -> line.isBlank() ? indent.stripTrailing() : indent + line)
+        .collect(Collectors.joining("\n"));
   }
 }
