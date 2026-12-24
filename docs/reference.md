@@ -148,7 +148,7 @@ A media node is an image when its `__fileMimeType` or `mediaType` attribute says
 
 | Macro / extension | Rendered as |
 | --- | --- |
-| `toc` | Nested bullet list of heading links. |
+| `toc` | Nested bullet list of heading links. A heading sits under the closest higher one before it, even when it skips levels. |
 | `anchor` | `<a id="..."></a>`. |
 | `pagetree` / `children` | Resolver-supplied page list, else `{{pagetree}}`, `{{pagetree:<root>}}`, `{{children}}`, or `{{children:<depth>}}`. |
 | `excerpt` | Its body, also exposed as `ContentMetadata.excerpts()`. |

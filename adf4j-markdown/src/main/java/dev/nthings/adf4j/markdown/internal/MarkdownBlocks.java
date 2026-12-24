@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.markdown.internal;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -78,6 +79,24 @@ final class MarkdownBlocks {
       end = start - 1;
     }
     return ListKind.NONE;
+  }
+
+  /// An item of a {@link #nestedList}. Only its order with the depths of other items matters.
+  record NestedItem(int depth, String label) {}
+
+  /// A bullet list with each item under the closest one before it of a smaller depth. An indent for
+  /// each level that the depths skip would make the item text of the one before it.
+  static String nestedList(List<NestedItem> items) {
+    var lines = new ArrayList<String>(items.size());
+    var parents = new ArrayDeque<Integer>();
+    for (var item : items) {
+      while (!parents.isEmpty() && parents.getLast() >= item.depth()) {
+        parents.removeLast();
+      }
+      lines.add(LIST_INDENT.repeat(parents.size()) + "- " + item.label());
+      parents.addLast(item.depth());
+    }
+    return String.join("\n", lines);
   }
 
   /// What joins `next` to `previous` in a list item: nothing but a line break when `next` is a list

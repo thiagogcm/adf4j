@@ -123,6 +123,20 @@ class PageTreeResolverOptionsTests {
   }
 
   @Test
+  void an_entry_nests_under_the_one_before_it_whatever_depths_they_skip() {
+    assertThat(
+            expand(
+                PAGETREE,
+                PAGES,
+                PageTreeEntry.of(0, "Home"),
+                PageTreeEntry.of(1, null),
+                PageTreeEntry.of(2, "Guide"),
+                PageTreeEntry.of(5, "Install"),
+                PageTreeEntry.of(0, "API")))
+        .isEqualTo("- Home\n  - Guide\n    - Install\n- API");
+  }
+
+  @Test
   void an_empty_answer_leaves_the_surrounding_blocks_clean() {
     var adf =
         doc(
