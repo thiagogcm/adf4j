@@ -32,9 +32,7 @@ public final class AdfValidation {
   /// Returns parse errors when the JSON or root is unusable, null or blank included, and schema
   /// violations otherwise.
   public static ValidationResult validate(@Nullable String json) {
-    var tree = PARSER.readTree(json);
-    var root = tree.root();
-    return root == null ? new Results.Validated(tree.diagnostics()) : schemaViolations(root);
+    return validate(PARSER.readTree(json));
   }
 
   /// Returns an `INVALID_JSON` error when an unknown node holds text that is not JSON, and schema
@@ -46,6 +44,11 @@ public final class AdfValidation {
     } catch (AdfException unwritable) {
       return new Results.Validated(unwritable.diagnostics());
     }
+  }
+
+  private static ValidationResult validate(AdfParsingService.Tree tree) {
+    var root = tree.root();
+    return root == null ? new Results.Validated(tree.diagnostics()) : schemaViolations(root);
   }
 
   private static ValidationResult schemaViolations(JsonNode root) {
@@ -66,8 +69,9 @@ public final class AdfValidation {
   /// Returns the parsed document; throws AdfException on parse errors or schema violations in the
   /// original JSON.
   public static AdfDocument requireValid(@Nullable String json) {
-    validate(json).requireSuccess();
-    return PARSER.parse(json).requireDocument();
+    var tree = PARSER.readTree(json);
+    validate(tree).requireSuccess();
+    return PARSER.parse(tree).requireDocument();
   }
 
   /// Returns `document`; throws AdfException on schema violations.
