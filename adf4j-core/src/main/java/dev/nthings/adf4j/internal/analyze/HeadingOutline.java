@@ -40,15 +40,23 @@ public record HeadingOutline(
   /// nothing here has it. Confluence writes the text of a heading with `-` for each space. The old
   /// editor wrote it with no spaces, after the title: `#ReleaseNotes-KnownIssues`.
   public @Nullable String anchorOf(String fragment, @Nullable String title) {
-    if (explicitAnchors.contains(fragment)
-        || headingsByPath.values().stream().anyMatch(h -> h.anchor().equals(fragment))) {
+    var decoded = decoded(fragment);
+    if (isAnchor(fragment) || isAnchor(decoded)) {
       return fragment;
     }
-    var anchor = anchorsByLegacyId.get(fragment);
+    var anchor = anchorsByLegacyId.getOrDefault(fragment, anchorsByLegacyId.get(decoded));
     if (anchor != null) {
       return anchor;
     }
-    var name = lettersAndDigits(decoded(fragment));
+    // Headings such as `1.1 Scope` and `11 Scope` differ only in their exact form.
+    var oldPrefix = title == null ? null : withSpacesAs("", title) + "-";
+    for (var heading : headingsByPath.values()) {
+      if (decoded.equals(withSpacesAs("-", heading.text()))
+          || oldPrefix != null && decoded.equals(oldPrefix + withSpacesAs("", heading.text()))) {
+        return heading.anchor();
+      }
+    }
+    var name = lettersAndDigits(decoded);
     if (name.isEmpty()) {
       return null;
     }
@@ -66,12 +74,22 @@ public record HeadingOutline(
     return afterTitle;
   }
 
+  private boolean isAnchor(String value) {
+    return explicitAnchors.contains(value)
+        || headingsByPath.values().stream().anyMatch(heading -> heading.anchor().equals(value));
+  }
+
   private static String decoded(String fragment) {
     try {
-      return URLDecoder.decode(fragment, StandardCharsets.UTF_8);
+      // The decoder is for form data, where `+` is a space.
+      return URLDecoder.decode(fragment.replace("+", "%2B"), StandardCharsets.UTF_8);
     } catch (IllegalArgumentException _) {
       return fragment;
     }
+  }
+
+  private static String withSpacesAs(String replacement, String text) {
+    return text.strip().replaceAll("\\s+", replacement);
   }
 
   private static String lettersAndDigits(String value) {

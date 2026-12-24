@@ -27,6 +27,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /// Every rendered heading is in the outline, and every anchor is unique, in both the Markdown
 /// body and the metadata outline.
@@ -357,7 +358,9 @@ class HeadingOutlineOracleTests {
         "#known-issues--fixes               | #known-issues--fixes",
         "#ReleaseNotes2.9-KnownIssues&Fixes | #known-issues--fixes",
         "#ReleaseNotes2.9-demo              | #demo server",
+        "#ReleaseNotes2%2E9-demo            | #demo server",
         "#demo server                       | #demo server",
+        "#demo%20server                     | #demo%20server",
         "#Elsewhere-KnownIssues&Fixes       | #Elsewhere-KnownIssues&Fixes",
         "#100%                              | #100%",
         "#                                  | #",
@@ -381,6 +384,39 @@ class HeadingOutlineOracleTests {
 
     assertThat(CommonMarkTestSupport.parsed(result.body()).select("a[href]").attr("href"))
         .isEqualTo(expected);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "#11-Scope, #11-scope",
+    "#1.1-Scope, #11-scope-1",
+    "#Guide-11Scope, #11-scope",
+    "#Guide-1.1Scope, #11-scope-1",
+  })
+  void a_link_tells_headings_with_the_same_letters_and_digits_apart(String href, String expected) {
+    var document =
+        doc(
+            paragraph(text("go", link(href))),
+            heading(2, text("11 Scope")),
+            heading(2, text("1.1 Scope")));
+
+    var result = CONVERTER.convert(document, DocumentContext.empty().withTitle("Guide"));
+
+    assertThat(result.body()).contains("[go](" + expected + ")\n");
+  }
+
+  // `AB` has the same letters.
+  @ParameterizedTest
+  @ValueSource(strings = {"#a-b", "#a%2Db", "#a%2db"})
+  void a_link_to_an_anchor_of_the_page_stays_as_it_is(String href) {
+    var document =
+        doc(
+            paragraph(text("go", link(href))),
+            heading(2, text("AB")),
+            heading(2, text("A-B")),
+            heading(2, text("C")));
+
+    assertThat(CONVERTER.convert(document).body()).startsWith("[go](" + href + ")\n");
   }
 
   @Test
