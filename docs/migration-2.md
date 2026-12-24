@@ -93,6 +93,8 @@ Java accessors, JSON keys, and `analyze --select` sections share one set of name
 
 `excerpts` and `referencedFileIds` keep their names, and `referencedFileIds()` returns a `List`. The `parameters` of an excerpt include hold only its named parameters, because `page` is the unnamed one. The guide explains [what each name holds](guide.md#planning-fetches-with-analyze-first).
 
+The text of a heading joins its parts as the heading shows them, with an added space only beside an image. A heading with `micro` next to a bold `service` now has the anchor `microservice` instead of `micro-service`.
+
 ## Quality and diagnostics
 
 - `isSuccess()` reports whether the operation completed. It is false exactly when a diagnostic has `ERROR` severity.
