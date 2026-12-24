@@ -21,13 +21,13 @@ import dev.nthings.adf4j.ast.Underline;
 import dev.nthings.adf4j.ast.UnknownMark;
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.CssSafety;
-import dev.nthings.adf4j.internal.Located;
 import dev.nthings.adf4j.internal.Strings;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
 /// Applies inline marks to text, and block marks (indentation, alignment) to whole blocks.
@@ -67,7 +67,12 @@ final class TextMarkRenderer {
             ? MarkdownText.inlineCodeSpan(value)
             : applyEffects(value, style.effects().values());
     var link = style.link();
-    return link == null ? rendered : applyLink(rendered, link, linkPath(marks, context), context);
+    if (link == null) {
+      return rendered;
+    }
+    // The effective (last) link mark is the one a resolver call reports.
+    var linkPath = context.markPath(AdfText.effectiveLinkIndex(marks));
+    return applyLink(rendered, link, linkPath, context);
   }
 
   /// Whether runs with these marks render alike and merge. Calls no resolver: different hrefs
@@ -76,23 +81,39 @@ final class TextMarkRenderer {
     return left.equals(right) || style(left, session).equals(style(right, session));
   }
 
-  /// Whether a visual mark leaves no trace: always without `htmlVisualMarks`, else when its value
-  /// is unsafe. Alignment is a block mark, omitted only without `htmlVisualMarks`.
-  static boolean omitsVisual(AdfMark mark, boolean htmlVisualMarks) {
-    return switch (mark) {
-      case TextColor _, BackgroundColor _, FontSize _, Border _ ->
-          effect(mark, htmlVisualMarks) == null;
-      case Alignment _ -> !htmlVisualMarks;
-      default -> false;
-    };
+  /// Which of a node's `marks` change how content looks but leave no trace in the output. Code is
+  /// literal, so beside a code mark every such mark is lost. Otherwise a mark is lost when Markdown
+  /// has no form for it: without `htmlVisualMarks`, or when its value is unsafe. Alignment is a
+  /// block mark, lost only without `htmlVisualMarks`.
+  static Predicate<AdfMark> omittedFrom(List<AdfMark> marks, boolean htmlVisualMarks) {
+    var code = hasCode(marks);
+    return mark ->
+        switch (mark) {
+          case Strong _,
+              Em _,
+              Strike _,
+              Underline _,
+              SubSup _,
+              TextColor _,
+              BackgroundColor _,
+              FontSize _,
+              Border _ ->
+              code || effect(mark, htmlVisualMarks) == null;
+          case Alignment _ -> !htmlVisualMarks;
+          default -> false;
+        };
+  }
+
+  /// Whether text with these marks is literal, so it is not escaped.
+  static boolean hasCode(List<AdfMark> marks) {
+    return marks.stream().anyMatch(Code.class::isInstance);
   }
 
   private static Style style(List<AdfMark> marks, RenderSession session) {
     var visual = session.markdown().htmlVisualMarks();
-    var code = false;
+    var code = hasCode(marks);
     var effects = new TreeMap<Integer, MarkEffect>();
     for (var mark : marks) {
-      code |= mark instanceof Code;
       var effect = effect(mark, visual);
       if (effect != null) {
         effects.put(effect.rank(), effect);
@@ -143,11 +164,6 @@ final class TextMarkRenderer {
         href,
         Strings.firstNonBlank(link.title()),
         session.resources().linkedPageId(href, link.attrs()));
-  }
-
-  // Pointer of the effective (last) link mark, reported with the resolver call.
-  private static String linkPath(List<AdfMark> marks, RenderContext context) {
-    return Located.mark(context.path(), AdfText.effectiveLinkIndex(marks));
   }
 
   private String applyEffects(String value, Collection<MarkEffect> effects) {

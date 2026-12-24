@@ -20,6 +20,7 @@
 | `toMarkdown(json)` returning a string, on invalid input too | `convert(json).requireSuccess().body()` throws `AdfException` on invalid input. `convert(json)` alone returns the failure as data. |
 | `UnknownNodePolicy.FAIL` throwing `UnknownNodeException` | Failed conversion with `UNKNOWN_NODE_REJECTED` and a JSON Pointer. |
 | `AdfJson.write(...)` throwing `IllegalArgumentException` for an unknown node that is not JSON | Throws `AdfException`, which extends `RuntimeException`. `IllegalArgumentException` now only means a misused API. |
+| A child that its parent cannot hold, such as a paragraph directly in a list, vanishing without a trace | Still dropped, with a `MISPLACED_NODE_DROPPED` or `UNKNOWN_NODE_SKIPPED` warning. |
 | Resolver exceptions visible only in logs | `CALLBACK_FAILED` diagnostic; conversion can still succeed using a fallback. |
 | `withMediaResolver(media -> url)` and `withAttachmentResolver(reference -> url)` | `files(file -> url)` answers for both. `file.media()` is the media node, or `null` for an attachment macro, and `file.attachment()` is the inventory entry. It is not called for a media node without an `id`. |
 | `withPageLinkResolver(pageNodeId -> url)` | `pageLinks(link -> url)`, with `link.pageId()`, `link.href()`, and `link.fragment()`. The answer still replaces the whole URL, so [append the fragment](guide.md#rewriting-inter-page-links) to keep it. |

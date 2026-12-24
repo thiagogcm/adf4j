@@ -65,7 +65,7 @@ Packages named `internal` are implementation detail. JPMS enforces that boundary
 
 ## The conversion pipeline
 
-`AdfPipeline` analyzes and renders a `ParseResult`, and it is renderer-neutral. `AdfToMarkdown` binds it to `MarkdownAdfRenderer` in static fields, so the whole process shares them statelessly. Each call passes its `DocumentContext`, `UnknownNodePolicy`, `ResourceResolvers`, and renderer backend, building a fresh `AttachmentInventory` and `RenderEnvironment`.
+`AdfPipeline` analyzes and renders a `ParseResult`, and it is renderer-neutral. `AdfToMarkdown` binds it to one `MarkdownAdfRenderer`. Neither holds state, so the whole process shares them. Each call passes its `DocumentContext`, `UnknownNodePolicy`, `ResourceResolvers`, and renderer backend, building a fresh `AttachmentInventory` and `RenderEnvironment`.
 
 ```mermaid
 flowchart LR
@@ -76,7 +76,7 @@ flowchart LR
     ast --> analyze["Analyze<br/>AdfDocumentAnalyzer"]
     analyze --> outline["Heading outline"]
     analyze --> metadata["ContentMetadata"]
-    outline --> render["Render<br/>AdfRenderer"]
+    outline --> render["Render<br/>AdfDocumentRenderer"]
     ast --> render
     render --> body["Markdown body"]
     parse --> merge["Merge diagnostics"]
@@ -92,7 +92,7 @@ Phases:
 | --- | --- | --- |
 | Parse | `AdfParsingService` | `AdfDocument` plus parse diagnostics. |
 | Analyze | `AdfDocumentAnalyzer` | Heading outline and `ContentMetadata`. |
-| Render | `AdfRenderer` | Markdown body, unresolved resources, and render diagnostics. |
+| Render | `AdfDocumentRenderer` | Markdown body, unresolved resources, and render diagnostics. |
 
 Analysis precedes rendering because rendering can depend on global document facts. A table-of-contents macro needs all headings, and heading anchors must be unique before the first rendered line. Analysis reports no diagnostics, because only a renderer knows what its output loses.
 
@@ -196,7 +196,7 @@ Key state:
 
 - `RenderEnvironment` is the renderer-neutral bundle built by `AdfPipeline`: heading outline, `DocumentContext`, `UnknownNodePolicy`, `AttachmentInventory`, `ResourceResolver`, and `RenderEvents`.
 - `RenderSession` wraps `RenderEnvironment` with Markdown-specific state: `MarkdownOptions`, the extension renderers, and `MarkdownWriter`.
-- `RenderContext(session, site, path)` is the immutable cursor. It holds the session, the `InlineSite` (`BODY`, `GFM_CELL`, `HTML_CELL`, or `HEADING`) that changes on descent and decides escaping and hard-break form, and the JSON Pointer of the node being rendered. The per-render `ResourceResolver` memoizes excerpt answers and cuts excerpt cycles. Renderers descend through `children` and `at`, which take each pointer from the child's index in its parent's `content`, so every report locates content by position, never by object identity.
+- `RenderContext` is the immutable cursor. It holds the `RenderSession`, the `InlineSite` (`BODY`, `GFM_CELL`, `HTML_CELL`, or `HEADING`) that changes on descent and decides escaping and hard-break form, and the JSON Pointer of the node being rendered. The per-render `ResourceResolver` memoizes excerpt answers and cuts excerpt cycles. Renderers descend through `children` and `at`, which take each pointer from the child's index in its parent's `content`, so every report locates content by position, never by object identity. `children` also reports each child that its parent cannot hold, so nothing leaves the output unnoticed. The content of an included excerpt has no position in the source, so all of it sits at the macro that includes it.
 - `RenderEvents` collects what the render reports: one diagnostic per occurrence, in rendering order, and the unresolved dependencies among them. It is the only source of loss diagnostics.
 - `ExtensionCall` is one extension being rendered. It asks the custom renderers in order, serves as their `ExtensionContext`, and renders the body at most once, so a renderer that reads the body and declines reports nothing twice. A body rejected by `UnknownNodePolicy.FAIL` fails the conversion even if a renderer catches the exception. Other lookups are renderer-neutral and live in `ResourceResolver`, and renderers record what stays unresolved after every fallback.
 - `MarkdownWriter` binds the `MarkdownText` operations to the render's `escapeParentheses` value.

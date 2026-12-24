@@ -16,10 +16,14 @@ public record Located<T extends AdfNode>(T node, String path) {
     var children = new ArrayList<Located<T>>(content.size());
     for (var i = 0; i < content.size(); i++) {
       if (type.isInstance(content.get(i))) {
-        children.add(new Located<>(type.cast(content.get(i)), path + "/content/" + i));
+        children.add(new Located<>(type.cast(content.get(i)), child(path, i)));
       }
     }
     return children;
+  }
+
+  public static String child(String path, int index) {
+    return path + "/content/" + index;
   }
 
   public static String mark(String path, int index) {

@@ -1,3 +1,29 @@
+### code-non-text-child
+schema: off-schema
+body:
+warnings: false
+diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0/content/0|Unknown node 'mystery' rejected.|{type=mystery}
+unresolved: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
+### code-untyped-child
+schema: off-schema
+body:
+warnings: false
+diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0/content/0|Untyped node rejected.|{type=}
+unresolved: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-big-integer
 schema: off-schema
 body:
@@ -172,6 +198,32 @@ schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0/content/0|Unknown node 'media' rejected.|{type=media}
+unresolved: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
+### pos-mention-in-bulletlist-ignored
+schema: off-schema
+body:
+warnings: false
+diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0/content/0|Unknown node 'text' rejected.|{type=text}
+unresolved: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
+### pos-mystery-in-bulletlist
+schema: off-schema
+body:
+warnings: false
+diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0/content/0|Unknown node 'mystery' rejected.|{type=mystery}
 unresolved: []
 pages: []
 links: []

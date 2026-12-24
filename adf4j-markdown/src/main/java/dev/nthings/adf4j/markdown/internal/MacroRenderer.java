@@ -259,6 +259,7 @@ final class MacroRenderer {
       RenderContext context,
       boolean inline,
       boolean atLineStart) {
+    var excerptContext = context.including();
     return context
         .session()
         .resources()
@@ -267,8 +268,8 @@ final class MacroRenderer {
             context.path(),
             blocks ->
                 inline && blocks.size() == 1 && blocks.getFirst() instanceof Paragraph paragraph
-                    ? blockRenderer.renderBlock(paragraph, context, atLineStart)
-                    : blockRenderer.renderBlocks(new AdfDocument(1, blocks), context));
+                    ? blockRenderer.renderBlock(paragraph, excerptContext, atLineStart)
+                    : blockRenderer.renderBlocks(new AdfDocument(1, blocks), excerptContext));
   }
 
   // A bullet list of links, "" when the inventory is authoritatively empty. Only a missing

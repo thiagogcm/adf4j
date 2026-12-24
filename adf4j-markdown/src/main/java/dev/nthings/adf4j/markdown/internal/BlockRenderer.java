@@ -36,6 +36,7 @@ import dev.nthings.adf4j.ast.TableCell;
 import dev.nthings.adf4j.ast.TableRow;
 import dev.nthings.adf4j.ast.TaskItem;
 import dev.nthings.adf4j.ast.TaskList;
+import dev.nthings.adf4j.ast.Text;
 import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.Located;
@@ -76,7 +77,7 @@ final class BlockRenderer {
   /// Every block renders through here, so each is observed once. `atLineStart` is false only for
   /// a paragraph after a checkbox on the same line.
   String renderBlock(AdfBlock block, RenderContext context, boolean atLineStart) {
-    context.session().observeMarks(block, context.path());
+    context.observeMarks(block);
     return dispatchBlock(block, context, atLineStart).stripTrailing();
   }
 
@@ -86,7 +87,7 @@ final class BlockRenderer {
       case Heading heading -> renderHeading(heading, context);
       case Blockquote blockquote -> renderBlockQuote(blockquote, context);
       case Rule _ -> "---";
-      case CodeBlock codeBlock -> renderCodeBlock(codeBlock);
+      case CodeBlock codeBlock -> renderCodeBlock(codeBlock, context);
       case Panel panel -> renderPanel(panel, context);
       case TaskList taskList -> listRenderer.renderTaskList(taskList, context);
       case TaskItem taskItem -> listRenderer.renderTaskItem(taskItem, context);
@@ -214,13 +215,18 @@ final class BlockRenderer {
     return String.join("\n", lines);
   }
 
-  private String renderCodeBlock(CodeBlock codeBlock) {
-    return MarkdownText.fencedCodeBlock(codeBlock.text(), codeBlock.language());
+  private String renderCodeBlock(CodeBlock codeBlock, RenderContext context) {
+    var code = new StringBuilder();
+    context.children(codeBlock, Text.class).forEach(text -> code.append(text.node().text()));
+    return MarkdownText.fencedCodeBlock(code.toString(), codeBlock.language());
   }
 
   private String renderLayoutSection(LayoutSection layout, RenderContext context) {
     var columns = context.children(layout, LayoutColumn.class);
-    context.session().events().layoutFlattened(context.path(), columns.size());
+    // A single column is already sequential.
+    if (columns.size() > 1) {
+      context.session().events().layoutFlattened(context.path(), columns.size());
+    }
     return MarkdownBlocks.join(
         columns.stream().map(column -> renderBlocks(column.node(), context.at(column))).toList());
   }
