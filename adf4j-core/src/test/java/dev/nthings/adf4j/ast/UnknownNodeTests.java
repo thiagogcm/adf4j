@@ -64,8 +64,8 @@ class UnknownNodeTests {
   @Test
   void a_type_that_the_library_models_is_rejected() {
     assertThatIllegalArgumentException()
-        .isThrownBy(() -> UnknownBlock.of("{\"type\":\"paragraph\"}"))
-        .withMessageContaining("Paragraph");
+        .isThrownBy(() -> UnknownBlock.of("{\"type\":\"tableHeader\"}"))
+        .withMessage("The type is a known block: tableHeader");
     assertThatIllegalArgumentException()
         .isThrownBy(() -> UnknownInline.of("{\"type\":\"text\",\"text\":\"x\"}"));
     assertThatIllegalArgumentException().isThrownBy(() -> UnknownMark.of("{\"type\":\"strong\"}"));
