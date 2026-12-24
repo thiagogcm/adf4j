@@ -34,7 +34,7 @@ Treat these as release-significant surfaces:
 - exported Java API of `adf4j-core`, `adf4j-markdown`, and `adf4j-validation`;
 - ADF-to-Markdown conversion behavior, diagnostics, metadata, and unresolved references;
 - CLI commands, options, exit codes, stdout/stderr contracts, and output formats;
-- WASM bridge API, loader behavior, and packaged examples;
+- WASM API and loader behavior;
 - Java/GraalVM/Binaryen runtime or build requirements.
 
 ## Required setup

@@ -31,11 +31,6 @@
             <groupId>org.jspecify</groupId>
             <artifactId>jspecify</artifactId>
         </dependency>
-        <!-- Tree-mode JSON serialization for bridge responses; avoids hand-rolled escaping. -->
-        <dependency>
-            <groupId>tools.jackson.core</groupId>
-            <artifactId>jackson-databind</artifactId>
-        </dependency>
     </dependencies>
 
     <build>
@@ -46,21 +41,6 @@
             </resource>
         </resources>
         <plugins>
-            <!-- Compile the WASM bridge with the Web Image API on the module path. -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <configuration>
-                    <release combine.self="override"></release>
-                    <source>25</source>
-                    <target>25</target>
-                    <compilerArgs>
-                        <arg>--add-modules</arg>
-                        <arg>org.graalvm.webimage.api</arg>
-                    </compilerArgs>
-                </configuration>
-            </plugin>
-
             <!-- Build the WebAssembly image for JavaScript/Node consumers. -->
             <plugin>
                 <groupId>org.graalvm.buildtools</groupId>
@@ -78,11 +58,14 @@
                 <configuration>
                     <imageName>adf4j-wasm</imageName>
                     <mainClass>dev.nthings.adf4j.wasm.WasmBridge</mainClass>
-                    <fallback>false</fallback>
                     <verbose>true</verbose>
                     <buildArgs>
-                        <buildArg>--no-fallback</buildArg>
                         <buildArg>--tool:svm-wasm</buildArg>
+                        <buildArg>-H:+UnlockExperimentalVMOptions</buildArg>
+                        <!-- Evaluating the image only defines globalThis.AdfVM. The loader starts it,
+                             so it chooses the URL of the module and sees why a start fails. -->
+                        <buildArg>-H:-AutoRunVM</buildArg>
+                        <buildArg>-H:VMClassName=AdfVM</buildArg>
                         <buildArg>-H:IncludeResources=dev/nthings/adf4j/wasm/adf4j-wasm\\.properties</buildArg>
                     </buildArgs>
                 </configuration>

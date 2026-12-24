@@ -34,7 +34,7 @@ if (!result.ok) {
 console.log(result.body);
 ```
 
-CommonJS works too on Node 22+ and Bun (`const { loadAdf4j } = require('@nthings.dev/adf4j-wasm')`). Deno needs read access to the bundled assets: `deno run --allow-read --allow-env your-script.js`.
+CommonJS works too on Node 22+ and Bun (`const { loadAdf4j } = require('@nthings.dev/adf4j-wasm')`). Deno needs read access to the bundled assets: `deno run --allow-read your-script.js`.
 
 ## Vite
 
@@ -85,7 +85,7 @@ import wasmUrl from "@nthings.dev/adf4j-wasm/adf4j-wasm.js.wasm?url";
 await loadAdf4j({ imageUrl, wasmUrl });
 ```
 
-In Node.js, pass file URLs for custom assets. `ADF4J_WASM_JS` and `ADF4J_WASM` environment variables also supply asset locations. An explicit `imageUrl` is authoritative; loader failures do not silently select a different bundled image.
+In Node.js, pass file URLs for custom assets. Without a `wasmUrl`, the loader takes the module beside your `imageUrl`. A failed load rejects with its cause, and the next call to `loadAdf4j` tries again. The loader has no timeout.
 
 ## API
 

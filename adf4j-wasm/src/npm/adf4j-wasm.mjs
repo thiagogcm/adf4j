@@ -1,122 +1,56 @@
-// Loads the GraalVM Web Image. The image publishes globalThis.adf4j, then calls __adf4jOnReady.
+// Loads the GraalVM Web Image. Evaluating the image script defines globalThis.AdfVM, and running
+// that installs globalThis.adf4j.
 
 // Kept as literal new URL(...) so bundlers can emit and rewrite them.
-const localImageUrl = new URL('./adf4j-wasm.js', import.meta.url);
-const localWasmUrl = new URL('./adf4j-wasm.js.wasm', import.meta.url);
+const bundledImage = new URL('./adf4j-wasm.js', import.meta.url);
+const bundledWasm = new URL('./adf4j-wasm.js.wasm', import.meta.url);
 
-let cached;
+let loading;
 
-/**
- * @param {{ timeoutMs?: number,
- *           imageUrl?: string | URL,
- *           wasmUrl?: string | URL }} [opts]
- * @returns {Promise<{ convert(json: string, config?: object | string): object,
- *                     analyze(json: string, config?: object | string): object,
- *                     version(): string }>}
- */
-export function loadAdf4j(opts = {}) {
-  if (globalThis.adf4j?.ready) {
-    return Promise.resolve(globalThis.adf4j);
-  }
-  if (cached) {
-    return cached;
-  }
-  const { timeoutMs = 30_000 } = opts;
-  const imageCandidates = resolveImageCandidates(opts);
-
-  cached = new Promise((res, rej) => {
-    const timer = setTimeout(
-      () => { cached = undefined; rej(new Error(`adf4j wasm did not signal ready within ${timeoutMs}ms`)); },
-      timeoutMs,
-    );
-
-    // Invoked by the image once globalThis.adf4j is installed.
-    globalThis.__adf4jOnReady = () => {
-      clearTimeout(timer);
-      const api = globalThis.adf4j;
-      if (!api || typeof api.convert !== 'function') {
-        cached = undefined;
-        rej(new Error('adf4j wasm reported ready but exposed no convert()'));
-        return;
-      }
-      res(api);
-    };
-
-    loadFirstAvailableImage(imageCandidates).catch((err) => {
-      clearTimeout(timer);
-      cached = undefined;
-      rej(err);
-    });
+/** @type {typeof import('./adf4j-wasm.d.ts').loadAdf4j} */
+export function loadAdf4j(options = {}) {
+  loading ??= load(options).catch((error) => {
+    loading = undefined;
+    throw error;
   });
-
-  return cached;
+  return loading;
 }
 
-function resolveImageCandidates(opts) {
-  const env = globalThis.process?.env ?? {};
-  if (opts.imageUrl) return [imageCandidate(opts.imageUrl, opts.wasmUrl)];
-  return [
-    imageCandidate(env.ADF4J_WASM_JS, env.ADF4J_WASM),
-    imageCandidate(localImageUrl, opts.wasmUrl ?? localWasmUrl),
-  ].filter(Boolean);
-}
-
-function imageCandidate(image, wasm) {
-  return image ? { image, wasm } : undefined;
-}
-
-async function loadFirstAvailableImage(candidates) {
-  let lastError;
-  for (const candidate of candidates) {
-    try {
-      await loadImage(candidate.image, candidate.wasm);
-      return;
-    } catch (err) {
-      lastError = err;
-    }
+async function load({ imageUrl, wasmUrl }) {
+  // Another copy of this module may have loaded it already.
+  if (globalThis.adf4j) {
+    return globalThis.adf4j;
   }
-  throw new Error(`could not load adf4j wasm image: ${lastError?.message ?? 'no candidates'}`);
+  // A service worker cannot load scripts later, so it imports the image itself.
+  if (!globalThis.AdfVM) {
+    await loadImage(String(imageUrl ?? bundledImage));
+  }
+  const config = new globalThis.AdfVM.Config();
+  // Without a path, the image looks for the module beside itself.
+  config.wasm_path = wasmPath(wasmUrl ?? (imageUrl ? undefined : bundledWasm));
+  await globalThis.AdfVM.run([], config);
+  if (!globalThis.adf4j) {
+    throw new Error('the adf4j wasm image did not start');
+  }
+  return globalThis.adf4j;
 }
 
-function loadImage(candidate, wasm) {
-  if (wasm) {
-    globalThis.__adf4jWasmPath = runtimeWasmPath(wasm);
-  }
-  if (typeof document !== 'undefined' && document.createElement) {
-    return loadBrowserScript(candidate);
-  }
-  return import(String(candidate));
+// Node reads the module with fs, which takes a file: URL as an object but not as a string.
+function wasmPath(location) {
+  return String(location ?? '').startsWith('file:') ? new URL(location) : location;
 }
 
-function runtimeWasmPath(wasm) {
-  if (!isNodeRuntime()) {
-    return String(wasm);
+function loadImage(url) {
+  if (typeof document === 'undefined') {
+    return import(url);
   }
-  try {
-    const url = wasm instanceof URL ? wasm : new URL(String(wasm));
-    if (url.protocol === 'file:') {
-      // On Windows the pathname is /C:/..., which is not a valid path until the slash goes.
-      return decodeURIComponent(url.pathname).replace(/^\/(?=[A-Za-z]:\/)/, '');
-    }
-  } catch {
-    // Not a URL: already a plain filesystem path.
-  }
-  return String(wasm);
-}
-
-function isNodeRuntime() {
-  return typeof process !== 'undefined' && process.versions?.node;
-}
-
-function loadBrowserScript(candidate) {
-  return new Promise((res, rej) => {
+  return new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = String(candidate);
-    script.async = true;
-    script.onload = () => res();
+    script.src = url;
+    script.onload = resolve;
     script.onerror = () => {
       script.remove();
-      rej(new Error(`could not load browser script ${script.src}`));
+      reject(new Error(`could not load browser script ${script.src}`));
     };
     document.head.append(script);
   });

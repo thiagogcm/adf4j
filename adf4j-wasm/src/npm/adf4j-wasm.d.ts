@@ -170,11 +170,13 @@ export interface Adf4jWasmApi {
 
 /** Options for loadAdf4j. `imageUrl`/`wasmUrl` override the bundled assets. */
 export interface LoadAdf4jOptions {
-  /** Milliseconds to wait for the module to signal ready. Defaults to 30000. */
-  timeoutMs?: number;
   imageUrl?: string | URL;
+  /** Defaults to `imageUrl` with `.wasm` after it. */
   wasmUrl?: string | URL;
 }
 
-/** Loads the WebAssembly module once and resolves to the API. Later calls reuse the same load. */
+/**
+ * Loads the WebAssembly module once and resolves to the API. Later calls reuse the same load, unless
+ * it failed.
+ */
 export function loadAdf4j(opts?: LoadAdf4jOptions): Promise<Adf4jWasmApi>;

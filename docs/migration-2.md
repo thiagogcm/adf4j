@@ -166,4 +166,4 @@ if (!result.ok) throw new Error(result.error);
 console.log(result.body);
 ```
 
-Use `loadAdf4j({ imageUrl, wasmUrl })` for custom assets, with file URLs in Node. The `imagePath`/`wasmPath` aliases are removed. An explicit image URL is authoritative; a failure does not silently load another image. A loader timeout can be retried.
+Use `loadAdf4j({ imageUrl, wasmUrl })` for custom assets, with file URLs in Node. The `imagePath`/`wasmPath` aliases and the `ADF4J_WASM_JS`/`ADF4J_WASM` environment variables are removed, and no other image is tried when yours fails. `timeoutMs` is removed too: a failed load rejects at once with its cause, and can be retried.

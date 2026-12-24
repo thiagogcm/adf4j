@@ -4,7 +4,7 @@ A GraalVM **Web Image** (WebAssembly) build of adf4j, callable directly from Jav
 
 ## Why a separate module
 
-GraalVM's wasm backend has **no stdin and only an in-memory filesystem**, so the `adf4j-cli` stdin/file contract can't be driven from a JS host. This module instead exposes a `convert(json, config?)` function returning a result object via the `@JS` helper pattern (the supported stand-in while `@JS.Export` is unimplemented in GraalVM 25). See `src/main/java/.../WasmBridge.java`.
+GraalVM's wasm backend has **no stdin and only an in-memory filesystem**, so the `adf4j-cli` stdin/file contract can't be driven from a JS host. This module instead exposes functions such as `convert(json, config?)`, which return a result object, via the `@JS` helper pattern (the supported stand-in while `@JS.Export` is unimplemented in GraalVM 25). See `src/main/java/.../WasmBridge.java`.
 
 ## Building
 
@@ -18,7 +18,7 @@ This module is **excluded from the default reactor** and only builds under the `
 Outputs:
 
 ```bash
-target/adf4j-wasm.js        # generated JS loader
+target/adf4j-wasm.js        # generated JS runtime
 target/adf4j-wasm.js.wasm   # the compiled module (~16 MB)
 ```
 
@@ -26,13 +26,15 @@ target/adf4j-wasm.js.wasm   # the compiled module (~16 MB)
 
 The published package wraps this output in a loader with one entry point for Node.js, Bun, Deno, and the browser. Its [README](src/npm/README.md) covers the API, the configuration, bundlers, and self-hosted assets.
 
-## Smoke test / example consumer
+The image is built with `-H:-AutoRunVM`. Evaluating `adf4j-wasm.js` only defines `globalThis.AdfVM`, and the loader runs it with the URL of the `.wasm`. That is why it can report a failed load, and why the Chrome extension can use the same loader in a service worker, which has to import the script itself.
 
-`src/test/js/` is a runnable Node consumer, used as the CI smoke test:
+## Smoke test
+
+`src/test/js/test.mjs` loads the assembled npm package by its name and checks its exports, its version, and its conversions:
 
 ```bash
-node adf4j-wasm/src/test/js/test.mjs              # assertions over the built wasm
-node adf4j-wasm/src/test/js/run.mjs [doc.json]    # convert a file to Markdown
+just wasm          # build the image
+just wasm-smoke    # assemble dist/npm/adf4j-wasm and test it
 ```
 
-CI (`.github/workflows/build-and-test.yml`, job `build-wasm`) builds the module on every push to `main` and every pull request, runs `test.mjs` against `target/`, and checks the npm package and the Chrome extension built from it.
+CI (`.github/workflows/build-and-test.yml`, job `build-wasm`) runs both on every push to `main` and every pull request, and then builds the Chrome extension from the package.

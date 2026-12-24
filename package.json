@@ -1,6 +1,5 @@
 {
   "name": "adf4j",
-  "version": "2.0.0-SNAPSHOT",
   "private": true,
   "description": "Repository-level Node tooling for adf4j.",
   "scripts": {

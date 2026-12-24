@@ -61,9 +61,9 @@ test:
 verify:
     {{mvn}} clean verify
 
-# Load the built WASM image from Node and assert it converts. Run `just wasm` first.
+# Assemble the npm package and test it from Node. Run `just wasm` first.
 [group('test')]
-wasm-smoke:
+wasm-smoke: wasm-npm
     node adf4j-wasm/src/test/js/test.mjs
 
 # --- Quality ------------------------------------------------------------------
@@ -80,34 +80,27 @@ format-check:
 
 # --- Package ------------------------------------------------------------------
 
-# Assemble + verify the npm package in dist/npm (current Maven version if omitted; run `just wasm` first).
+# Assemble the npm package in dist/npm/adf4j-wasm. Run `just wasm` first.
 [group('package')]
-wasm-npm version="":
-    #!/usr/bin/env bash
-    set -euo pipefail
-    version="{{version}}"
-    if [[ -z "$version" ]]; then
-        version="$({{mvn}} -q -pl adf4j-core help:evaluate -Dexpression=project.version -DforceStdout)"
-    fi
-    node adf4j-wasm/scripts/prepare-npm-package.mjs "$version" dist/npm/adf4j-wasm
-    node adf4j-wasm/scripts/verify-npm-package.mjs dist/npm/adf4j-wasm
+wasm-npm:
+    rm -rf dist/npm/adf4j-wasm
+    mkdir -p dist/npm
+    cp -R adf4j-wasm/src/npm dist/npm/adf4j-wasm
+    cp adf4j-wasm/target/adf4j-wasm.js adf4j-wasm/target/adf4j-wasm.js.wasm \
+        docs/schemas/v2/*.schema.json LICENSE dist/npm/adf4j-wasm/
 
 # Build the unpacked Chrome extension in adf4j-chrome-ext/dist.
 [group('package')]
-chrome-ext:
-    just wasm
-    just wasm-npm
-    just chrome-ext-from-dist
+chrome-ext: wasm wasm-npm chrome-ext-from-dist
 
 # Build the unpacked Chrome extension from an existing dist/npm/adf4j-wasm package.
 [group('package')]
 chrome-ext-from-dist:
-    node --run chrome-ext:test
-    node --run chrome-ext:build
+    node --run chrome-ext:verify
 
 # --- Release ------------------------------------------------------------------
 
-# Print the current Maven project version (consumed by CI and the recipes above).
+# Print the current Maven project version (consumed by CI).
 [group('release')]
 version:
     @{{mvn}} -q -pl adf4j-core help:evaluate -Dexpression=project.version -DforceStdout

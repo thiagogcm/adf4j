@@ -1,5 +1,7 @@
 package dev.nthings.adf4j.wasm;
 
+import static java.util.Objects.requireNonNull;
+
 import dev.nthings.adf4j.AdfAnalysis;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.MarkdownResult;
@@ -13,20 +15,16 @@ import java.util.function.Supplier;
 import org.graalvm.webimage.api.JS;
 import org.graalvm.webimage.api.JSString;
 
-/// Installs convert, analyze and version on globalThis.adf4j, then signals readiness.
+/// Installs convert, analyze and version on globalThis.adf4j, where the loader finds them.
 /// Invalid configuration yields the same result shape as the library and CLI.
 public final class WasmBridge {
 
-  private static final String UNKNOWN_VERSION = "unknown";
-  private static final String VERSION_RESOURCE = "/dev/nthings/adf4j/wasm/adf4j-wasm.properties";
-  private static final String VERSION_KEY = "version";
-  private static final String VERSION = loadVersion();
-
-  public static void main(String[] args) {
+  public static void main(String[] args) throws IOException {
+    var version = version();
     installApi(
         (json, config) -> JSString.of(run(json.asString(), config.asString(), false)),
         (json, config) -> JSString.of(run(json.asString(), config.asString(), true)),
-        () -> JSString.of(VERSION));
+        () -> JSString.of(version));
   }
 
   private static String run(String json, String config, boolean analyze) {
@@ -44,17 +42,11 @@ public final class WasmBridge {
             : options.toBuilder().build().convert(json, context));
   }
 
-  private static String loadVersion() {
-    var stream = WasmBridge.class.getResourceAsStream(VERSION_RESOURCE);
-    if (stream == null) {
-      return UNKNOWN_VERSION;
-    }
-    try (stream) {
+  private static String version() throws IOException {
+    try (var stream = WasmBridge.class.getResourceAsStream("adf4j-wasm.properties")) {
       var properties = new Properties();
-      properties.load(stream);
-      return properties.getProperty(VERSION_KEY, UNKNOWN_VERSION);
-    } catch (IOException failure) {
-      return UNKNOWN_VERSION;
+      properties.load(requireNonNull(stream));
+      return requireNonNull(properties.getProperty("version"));
     }
   }
 
@@ -62,19 +54,13 @@ public final class WasmBridge {
       args = {"convertFn", "analyzeFn", "versionFn"},
       value =
           """
-      const str = (value) => typeof value === 'string' ? value : value.asString();
-      const ctx = (value) =>
+      const text = (value) =>
         value == null ? '' : typeof value === 'string' ? value : String(JSON.stringify(value));
-      const api = (globalThis.adf4j ??= {});
-      Object.assign(api, {
-        convert: (json, config) => JSON.parse(str(convertFn(String(json ?? ''), ctx(config)))),
-        analyze: (json, config) => JSON.parse(str(analyzeFn(String(json ?? ''), ctx(config)))),
-        version: () => str(versionFn()),
-        ready: true
-      });
-      if (typeof globalThis.__adf4jOnReady === 'function') {
-        globalThis.__adf4jOnReady();
-      }
+      globalThis.adf4j = {
+        convert: (json, config) => JSON.parse(convertFn(String(json ?? ''), text(config))),
+        analyze: (json, config) => JSON.parse(analyzeFn(String(json ?? ''), text(config))),
+        version: () => versionFn()
+      };
       """)
   private static native void installApi(
       BiFunction<JSString, JSString, JSString> convertFn,
