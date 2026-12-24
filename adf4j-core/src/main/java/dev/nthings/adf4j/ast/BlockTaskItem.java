@@ -20,7 +20,7 @@ public record BlockTaskItem(Attributes attrs, List<AdfBlock> content, List<AdfMa
 
   /// `null` when unset or not a schema value; `attrs` holds the original text.
   public @Nullable TaskState state() {
-    return TaskState.fromValue(attrs.text("state"));
+    return AttributeValues.find(TaskState.values(), attrs.text("state"));
   }
 
   /// This node with a fixed `localId` in place of the generated one.

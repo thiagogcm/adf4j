@@ -11,15 +11,9 @@ final class ChildNodes {
   private ChildNodes() {}
 
   /// Children of the kind the schema expects. Accessors hide off-schema children here without
-  /// removing them from `content`, which is immutable, so the all-matching case shares that list.
-  @SuppressWarnings("unchecked")
+  /// removing them from `content`.
   static <T> List<T> ofType(List<? extends AdfNode> content, Class<T> type) {
-    for (var child : content) {
-      if (!type.isInstance(child)) {
-        return content.stream().filter(type::isInstance).map(type::cast).toList();
-      }
-    }
-    return (List<T>) content;
+    return content.stream().filter(type::isInstance).map(type::cast).toList();
   }
 
   /// `node` with each child replaced by its `mapper` answer, or removed when the answer is `null`.
@@ -69,25 +63,7 @@ final class ChildNodes {
       case TableRow n -> new TableRow(n.attrs(), blocks(n, content), n.marks());
       case TaskItem n -> new TaskItem(n.attrs(), inlines(n, content), n.marks());
       case TaskList n -> new TaskList(n.attrs(), blocks(n, content), n.marks());
-      case BlockCard _,
-          Date _,
-          EmbedCard _,
-          Emoji _,
-          Extension _,
-          HardBreak _,
-          InlineCard _,
-          InlineExtension _,
-          Media _,
-          MediaInline _,
-          Mention _,
-          Placeholder _,
-          Rule _,
-          Status _,
-          SyncBlock _,
-          Text _,
-          UnknownBlock _,
-          UnknownInline _ ->
-          node;
+      case AdfInline _, Extension _, Media _, Rule _, SyncBlock _, UnknownBlock _ -> node;
     };
   }
 

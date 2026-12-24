@@ -17,10 +17,6 @@ public sealed interface AdfCard extends AdfNode permits InlineCard, BlockCard, E
     return attrs().object("datasource").text("id");
   }
 
-  default @Nullable String localId() {
-    return attrs().text("localId");
-  }
-
   /// From `data.name`.
   default @Nullable String title() {
     return attrs().object("data").text("name");

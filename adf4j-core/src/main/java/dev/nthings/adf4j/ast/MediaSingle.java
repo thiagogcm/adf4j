@@ -42,7 +42,7 @@ public record MediaSingle(Attributes attrs, List<AdfBlock> content, List<AdfMark
 
   /// `null` when unset or not a schema value; `attrs` holds the original text.
   public @Nullable MediaLayout layout() {
-    return MediaLayout.fromValue(attrs.text("layout"));
+    return AttributeValues.find(MediaLayout.values(), attrs.text("layout"));
   }
 
   public @Nullable String widthType() {

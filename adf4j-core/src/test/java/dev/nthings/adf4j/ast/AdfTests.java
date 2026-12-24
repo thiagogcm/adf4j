@@ -240,7 +240,7 @@ class AdfTests {
 
   private static List<String> ids(AdfDocument document) {
     var tasks = (TaskList) document.content().getFirst();
-    return tasks.items().stream().map(item -> item.attrs().text("localId")).toList();
+    return tasks.items().stream().map(AdfNode::localId).toList();
   }
 
   @Test

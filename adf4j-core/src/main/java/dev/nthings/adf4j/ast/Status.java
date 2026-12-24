@@ -23,14 +23,10 @@ public record Status(Attributes attrs, List<AdfMark> marks)
 
   /// `null` when unset or not a schema value; `attrs` holds the original text.
   public @Nullable StatusColor color() {
-    return StatusColor.fromValue(attrs.text("color"));
+    return AttributeValues.find(StatusColor.values(), attrs.text("color"));
   }
 
   public @Nullable String style() {
     return attrs.text("style");
-  }
-
-  public @Nullable String localId() {
-    return attrs.text("localId");
   }
 }

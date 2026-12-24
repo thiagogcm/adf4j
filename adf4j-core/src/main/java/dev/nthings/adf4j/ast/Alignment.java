@@ -13,6 +13,6 @@ public record Alignment(Attributes attrs) implements ParagraphMark, HeadingMark 
 
   /// `null` when unset or not a schema value; `attrs` holds the original text.
   public @Nullable TextAlign align() {
-    return TextAlign.fromValue(attrs.text("align"));
+    return AttributeValues.find(TextAlign.values(), attrs.text("align"));
   }
 }

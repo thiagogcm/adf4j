@@ -149,7 +149,7 @@ The AST is a sealed hierarchy of immutable records:
 
 A record mirrors its JSON node. It stores the complete `attrs` as `Attributes`, its `content` in source order, and its `marks`, whether or not the schema allows them there. Typed accessors such as `Heading.level()` and `Table.rows()` are lenient views over that data: they coerce scalars, read closed value sets as enums, apply defaults, and hide off-schema children, without changing what is stored. `AdfMedia`, `AdfCard`, and `AdfExtension` define the accessors shared by several node types, such as `AdfMedia.sourceType()` for the media `type` attribute. Markdown policy stays in the renderer.
 
-Records defensively copy collections. `Adf` is the way to construct them: its factories supply the `attrs` a node requires, and `doc` derives the required `localId`s from each node's content, so rebuilding is deterministic. `Attributes` holds plain JSON values and normalizes numbers, so equal documents compare equal and numbers beyond `long` and `double` keep every digit.
+Records defensively copy collections. `Adf` is the way to construct them: its factories supply the `attrs` a node requires, and `LocalIds` derives the required `localId`s from each node's content, so rebuilding is deterministic. `Attributes` holds plain JSON values and normalizes numbers, so equal documents compare equal and numbers beyond `long` and `double` keep every digit.
 
 `AdfNode.walk`, `AdfDocument.nodeAt`, and `AdfDocument.rewrite` work on that structure alone: they visit every child that `content` holds, whether or not the schema allows it. `ChildNodes` is the one place that rebuilds a container with other children. The analyzer has its own walk, because it follows only the children that render.
 

@@ -17,11 +17,6 @@ public sealed interface AdfMedia extends AdfNode permits Media, MediaInline {
     return attrs().text("id");
   }
 
-  /// Editor-local node id; it never identifies a file.
-  default @Nullable String localId() {
-    return attrs().text("localId");
-  }
-
   /// The direct URL of `external` media.
   default @Nullable String url() {
     return attrs().text("url");

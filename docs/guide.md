@@ -510,7 +510,7 @@ if (parsed.isSuccess()) {
 
 Keep a `default` arm, or handle the `Unknown*` variants explicitly. New ADF node types can expand the sealed `permits` lists in future releases.
 
-A record keeps its node's complete `attrs`, `content`, and `marks`, so `AdfJson.write(doc)` writes a parsed document back without loss. Closed attribute sets read as the enums that [build them](#building-documents): `Panel.panelType()` is a `PanelType`, or `null` when the document states another value. `attrs().text("panelType")` still has the original text, and each enum converts with `value()` and `fromValue(...)`.
+A record keeps its node's complete `attrs`, `content`, and `marks`, so `AdfJson.write(doc)` writes a parsed document back without loss. Closed attribute sets read as the enums that [build them](#building-documents): `Panel.panelType()` is a `PanelType`, or `null` when the document states another value. `attrs().text("panelType")` still has the original text, and `value()` gives the spelling of a constant in ADF JSON.
 
 Typed accessors also hide off-schema children: `MediaSingle.media()` and `captions()`, `MediaGroup.items()`, and `TaskList.items()`, which returns `List<TaskListContent>` because it holds task items and nested task lists. `AdfMedia`, `AdfCard`, and `AdfExtension` carry the accessors shared across node types, and `AdfUnknown` covers `UnknownBlock`, `UnknownInline`, and `UnknownMark`, with `type()`, `attrs()`, and `rawJson()`.
 

@@ -29,7 +29,7 @@ public record Table(Attributes attrs, List<AdfBlock> content, List<AdfMark> mark
 
   /// `null` when unset or not a schema value; `attrs` holds the original text.
   public @Nullable TableLayout layout() {
-    return TableLayout.fromValue(attrs.text("layout"));
+    return AttributeValues.find(TableLayout.values(), attrs.text("layout"));
   }
 
   /// The {@link TableRow} children; other children stay only in `content`.

@@ -30,8 +30,8 @@ public record AdfDocument(int version, List<AdfBlock> content) implements AdfNod
 
   public AdfDocument append(List<? extends DocContent> blocks) {
     var appended = new ArrayList<>(content);
-    appended.addAll(Adf.withLocalIds(content, blocks));
-    return new AdfDocument(version, appended);
+    appended.addAll(blocks);
+    return new AdfDocument(version, LocalIds.fill(appended, content));
   }
 
   /// A copy in which `mapper` answers for every node below the root, children before their parent.
@@ -43,7 +43,7 @@ public record AdfDocument(int version, List<AdfBlock> content) implements AdfNod
   public AdfDocument rewrite(Function<? super AdfNode, ? extends @Nullable AdfNode> mapper) {
     Objects.requireNonNull(mapper, "mapper");
     var rewritten = (AdfDocument) rewriteBelow(this, mapper);
-    return new AdfDocument(version, Adf.withLocalIdsWhereChanged(content, rewritten.content()));
+    return new AdfDocument(version, LocalIds.fill(rewritten.content(), content));
   }
 
   private static AdfNode rewriteBelow(

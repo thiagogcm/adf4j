@@ -2,6 +2,7 @@ package dev.nthings.adf4j.ast;
 
 import java.util.List;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 
 /// Root of the ADF AST: a document, block, or inline. {@link AdfCard}, {@link AdfExtension}, and
 /// {@link AdfMedia} are views across blocks and inlines that share accessors. The sealed
@@ -18,6 +19,11 @@ public sealed interface AdfNode
   String type();
 
   Attributes attrs();
+
+  /// The id that an editor gives this node, unique in its document. It never identifies a file.
+  default @Nullable String localId() {
+    return attrs().text("localId");
+  }
 
   /// Children in source order, including any the schema would not allow. Empty for a leaf.
   default List<? extends AdfNode> content() {

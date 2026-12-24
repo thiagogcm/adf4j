@@ -32,8 +32,4 @@ public record Mention(Attributes attrs, List<AdfMark> marks)
   public @Nullable String accessLevel() {
     return attrs.text("accessLevel");
   }
-
-  public @Nullable String localId() {
-    return attrs.text("localId");
-  }
 }

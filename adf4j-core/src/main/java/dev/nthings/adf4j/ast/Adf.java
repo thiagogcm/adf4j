@@ -1,21 +1,13 @@
 package dev.nthings.adf4j.ast;
 
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
 import java.util.TreeMap;
-import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /// Builds ADF documents. Each factory returns the immutable AST record for its node, so a built
@@ -62,7 +54,7 @@ public final class Adf {
   }
 
   public static AdfDocument doc(List<? extends DocContent> content) {
-    return new AdfDocument(VERSION, withLocalIds(List.of(), content));
+    return new AdfDocument(VERSION, LocalIds.fill(content, List.of()));
   }
 
   public static Paragraph paragraph(InlineContent... content) {
@@ -91,7 +83,7 @@ public final class Adf {
   }
 
   public static Blockquote blockquote(BlockquoteContent first, BlockquoteContent... rest) {
-    return new Blockquote(Attributes.empty(), blocks(first, rest), List.of());
+    return blockquote(blocks(first, rest));
   }
 
   public static Blockquote blockquote(String text) {
@@ -111,8 +103,7 @@ public final class Adf {
   }
 
   public static Panel panel(PanelType type, PanelContent first, PanelContent... rest) {
-    var attrs = Attributes.empty().with("panelType", type.value());
-    return new Panel(attrs, blocks(first, rest), List.of());
+    return panel(type, blocks(first, rest));
   }
 
   public static Panel panel(PanelType type, String text) {
@@ -129,7 +120,7 @@ public final class Adf {
   }
 
   public static Expand expand(String title, ExpandContent first, ExpandContent... rest) {
-    return new Expand(title(title), blocks(first, rest), List.of());
+    return expand(title, blocks(first, rest));
   }
 
   public static Expand expand(String title, String text) {
@@ -143,7 +134,7 @@ public final class Adf {
   /// An {@link Expand} placed in a table cell or in another expand's content.
   public static NestedExpand nestedExpand(
       String title, NestedExpandContent first, NestedExpandContent... rest) {
-    return new NestedExpand(title(title), blocks(first, rest), List.of());
+    return nestedExpand(title, blocks(first, rest));
   }
 
   public static NestedExpand nestedExpand(String title, String text) {
@@ -156,7 +147,7 @@ public final class Adf {
   }
 
   public static BulletList bulletList(ListItem first, ListItem... rest) {
-    return new BulletList(Attributes.empty(), blocks(first, rest), List.of());
+    return bulletList(blocks(first, rest));
   }
 
   public static BulletList bulletList(List<ListItem> items) {
@@ -164,7 +155,7 @@ public final class Adf {
   }
 
   public static OrderedList orderedList(ListItem first, ListItem... rest) {
-    return new OrderedList(Attributes.empty(), blocks(first, rest), List.of());
+    return orderedList(blocks(first, rest));
   }
 
   public static OrderedList orderedList(List<ListItem> items) {
@@ -172,7 +163,7 @@ public final class Adf {
   }
 
   public static ListItem listItem(ListItemContent first, ListItemContent... rest) {
-    return new ListItem(Attributes.empty(), blocks(first, rest), List.of());
+    return listItem(blocks(first, rest));
   }
 
   public static ListItem listItem(String text) {
@@ -184,7 +175,7 @@ public final class Adf {
   }
 
   public static TaskList taskList(TaskListContent first, TaskListContent... rest) {
-    return new TaskList(Attributes.empty(), blocks(first, rest), List.of());
+    return taskList(blocks(first, rest));
   }
 
   public static TaskList taskList(List<? extends TaskListContent> items) {
@@ -205,7 +196,7 @@ public final class Adf {
 
   public static BlockTaskItem blockTaskItem(
       TaskState state, BlockTaskItemContent first, BlockTaskItemContent... rest) {
-    return new BlockTaskItem(task(state), blocks(first, rest), List.of());
+    return blockTaskItem(state, blocks(first, rest));
   }
 
   public static BlockTaskItem blockTaskItem(
@@ -214,7 +205,7 @@ public final class Adf {
   }
 
   public static DecisionList decisionList(DecisionItem first, DecisionItem... rest) {
-    return new DecisionList(Attributes.empty(), blocks(first, rest), List.of());
+    return decisionList(blocks(first, rest));
   }
 
   public static DecisionList decisionList(List<DecisionItem> items) {
@@ -234,7 +225,7 @@ public final class Adf {
   }
 
   public static Table table(TableRow first, TableRow... rest) {
-    return new Table(Attributes.empty(), blocks(first, rest), List.of());
+    return table(blocks(first, rest));
   }
 
   public static Table table(List<TableRow> rows) {
@@ -242,7 +233,7 @@ public final class Adf {
   }
 
   public static TableRow tableRow(TableCell first, TableCell... rest) {
-    return new TableRow(Attributes.empty(), blocks(first, rest), List.of());
+    return tableRow(blocks(first, rest));
   }
 
   public static TableRow tableRow(List<TableCell> cells) {
@@ -250,7 +241,7 @@ public final class Adf {
   }
 
   public static TableCell tableCell(TableCellContent first, TableCellContent... rest) {
-    return new TableCell(false, Attributes.empty(), blocks(first, rest), List.of());
+    return tableCell(blocks(first, rest));
   }
 
   public static TableCell tableCell(String text) {
@@ -262,7 +253,7 @@ public final class Adf {
   }
 
   public static TableCell tableHeader(TableCellContent first, TableCellContent... rest) {
-    return new TableCell(true, Attributes.empty(), blocks(first, rest), List.of());
+    return tableHeader(blocks(first, rest));
   }
 
   public static TableCell tableHeader(String text) {
@@ -283,7 +274,7 @@ public final class Adf {
   }
 
   public static MediaGroup mediaGroup(Media first, Media... rest) {
-    return new MediaGroup(Attributes.empty(), blocks(first, rest), List.of());
+    return mediaGroup(blocks(first, rest));
   }
 
   public static MediaGroup mediaGroup(List<Media> items) {
@@ -348,7 +339,7 @@ public final class Adf {
   /// A column taking `width` percent of its section.
   public static LayoutColumn layoutColumn(
       double width, LayoutColumnContent first, LayoutColumnContent... rest) {
-    return new LayoutColumn(width(width), blocks(first, rest), List.of());
+    return layoutColumn(width, blocks(first, rest));
   }
 
   public static LayoutColumn layoutColumn(
@@ -368,7 +359,8 @@ public final class Adf {
 
   public static BodiedExtension bodiedExtension(
       String type, String key, BodiedExtensionContent first, BodiedExtensionContent... rest) {
-    return new BodiedExtension(extensionAttrs(type, key), blocks(first, rest), List.of());
+    return new BodiedExtension(
+        extensionAttrs(type, key), List.copyOf(blocks(first, rest)), List.of());
   }
 
   public static BodiedExtension bodiedExtension(
@@ -377,8 +369,7 @@ public final class Adf {
       Map<String, ?> parameters,
       BodiedExtensionContent first,
       BodiedExtensionContent... rest) {
-    return new BodiedExtension(
-        extensionAttrs(type, key, parameters), blocks(first, rest), List.of());
+    return bodiedExtension(type, key, parameters, blocks(first, rest));
   }
 
   public static BodiedExtension bodiedExtension(
@@ -413,7 +404,7 @@ public final class Adf {
 
   public static BodiedSyncBlock bodiedSyncBlock(
       String resourceId, BodiedSyncBlockContent first, BodiedSyncBlockContent... rest) {
-    return new BodiedSyncBlock(sync(resourceId), blocks(first, rest), List.of());
+    return bodiedSyncBlock(resourceId, blocks(first, rest));
   }
 
   public static BodiedSyncBlock bodiedSyncBlock(
@@ -555,8 +546,8 @@ public final class Adf {
     };
   }
 
-  private static List<AdfBlock> blocks(AdfBlock first, AdfBlock[] rest) {
-    var blocks = new ArrayList<AdfBlock>(rest.length + 1);
+  private static <T extends AdfBlock> List<T> blocks(T first, T[] rest) {
+    var blocks = new ArrayList<T>(rest.length + 1);
     blocks.add(first);
     blocks.addAll(Arrays.asList(rest));
     return blocks;
@@ -617,7 +608,7 @@ public final class Adf {
   }
 
   // `Map.of` iteration order is salted per JVM run and would change the written JSON.
-  private static Map<String, @Nullable Object> sorted(Map<?, ?> map) {
+  static Map<String, @Nullable Object> sorted(Map<?, ?> map) {
     var sorted = new TreeMap<String, @Nullable Object>();
     map.forEach((key, value) -> sorted.put(String.valueOf(key), sortedValue(value)));
     return sorted;
@@ -629,99 +620,5 @@ public final class Adf {
       case List<?> list -> list.stream().map(Adf::sortedValue).toList();
       case null, default -> value;
     };
-  }
-
-  /// `added` with `localId`s filled in. Each new id avoids every id in `existing` or `added`.
-  static List<AdfBlock> withLocalIds(
-      List<? extends AdfBlock> existing, List<? extends AdfBlock> added) {
-    var ids = new LocalIds();
-    existing.forEach(ids::reserve);
-    added.forEach(ids::reserve);
-    return added.stream().map(ids::assign).toList();
-  }
-
-  /// `rewritten` with `localId`s filled in, except in the very blocks that `original` holds.
-  static List<AdfBlock> withLocalIdsWhereChanged(
-      List<AdfBlock> original, List<AdfBlock> rewritten) {
-    var unchanged = Collections.newSetFromMap(new IdentityHashMap<AdfBlock, Boolean>());
-    unchanged.addAll(original);
-    var ids = new LocalIds();
-    rewritten.forEach(ids::reserve);
-    return rewritten.stream()
-        .map(block -> unchanged.contains(block) ? block : ids.assign(block))
-        .toList();
-  }
-
-  // Ids are assigned in document order, so an item's occurrence stays stable. Nodes are rebuilt:
-  // records are immutable, and only the document sees every item.
-  private static final class LocalIds {
-
-    private final Set<String> used = new HashSet<>();
-    private final Map<String, Integer> occurrences = new HashMap<>();
-
-    void reserve(AdfNode node) {
-      node.walk()
-          .map(child -> child.attrs().text("localId"))
-          .filter(Objects::nonNull)
-          .forEach(used::add);
-    }
-
-    AdfBlock assign(AdfBlock block) {
-      return (AdfBlock) assignBelow(identified(block));
-    }
-
-    private AdfNode assignBelow(AdfNode node) {
-      return ChildNodes.map(node, child -> child instanceof AdfBlock block ? assign(block) : child);
-    }
-
-    private AdfBlock identified(AdfBlock block) {
-      return switch (block) {
-        case TaskList n -> new TaskList(id(n, n.type()), n.content(), n.marks());
-        case DecisionList n -> new DecisionList(id(n, n.type()), n.content(), n.marks());
-        case TaskItem n -> new TaskItem(id(n, identity(n)), n.content(), n.marks());
-        case DecisionItem n -> new DecisionItem(id(n, identity(n)), n.content(), n.marks());
-        case BlockTaskItem n -> new BlockTaskItem(id(n, identity(n)), n.content(), n.marks());
-        case SyncBlock n -> new SyncBlock(id(n, n.type() + n.resourceId()), n.marks());
-        case BodiedSyncBlock n ->
-            new BodiedSyncBlock(id(n, n.type() + n.resourceId()), n.content(), n.marks());
-        default -> block;
-      };
-    }
-
-    private Attributes id(AdfNode node, String identity) {
-      if (node.attrs().text("localId") != null) {
-        return node.attrs();
-      }
-      String id;
-      do {
-        var occurrence = occurrences.merge(identity, 1, Integer::sum);
-        var name = identity + "#" + occurrence;
-        id = UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)).toString();
-      } while (!used.add(id));
-      return node.attrs().with("localId", id);
-    }
-
-    // Identity is the children, not the state, which ticking an item changes.
-    private static String identity(AdfNode node) {
-      var identity = new StringBuilder(node.type());
-      node.content().forEach(child -> describe(child, identity));
-      return identity.toString();
-    }
-
-    // Spelled out rather than toString, so a generated id doesn't depend on how a record prints.
-    private static void describe(AdfNode node, StringBuilder out) {
-      out.append('(').append(node.type()).append(sorted(node.attrs().values()));
-      switch (node) {
-        case Text text -> out.append(text.text());
-        case UnknownBlock unknown -> out.append(unknown.rawJson());
-        case UnknownInline unknown -> out.append(unknown.rawJson());
-        default -> {}
-      }
-      for (var mark : node.marks()) {
-        out.append(mark.type()).append(sorted(mark.attrs().values()));
-      }
-      node.content().forEach(child -> describe(child, out));
-      out.append(')');
-    }
   }
 }

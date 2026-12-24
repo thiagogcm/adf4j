@@ -26,6 +26,6 @@ public record Panel(Attributes attrs, List<AdfBlock> content, List<AdfMark> mark
 
   /// `null` when unset or not a schema value; `attrs` holds the original text.
   public @Nullable PanelType panelType() {
-    return PanelType.fromValue(attrs.text("panelType"));
+    return AttributeValues.find(PanelType.values(), attrs.text("panelType"));
   }
 }

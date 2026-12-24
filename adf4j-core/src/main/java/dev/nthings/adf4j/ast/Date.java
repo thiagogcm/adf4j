@@ -21,8 +21,4 @@ public record Date(Attributes attrs, List<AdfMark> marks)
   public @Nullable String timestamp() {
     return attrs.text("timestamp");
   }
-
-  public @Nullable String localId() {
-    return attrs.text("localId");
-  }
 }
