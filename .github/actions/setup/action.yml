@@ -1,0 +1,42 @@
+name: Set up the build
+description: Installs GraalVM and just, plus Node.js and Binaryen for the WASM image. Check out the repository first.
+
+inputs:
+  wasm:
+    description: Also install what the WASM image needs.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up GraalVM JDK 25
+      uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
+      with:
+        java-version: "25"
+        distribution: "graalvm"
+        github-token: ${{ github.token }}
+        cache: "maven"
+        native-image-job-reports: ${{ inputs.wasm }}
+
+    - name: Install just
+      uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+      with:
+        just-version: "1.53.0"
+
+    - name: Set up Node.js 24
+      if: inputs.wasm == 'true'
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: "24"
+
+    # GraalVM's WASM backend needs `wasm-as` from Binaryen >= 119; Ubuntu's apt build is older.
+    - name: Install Binaryen (wasm-as)
+      if: inputs.wasm == 'true'
+      shell: bash
+      run: |
+        BINARYEN=version_130
+        curl -fsSL -o /tmp/binaryen.tar.gz \
+          "https://github.com/WebAssembly/binaryen/releases/download/${BINARYEN}/binaryen-${BINARYEN}-x86_64-linux.tar.gz"
+        tar -xzf /tmp/binaryen.tar.gz -C /tmp
+        echo "/tmp/binaryen-${BINARYEN}/bin" >> "$GITHUB_PATH"
+        /tmp/binaryen-${BINARYEN}/bin/wasm-as --version

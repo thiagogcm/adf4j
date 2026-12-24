@@ -46,18 +46,8 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Set up GraalVM JDK 25
-        uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
-        with:
-          java-version: "25"
-          distribution: "graalvm"
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: "maven"
-
-      - name: Install just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
-        with:
-          just-version: "1.53.0"
+      - name: Set up the build
+        uses: ./.github/actions/setup
 
       - name: Compute versions
         id: versions
@@ -125,18 +115,8 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.sha }}
 
-      - name: Set up GraalVM JDK 25
-        uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
-        with:
-          java-version: "25"
-          distribution: "graalvm"
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: "maven"
-
-      - name: Install just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
-        with:
-          just-version: "1.53.0"
+      - name: Set up the build
+        uses: ./.github/actions/setup
 
       # Dry runs skip the commit, so set the version ephemerally here.
       - name: Set release version (dry run)
@@ -195,62 +175,33 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.sha }}
 
-      - name: Set up GraalVM JDK 25
-        uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
+      - name: Set up the build
+        uses: ./.github/actions/setup
         with:
-          java-version: "25"
-          distribution: "graalvm"
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: "maven"
-          native-image-job-reports: "true"
-
-      - name: Install just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
-        with:
-          just-version: "1.53.0"
+          wasm: "true"
 
       - name: Set release version (dry run)
         if: inputs.dryRun
         run: just set-version ${{ needs.prepare.outputs.releaseVersion }}
 
-      # GraalVM's WASM backend needs `wasm-as` from Binaryen >= 119; Ubuntu's apt build is older.
-      - name: Install Binaryen (wasm-as)
-        shell: bash
-        run: |
-          BINARYEN=version_130
-          curl -fsSL -o /tmp/binaryen.tar.gz \
-            "https://github.com/WebAssembly/binaryen/releases/download/${BINARYEN}/binaryen-${BINARYEN}-x86_64-linux.tar.gz"
-          tar -xzf /tmp/binaryen.tar.gz -C /tmp
-          echo "/tmp/binaryen-${BINARYEN}/bin" >> "$GITHUB_PATH"
-          /tmp/binaryen-${BINARYEN}/bin/wasm-as --version
-
       - name: Build WASM (web image)
         run: just wasm
 
-      - name: Smoke-test the wasm from Node
+      - name: Assemble and test the npm package
         run: just wasm-smoke
 
       - name: Package npm library
         shell: bash
         run: |
           VERSION="${{ needs.prepare.outputs.releaseVersion }}"
-          PKG="dist/npm/adf4j-wasm"
-          just wasm-npm "$VERSION"
-          TARBALL=$(npm pack "$PKG" --pack-destination dist --json | node -e "let s=''; process.stdin.on('data', d => s += d); process.stdin.on('end', () => process.stdout.write(JSON.parse(s)[0].filename));")
+          TARBALL=$(npm pack ./dist/npm/adf4j-wasm --pack-destination dist)
           mv "dist/${TARBALL}" "dist/adf4j-wasm-npm-${VERSION}.tgz"
 
       - name: Package WASM bundle
         run: |
           VERSION="${{ needs.prepare.outputs.releaseVersion }}"
           NAME="adf4j-wasm-${VERSION}"
-          mkdir -p "dist/${NAME}"
-          cp adf4j-wasm/target/adf4j-wasm.js "dist/${NAME}/"
-          cp adf4j-wasm/target/adf4j-wasm.js.wasm "dist/${NAME}/"
-          cp adf4j-wasm/src/npm/adf4j-wasm.mjs "dist/${NAME}/"
-          cp adf4j-wasm/src/test/js/run.mjs "dist/${NAME}/"
-          cp adf4j-wasm/src/test/js/test.mjs "dist/${NAME}/"
-          cp adf4j-wasm/src/test/js/sample.adf.json "dist/${NAME}/"
-          cp LICENSE README.md "dist/${NAME}/"
+          cp -R dist/npm/adf4j-wasm "dist/${NAME}"
           (cd dist && zip -r "${NAME}.zip" "${NAME}" >/dev/null)
           rm -rf "dist/${NAME}"
 
@@ -281,18 +232,8 @@ jobs:
           ref: ${{ needs.prepare.outputs.sha }}
           fetch-depth: 0 # JReleaser needs full history for the changelog
 
-      - name: Set up GraalVM JDK 25
-        uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
-        with:
-          java-version: "25"
-          distribution: "graalvm"
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: "maven"
-
-      - name: Install just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
-        with:
-          just-version: "1.53.0"
+      - name: Set up the build
+        uses: ./.github/actions/setup
 
       - name: Set release version (dry run)
         if: inputs.dryRun
@@ -389,18 +330,8 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Set up GraalVM JDK 25
-        uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
-        with:
-          java-version: "25"
-          distribution: "graalvm"
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: "maven"
-
-      - name: Install just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
-        with:
-          just-version: "1.53.0"
+      - name: Set up the build
+        uses: ./.github/actions/setup
 
       - name: Bump POM to next development version and commit
         shell: bash

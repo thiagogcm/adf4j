@@ -12,6 +12,7 @@ on:
       - "adf4j-markdown/**"
       - "adf4j-validation/**"
       - "pom.xml"
+      - ".github/actions/**"
       - ".github/workflows/snapshot.yml"
       - "jreleaser.yml"
   workflow_dispatch:
@@ -34,18 +35,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up GraalVM JDK 25
-        uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
-        with:
-          java-version: "25"
-          distribution: "graalvm"
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: "maven"
-
-      - name: Install just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
-        with:
-          just-version: "1.53.0"
+      - name: Set up the build
+        uses: ./.github/actions/setup
 
       - name: Resolve version
         id: v
