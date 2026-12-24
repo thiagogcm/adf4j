@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.core.JacksonException;
 
 /// The only {@link Diagnostic}. Starts from {@link #of} and gains facts through the `with` methods.
 public record DiagnosticRecord(
@@ -27,6 +28,21 @@ public record DiagnosticRecord(
   /// An occurrence without impact, details or cause.
   public static DiagnosticRecord of(Code code, String path, String message) {
     return new DiagnosticRecord(code, Impact.NONE, path, message, Map.of(), null);
+  }
+
+  /// An occurrence for text that is not readable as JSON. The message, which starts with `problem`,
+  /// and the `line` and `column` details say where when the reader knows.
+  public static DiagnosticRecord unreadableJson(Code code, String problem, RuntimeException cause) {
+    var location = cause instanceof JacksonException unreadable ? unreadable.getLocation() : null;
+    if (location == null || location.getLineNr() < 1) {
+      return of(code, "", problem + ".").withCause(cause);
+    }
+    var line = String.valueOf(location.getLineNr());
+    var column = String.valueOf(location.getColumnNr());
+    return of(code, "", problem + " at line " + line + ", column " + column + ".")
+        .withDetail("line", line)
+        .withDetail("column", column)
+        .withCause(cause);
   }
 
   public DiagnosticRecord withImpact(Impact value) {

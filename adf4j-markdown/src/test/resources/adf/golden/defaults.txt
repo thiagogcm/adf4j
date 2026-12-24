@@ -5456,7 +5456,7 @@ headings: [OutlineHeading{level=1, text=x, anchor=x}]
 ### number-attr-unparseable-exponent
 body:
 warnings: false
-diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload.|{column=84, line=1}
+diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload at line 1, column 84.|{column=84, line=1}
 unresolved: []
 pages: []
 links: []
@@ -5777,7 +5777,7 @@ headings: []
 ### number-media-width-unparseable-exponent
 body:
 warnings: false
-diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload.|{column=156, line=1}
+diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload at line 1, column 156.|{column=156, line=1}
 unresolved: []
 pages: []
 links: []
@@ -5909,7 +5909,7 @@ headings: []
 ### number-parameters-unparseable-exponent
 body:
 warnings: false
-diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload.|{column=173, line=1}
+diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload at line 1, column 173.|{column=173, line=1}
 unresolved: []
 pages: []
 links: []
@@ -6051,7 +6051,7 @@ headings: []
 ### number-unknown-node-unparseable-exponent
 body:
 warnings: false
-diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload.|{column=82, line=1}
+diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload at line 1, column 82.|{column=82, line=1}
 unresolved: []
 pages: []
 links: []
@@ -7645,7 +7645,7 @@ headings: []
 ### shape-invalid-json
 body:
 warnings: false
-diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload.|{column=15, line=1}
+diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload at line 1, column 15.|{column=15, line=1}
 unresolved: []
 pages: []
 links: []
@@ -7810,7 +7810,7 @@ headings: []
 ### shape-root-trailing-garbage
 body:
 warnings: false
-diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload.|{column=41, line=1}
+diagnostic: INVALID_JSON|ERROR|NONE||Failed to parse ADF JSON payload at line 1, column 41.|{column=41, line=1}
 unresolved: []
 pages: []
 links: []

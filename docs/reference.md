@@ -215,7 +215,7 @@ These describe the input, so their impact is always `NONE`.
 | `UNSUPPORTED_VERSION` | `WARNING` | Root `version` is not `1`; parsing continues best effort. | `version` |
 | `UNPRESERVED_JSON` | `WARNING` | Malformed JSON has no place in the AST and would be lost on write; rendering is unaffected. A `version` that isn't the integer it reads as, such as `"1"` or `1.5`, is one case. | `type`, `field` |
 | `SCHEMA_VIOLATION` | `ERROR` | `AdfValidation` found content that the ADF schema rejects. The schema often allows several forms of a node, and only the errors of the closest one are reported. | `keyword` |
-| `INVALID_OPTIONS` | `ERROR` | The [portable configuration](#portable-configuration) is malformed. `path()` points into the configuration, not into the document. | |
+| `INVALID_OPTIONS` | `ERROR` | The [portable configuration](#portable-configuration) is malformed. `path()` points into the configuration, not into the document. | `line`, `column` when it is not readable as JSON |
 
 Any parse `ERROR` means no document: `ParseResult.isSuccess()` is false and the body is empty.
 

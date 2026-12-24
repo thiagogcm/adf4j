@@ -103,18 +103,8 @@ public final class AdfParsingService {
 
   // A number beyond what the reader can hold surfaces as NumberFormatException.
   private static List<Diagnostic> invalidJson(RuntimeException exception) {
-    var diagnostic =
-        DiagnosticRecord.of(Diagnostic.Code.INVALID_JSON, "", "Failed to parse ADF JSON payload.")
-            .withCause(exception);
-    if (exception instanceof JacksonException unreadable) {
-      var location = unreadable.getLocation();
-      if (location != null && location.getLineNr() > 0) {
-        diagnostic =
-            diagnostic
-                .withDetail("line", String.valueOf(location.getLineNr()))
-                .withDetail("column", String.valueOf(location.getColumnNr()));
-      }
-    }
-    return List.of(diagnostic);
+    return List.of(
+        DiagnosticRecord.unreadableJson(
+            Diagnostic.Code.INVALID_JSON, "Failed to parse ADF JSON payload", exception));
   }
 }

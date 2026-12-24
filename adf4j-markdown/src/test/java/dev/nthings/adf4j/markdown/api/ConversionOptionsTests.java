@@ -5,6 +5,7 @@ import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static org.assertj.core.api.Assertions.entry;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.networknt.schema.Schema;
@@ -192,12 +193,15 @@ class ConversionOptionsTests {
   @Test
   void malformed_json_is_an_invalid_configuration() {
     assertThatExceptionOfType(AdfException.class)
-        .isThrownBy(() -> ConversionOptions.fromJson("{"))
-        .withMessageStartingWith("Invalid configuration: ")
+        .isThrownBy(() -> ConversionOptions.fromJson("{\n  markdown: {}}"))
+        .withMessage("Invalid configuration: not readable as JSON at line 2, column 3.")
         .satisfies(
-            failure ->
-                assertThat(failure.diagnostics().getFirst().cause())
-                    .isInstanceOf(JacksonException.class));
+            failure -> {
+              var diagnostic = failure.diagnostics().getFirst();
+              assertThat(diagnostic.details())
+                  .containsExactly(entry("line", "2"), entry("column", "3"));
+              assertThat(diagnostic.cause()).isInstanceOf(JacksonException.class);
+            });
   }
 
   @Test
