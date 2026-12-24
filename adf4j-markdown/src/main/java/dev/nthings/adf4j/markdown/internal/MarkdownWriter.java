@@ -11,6 +11,9 @@ record MarkdownWriter(boolean escapeParentheses) {
   // Both ordered-list delimiters; ")" reaches here only when parentheses are not escaped.
   private static final Pattern LEADING_ORDERED_MARKER = Pattern.compile("^(\\d+)([.)])");
 
+  // Under a line of text, such a line makes that text a heading.
+  private static final Pattern SETEXT_UNDERLINE = Pattern.compile("=+[ \t]*");
+
   /// Backslash-escapes CommonMark inline punctuation. Neutralises a leading block marker on the
   /// first line when `atLineStart`, and on every later line. An intra-word `_` stays literal:
   /// CommonMark never treats it as emphasis. Escapes `(`/`)` only when `escapeParentheses`, and
@@ -118,6 +121,9 @@ record MarkdownWriter(boolean escapeParentheses) {
     // '*' is already inline-escaped; only '-' and '+' remain.
     var first = rest.charAt(0);
     if (first == '#' || first == '>' || first == '-' || first == '+') {
+      return prefix + "\\" + rest;
+    }
+    if (first == '=' && SETEXT_UNDERLINE.matcher(rest).matches()) {
       return prefix + "\\" + rest;
     }
     // The matched delimiter is escaped, so the digits do not open a list.
