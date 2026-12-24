@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -30,12 +30,12 @@ class AttachmentsMacroOptionsTests {
       }
       """;
 
-  private static final List<AttachmentReference> INVENTORY =
+  private static final List<AttachmentEntry> INVENTORY =
       List.of(
-          new AttachmentReference("file-1", "spec.pdf", "application/pdf"),
-          new AttachmentReference("file-2", "diagram.png", "image/png"));
+          AttachmentEntry.of("file-1").withTitle("spec.pdf").withMediaType("application/pdf"),
+          AttachmentEntry.of("file-2").withTitle("diagram.png").withMediaType("image/png"));
 
-  private static ConversionOptions withInventory(List<AttachmentReference> references) {
+  private static ConversionOptions withInventory(List<AttachmentEntry> references) {
     return ConversionOptions.defaults().withAttachments(references);
   }
 
@@ -94,8 +94,8 @@ class AttachmentsMacroOptionsTests {
   void a_title_less_entry_is_listed_and_referenced_under_its_file_id() {
     var inventory =
         List.of(
-            new AttachmentReference("file-1", null, null, "https://cdn.example.com/1"),
-            new AttachmentReference("file-2", "  ", null));
+            AttachmentEntry.of("file-1").withDownloadUrl("https://cdn.example.com/1"),
+            AttachmentEntry.of("file-2").withTitle("  "));
     var converter = AdfToMarkdown.with(withInventory(inventory));
 
     var result = converter.convert(ATTACHMENTS_MACRO);
@@ -112,8 +112,10 @@ class AttachmentsMacroOptionsTests {
   void attachments_sharing_a_title_are_both_listed() {
     var inventory =
         List.of(
-            new AttachmentReference("file-1", "report.pdf", "application/pdf"),
-            new AttachmentReference("file-2", " REPORT.pdf ", "application/pdf"));
+            AttachmentEntry.of("file-1").withTitle("report.pdf").withMediaType("application/pdf"),
+            AttachmentEntry.of("file-2")
+                .withTitle(" REPORT.pdf ")
+                .withMediaType("application/pdf"));
 
     var result = AdfToMarkdown.with(withInventory(inventory)).convert(ATTACHMENTS_MACRO);
 
@@ -129,6 +131,6 @@ class AttachmentsMacroOptionsTests {
   void without_a_context_the_macro_contributes_no_attachment_refs() {
     var metadata = AdfToMarkdown.create().analyze(AdfJson.parse(ATTACHMENTS_MACRO)).metadata();
 
-    assertThat(metadata.attachmentRefs()).isEmpty();
+    assertThat(metadata.attachments()).isEmpty();
   }
 }

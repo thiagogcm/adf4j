@@ -1,21 +1,22 @@
 package dev.nthings.adf4j.metadata;
 
+import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
 import org.jspecify.annotations.Nullable;
 
-/// An attachment the document embeds or links.
-///
-/// `fileId` is the durable download ID. `title` is the file name when known. `mediaType` is set
-/// explicitly or inferred from the extension, and is null when unknown. `downloadUrl` is the real
-/// URL or path, and is null when unknown. A non-null `downloadUrl` is the default link destination
-/// and needs no resolver. Inventory entries from `ConversionOptions.withAttachments` are keyed by
-/// `fileId`; `title` is optional.
-public record AttachmentReference(
-    String fileId,
-    @Nullable String title,
-    @Nullable String mediaType,
-    @Nullable String downloadUrl) {
+/// A file that the document embeds or links. Only the library creates it, from the document and
+/// the matching {@link dev.nthings.adf4j.options.AttachmentEntry}.
+public sealed interface AttachmentReference permits AttachmentReferenceRecord {
 
-  public AttachmentReference(String fileId, @Nullable String title, @Nullable String mediaType) {
-    this(fileId, title, mediaType, null);
-  }
+  /// The durable download id.
+  String fileId();
+
+  /// The file name, or `null` when unknown.
+  @Nullable String title();
+
+  /// The stated media type, or one inferred from the file extension. `null` when unknown.
+  @Nullable String mediaType();
+
+  /// The inventory's URL or path, or `null` when unknown. It is the link destination unless a
+  /// resolver answers.
+  @Nullable String downloadUrl();
 }

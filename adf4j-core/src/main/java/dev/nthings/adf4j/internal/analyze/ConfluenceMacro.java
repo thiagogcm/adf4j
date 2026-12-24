@@ -101,7 +101,9 @@ public sealed interface ConfluenceMacro {
       return new Other();
     }
     var name = Strings.trimToNull(params.value("name"));
-    return new ExcerptInclude(new ExcerptIncludeReference(page, name, params.values()));
+    var named = new LinkedHashMap<>(params.values());
+    named.remove("");
+    return new ExcerptInclude(new ExcerptIncludeReference(page, name, named));
   }
 
   // Migration macros keep the media identity under `parameters`, not `macroParams`. It always

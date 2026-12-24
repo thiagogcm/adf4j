@@ -1,6 +1,6 @@
 package dev.nthings.adf4j.internal;
 
-import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -19,25 +19,23 @@ public final class AttachmentInventory {
       new AttachmentInventory(false, Map.of(), Map.of());
 
   private final boolean known;
-  private final Map<String, AttachmentReference> byFileId;
-  private final Map<String, AttachmentReference> byTitle;
+  private final Map<String, AttachmentEntry> byFileId;
+  private final Map<String, AttachmentEntry> byTitle;
 
   private AttachmentInventory(
-      boolean known,
-      Map<String, AttachmentReference> byFileId,
-      Map<String, AttachmentReference> byTitle) {
+      boolean known, Map<String, AttachmentEntry> byFileId, Map<String, AttachmentEntry> byTitle) {
     this.known = known;
     this.byFileId = byFileId;
     this.byTitle = byTitle;
   }
 
   /// `null` means the caller gave no inventory.
-  public static AttachmentInventory from(@Nullable List<AttachmentReference> attachments) {
+  public static AttachmentInventory from(@Nullable List<AttachmentEntry> attachments) {
     if (attachments == null) {
       return UNKNOWN;
     }
-    var byFileId = new LinkedHashMap<String, AttachmentReference>();
-    var byTitle = new LinkedHashMap<String, AttachmentReference>();
+    var byFileId = new LinkedHashMap<String, AttachmentEntry>();
+    var byTitle = new LinkedHashMap<String, AttachmentEntry>();
     for (var attachment : attachments) {
       var fileId = normalized(attachment.fileId());
       if (fileId != null && byFileId.putIfAbsent(fileId, attachment) == null) {
@@ -56,20 +54,20 @@ public final class AttachmentInventory {
   }
 
   /// Every entry in document order.
-  public Collection<AttachmentReference> entries() {
+  public Collection<AttachmentEntry> entries() {
     return Collections.unmodifiableCollection(byFileId.values());
   }
 
-  public @Nullable AttachmentReference byFileId(@Nullable String fileId) {
+  public @Nullable AttachmentEntry byFileId(@Nullable String fileId) {
     return lookup(byFileId, fileId);
   }
 
-  public @Nullable AttachmentReference byTitle(@Nullable String title) {
+  public @Nullable AttachmentEntry byTitle(@Nullable String title) {
     return lookup(byTitle, title);
   }
 
-  private static @Nullable AttachmentReference lookup(
-      Map<String, AttachmentReference> index, @Nullable String key) {
+  private static @Nullable AttachmentEntry lookup(
+      Map<String, AttachmentEntry> index, @Nullable String key) {
     var normalized = normalized(key);
     return normalized == null ? null : index.get(normalized);
   }

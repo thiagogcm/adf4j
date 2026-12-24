@@ -9,7 +9,7 @@ import dev.nthings.adf4j.markdown.ExcerptResolver;
 import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import dev.nthings.adf4j.markdown.TableFallback;
-import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.AttachmentResolver;
 import dev.nthings.adf4j.options.ExcerptContentResolver;
 import dev.nthings.adf4j.options.MediaResolver;
@@ -29,9 +29,7 @@ class ConversionOptionsTests {
   void attachments_distinguish_unknown_from_empty_and_are_copied_in_order() {
     var attachments =
         new ArrayList<>(
-            List.of(
-                new AttachmentReference("b", "b.pdf", null),
-                new AttachmentReference("a", null, null)));
+            List.of(AttachmentEntry.of("b").withTitle("b.pdf"), AttachmentEntry.of("a")));
     var options = ConversionOptions.defaults().withAttachments(attachments);
     var expected = List.copyOf(attachments);
 
@@ -64,7 +62,7 @@ class ConversionOptionsTests {
     ExcerptContentResolver excerptContent = reference -> null;
     ExcerptResolver excerpt = reference -> "e";
     ExtensionRenderer extension = node -> ExtensionOutput.replace("x");
-    var attachments = List.of(new AttachmentReference("a", "a.pdf", null));
+    var attachments = List.of(AttachmentEntry.of("a").withTitle("a.pdf"));
 
     var options =
         ConversionOptions.defaults()

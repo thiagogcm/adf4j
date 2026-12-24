@@ -1,7 +1,7 @@
 package dev.nthings.adf4j.markdown;
 
 import dev.nthings.adf4j.markdown.internal.ConversionConfig;
-import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.AttachmentResolver;
 import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.ExcerptContentResolver;
@@ -110,11 +110,11 @@ public record ConversionOptions(
     return withMarkdown(markdown.withEscapeParentheses(value));
   }
 
-  public @Nullable List<AttachmentReference> attachments() {
+  public @Nullable List<AttachmentEntry> attachments() {
     return context.attachments();
   }
 
-  public ConversionOptions withAttachments(@Nullable List<AttachmentReference> value) {
+  public ConversionOptions withAttachments(@Nullable List<AttachmentEntry> value) {
     return withContext(new DocumentContext(value, context.title()));
   }
 

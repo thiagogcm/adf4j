@@ -189,7 +189,7 @@ These outcomes are expected for the selected options or for GFM limits. The [con
 | Migration macros | `inline-media-image` follows normal media rendering and contributes its file ID to metadata. |
 | Adjacent lists | Two lists of the same Markdown kind that would merge are separated by an invisible `<!-- -->` comment, however they were produced. |
 | Metadata scope | `ContentMetadata` reports what renders. A stray child the renderer ignores contributes nothing, and a macro with a body adds no reference of its own, except an `excerpt`, which is a definition. |
-| Heading anchors | Explicit anchors are reserved first, so a generated slug never collides with one. `outline()` covers all rendered inlines, with a macro counted by its fallback label. |
+| Heading anchors | Explicit anchors are reserved first, so a generated slug never collides with one. `ContentMetadata.headings()` covers all rendered inlines, with a macro counted by its fallback label. |
 
 ## URL handling and safety
 
@@ -256,7 +256,7 @@ The CLI is built on [aesh](https://aeshell.github.io/), which also provides shel
 | Flag | Effect |
 | --- | --- |
 | `-f, --format json\|text` | Output format; `json` is the default. `text` carries the same data as one line per item. |
-| `--select SECTIONS` | Comma-separated subset of `pageIds`, `externalUrls`, `mentionRefs`, `attachmentRefs`, `referencedFileIds`, `pageTreeRefs`, `excerptRefs`, `excerpts`, `outline`. Defaults to every section. |
+| `--select SECTIONS` | Comma-separated subset of `pages`, `links`, `mentions`, `attachments`, `referencedFileIds`, `pageTrees`, `excerptIncludes`, `excerpts`, `headings`. Defaults to every section. |
 | `--attachments FILE` | Supplies the attachment inventory, so attachment macros can contribute file IDs. |
 
 `analyze` takes no rendering or resolver flags. It extracts metadata without rendering, so the inventory is its only input besides the document.
@@ -327,24 +327,24 @@ The CLI warns on stderr when `--excerpt-map` or `--extension-map` is used becaus
 | Key | Value |
 | --- | --- |
 | `diagnostics[]` | `{ code, severity, impact, path, message, details }` |
-| `pageIds`, `externalUrls`, `referencedFileIds` | Arrays of strings. |
-| `mentionRefs[]` | `{ id, text }` |
-| `attachmentRefs[]` | `{ fileId, title, mediaType, downloadUrl }` |
-| `pageTreeRefs[]` | `{ macro, root, depth, all, parameters }`. `macro` is `pagetree` or `children`. `depth` appears only when the macro sets one. |
-| `excerptRefs[]` | `{ page, excerptName, parameters }` |
+| `pages`, `links`, `referencedFileIds` | Arrays of strings: page node ids, URLs, and file ids. |
+| `mentions[]` | `{ id, text }` |
+| `attachments[]` | `{ fileId, title, mediaType, downloadUrl }` |
+| `pageTrees[]` | `{ macro, root, depth, all, parameters }`. `macro` is `pagetree` or `children`. `depth` appears only when the macro sets one. |
+| `excerptIncludes[]` | `{ page, excerptName, parameters }`. `page` is the macro's unnamed parameter; `parameters` holds the named ones. |
 | `excerpts[]` | `{ name }` describing source excerpts. |
-| `outline[]` | `{ level, text, anchor }` |
+| `headings[]` | `{ level, text, anchor }` |
 | `unresolved[]` | `{ kind, path, reason, fallback }` and the value for its kind, listed below. |
 
 | `unresolved[].kind` | Value |
 | --- | --- |
 | `MEDIA` | `media`: `{ id, collection, localId }` |
-| `ATTACHMENT` | `reference`, shaped like `attachmentRefs[]` |
+| `ATTACHMENT` | `reference`, shaped like `attachments[]` |
 | `UNLISTED_ATTACHMENT` | `name`, or `null` if the macro names no file |
 | `ATTACHMENT_INVENTORY` | None |
 | `PAGE` | `pageId` |
-| `PAGE_TREE` | `reference`, shaped like `pageTreeRefs[]` |
-| `EXCERPT` | `reference`, shaped like `excerptRefs[]` |
+| `PAGE_TREE` | `reference`, shaped like `pageTrees[]` |
+| `EXCERPT` | `reference`, shaped like `excerptIncludes[]` |
 
 `reason` is `NO_ANSWER`, `MISSING_INVENTORY`, or `CALLBACK_FAILED`.
 

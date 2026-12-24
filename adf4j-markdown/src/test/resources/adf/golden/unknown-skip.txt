@@ -4,283 +4,283 @@ body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-exponent
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-huge-exponent
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-limit-scale
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-limit-scale-digits
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-long-decimal
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-negative-zero
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-overflowing-scale
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-tiny-exponent
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-trailing-zero
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### pos-extension-in-paragraph
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Unknown node 'extension' dropped from the output.|{type=extension}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### pos-inlinecard-in-doc
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'inlineCard' dropped from the output.|{type=inlineCard}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### pos-inlineextension-in-doc
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'inlineExtension' dropped from the output.|{type=inlineExtension}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### pos-media-in-paragraph
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Unknown node 'media' dropped from the output.|{type=media}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### pos-paragraph-in-paragraph
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Unknown node 'paragraph' dropped from the output.|{type=paragraph}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### pos-text-in-doc
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'text' dropped from the output.|{type=text}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### shape-marks-string
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'text' dropped from the output.|{type=text}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### shape-type-float
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node '1.0E8' dropped from the output.|{type=1.0E8}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### shape-type-missing
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Untyped node dropped from the output.|{type=}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### shape-type-number
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node '5' dropped from the output.|{type=5}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### shape-type-object
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Untyped node dropped from the output.|{type=}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### unknown-node-policy.json
 schema: off-schema
 body:
 warnings: true
 diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mysteryBlock' dropped from the output.|{type=mysteryBlock}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []

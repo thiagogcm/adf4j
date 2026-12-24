@@ -8,7 +8,7 @@ import dev.nthings.adf4j.ast.Extension;
 import dev.nthings.adf4j.ast.MacroParams;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.Anchor;
-import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -109,7 +109,10 @@ class ConfluenceHelpersTests {
   void attachment_references_prefers_normalized_title_matches_over_raw_ids() {
     var inventory =
         AttachmentInventory.from(
-            List.of(new AttachmentReference("resolved-id", "Guide.PDF", "application/pdf")));
+            List.of(
+                AttachmentEntry.of("resolved-id")
+                    .withTitle("Guide.PDF")
+                    .withMediaType("application/pdf")));
     var macroParams =
         macroParams(
             """
@@ -135,8 +138,12 @@ class ConfluenceHelpersTests {
     var inventory =
         AttachmentInventory.from(
             List.of(
-                new AttachmentReference("first", "report.pdf", "application/pdf"),
-                new AttachmentReference("second", "report.pdf", "application/pdf")));
+                AttachmentEntry.of("first")
+                    .withTitle("report.pdf")
+                    .withMediaType("application/pdf"),
+                AttachmentEntry.of("second")
+                    .withTitle("report.pdf")
+                    .withMediaType("application/pdf")));
     var macroParams =
         macroParams(
             """
@@ -150,7 +157,7 @@ class ConfluenceHelpersTests {
   void attachment_references_give_a_title_less_entry_the_macro_name() {
     var inventory =
         AttachmentInventory.from(
-            List.of(new AttachmentReference("file-1", null, null, "https://cdn.example.com/1")));
+            List.of(AttachmentEntry.of("file-1").withDownloadUrl("https://cdn.example.com/1")));
     var macroParams =
         macroParams(
             """
@@ -159,7 +166,7 @@ class ConfluenceHelpersTests {
 
     assertThat(AttachmentReferences.resolve(macroParams, inventory))
         .isEqualTo(
-            new AttachmentReference(
+            new AttachmentReferenceRecord(
                 "file-1", "guide.pdf", "application/pdf", "https://cdn.example.com/1"));
   }
 

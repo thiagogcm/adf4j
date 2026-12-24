@@ -55,15 +55,15 @@ class AnalyzeCommandTest {
               "hasWarnings" : false,
               "diagnostics" : [ ],
               "metadata" : {
-                "pageIds" : [ ],
-                "externalUrls" : [ ],
-                "mentionRefs" : [ ],
-                "attachmentRefs" : [ ],
+                "pages" : [ ],
+                "links" : [ ],
+                "mentions" : [ ],
+                "attachments" : [ ],
                 "referencedFileIds" : [ ],
-                "pageTreeRefs" : [ ],
-                "excerptRefs" : [ ],
+                "pageTrees" : [ ],
+                "excerptIncludes" : [ ],
                 "excerpts" : [ ],
-                "outline" : [ {
+                "headings" : [ {
                   "level" : 1,
                   "text" : "Hello",
                   "anchor" : "hello"
@@ -75,16 +75,16 @@ class AnalyzeCommandTest {
 
   @Test
   void selectLimitsToChosenSectionsCommaSeparated() {
-    var result = run(SIMPLE_DOC, "analyze", "--select", "outline,referencedFileIds");
+    var result = run(SIMPLE_DOC, "analyze", "--select", "headings,referencedFileIds");
     assertThat(JSON.readTree(result.out()).path("metadata").propertyNames())
-        .containsExactly("referencedFileIds", "outline");
+        .containsExactly("referencedFileIds", "headings");
   }
 
   @Test
   void unknownSelectSectionIsAUsageError() {
     var result = run(SIMPLE_DOC, "analyze", "--select", "bogus");
     assertThat(result.exitCode()).isEqualTo(ExitCodes.USAGE);
-    assertThat(result.err()).contains("--select").contains("Allowed values").contains("pageIds");
+    assertThat(result.err()).contains("--select").contains("Allowed values").contains("pages");
     assertThat(result.out()).isEmpty();
   }
 
@@ -129,20 +129,20 @@ class AnalyzeCommandTest {
             "[{\"fileId\":\"FILE_ID\",\"title\":\"a.pdf\",\"downloadUrl\":\"https://x/a.pdf\"}]");
     var result = run(MEDIA_DOC, "analyze", "--attachments", inventory.toString());
     assertThat(result.exitCode()).isZero();
-    var reference = JSON.readTree(result.out()).path("metadata").get("attachmentRefs").get(0);
+    var reference = JSON.readTree(result.out()).path("metadata").get("attachments").get(0);
     assertThat(reference.get("title").asString()).isEqualTo("a.pdf");
     assertThat(reference.get("downloadUrl").asString()).isEqualTo("https://x/a.pdf");
   }
 
   @Test
   void textFormatIsHumanReadable() {
-    var result = run(SIMPLE_DOC, "analyze", "-f", "text", "--select", "outline,pageIds");
+    var result = run(SIMPLE_DOC, "analyze", "-f", "text", "--select", "headings,pages");
     assertThat(result.exitCode()).isZero();
     assertThat(result.out())
         .isEqualTo(
             """
-            pageIds (0): none
-            outline (1):
+            pages (0): none
+            headings (1):
               level=1 text=Hello anchor=hello
             """);
   }
@@ -181,9 +181,9 @@ class AnalyzeCommandTest {
 
   @Test
   void invalidJsonExitsContentFailureInTextToo() {
-    var result = run("{ not json", "analyze", "-f", "text", "--select", "outline");
+    var result = run("{ not json", "analyze", "-f", "text", "--select", "headings");
     assertThat(result.exitCode()).isEqualTo(ExitCodes.CONTENT_FAILURE);
-    assertThat(result.out()).isEqualTo("outline (0): none\n");
+    assertThat(result.out()).isEqualTo("headings (0): none\n");
     assertThat(result.err()).contains("[ERROR] INVALID_JSON:");
   }
 

@@ -153,7 +153,7 @@ if (result.hasWarnings()) {
 
 Check `isSuccess()` before consuming output. `hasWarnings()` reports lost content and missing dependencies; cosmetic loss, such as an omitted text color, is an `INFO` diagnostic. See [Results and diagnostics](./guide.md#results-and-diagnostics).
 
-`result.metadata()` exposes references, attachments, excerpts, and the heading outline. `result.unresolved()` lists resolver lookups that stayed unresolved during this render.
+`result.metadata()` exposes [references, attachments, excerpts, and headings](./guide.md#planning-fetches-with-analyze-first). `result.unresolved()` lists resolver lookups that stayed unresolved during this render.
 
 ## Use the CLI
 
@@ -161,7 +161,7 @@ Download the native executable for your OS from the [latest GitHub release](http
 
 ```bash
 adf4j convert doc.adf.json
-adf4j analyze --select referencedFileIds,outline doc.adf.json
+adf4j analyze --select referencedFileIds,headings doc.adf.json
 adf4j validate --fail-on-warning doc.adf.json
 ```
 

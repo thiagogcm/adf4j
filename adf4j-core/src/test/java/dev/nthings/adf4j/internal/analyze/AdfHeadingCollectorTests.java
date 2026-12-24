@@ -15,7 +15,7 @@ import dev.nthings.adf4j.ast.Heading;
 import dev.nthings.adf4j.ast.Paragraph;
 import dev.nthings.adf4j.ast.Text;
 import dev.nthings.adf4j.internal.AttachmentInventory;
-import dev.nthings.adf4j.metadata.HeadingReference;
+import dev.nthings.adf4j.metadata.OutlineHeading;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.ArrayList;
 import java.util.List;
@@ -251,11 +251,11 @@ class AdfHeadingCollectorTests {
     var document = new AdfDocument(1, List.of(shared, paragraph("between"), shared));
     var outline = outlineOf(document);
 
-    assertThat(outline.referenceAt("/content/0"))
-        .isEqualTo(new HeadingReference(2, "Shared", "shared"));
-    assertThat(outline.referenceAt("/content/2"))
-        .isEqualTo(new HeadingReference(2, "Shared", "shared-1"));
-    assertThat(outline.referenceAt("/content/1")).isNull();
+    assertThat(outline.headingAt("/content/0"))
+        .isEqualTo(new OutlineHeading(2, "Shared", "shared"));
+    assertThat(outline.headingAt("/content/2"))
+        .isEqualTo(new OutlineHeading(2, "Shared", "shared-1"));
+    assertThat(outline.headingAt("/content/1")).isNull();
   }
 
   @Test
@@ -265,10 +265,10 @@ class AdfHeadingCollectorTests {
         new AdfDocument(1, List.of(panel(PanelType.INFO, paragraph("intro"), shared), shared));
     var outline = outlineOf(document);
 
-    assertThat(outline.referenceAt("/content/0/content/1"))
-        .isEqualTo(new HeadingReference(2, "Shared", "shared"));
-    assertThat(outline.referenceAt("/content/1"))
-        .isEqualTo(new HeadingReference(2, "Shared", "shared-1"));
+    assertThat(outline.headingAt("/content/0/content/1"))
+        .isEqualTo(new OutlineHeading(2, "Shared", "shared"));
+    assertThat(outline.headingAt("/content/1"))
+        .isEqualTo(new OutlineHeading(2, "Shared", "shared-1"));
   }
 
   @Test
@@ -276,8 +276,8 @@ class AdfHeadingCollectorTests {
     var anchored = AdfJson.parse(headingDocument(" ", ANCHOR_MACRO)).document();
     var bare = AdfJson.parse(headingDocument(" ", "{\"type\":\"hardBreak\"}")).document();
 
-    assertThat(outlineOf(anchored).referenceAt("/content/0")).isNull();
-    assertThat(outlineOf(bare).referenceAt("/content/0")).isNull();
+    assertThat(outlineOf(anchored).headingAt("/content/0")).isNull();
+    assertThat(outlineOf(bare).headingAt("/content/0")).isNull();
   }
 
   @Test
@@ -288,8 +288,8 @@ class AdfHeadingCollectorTests {
     assertThat(outline.headings())
         .extracting("text", "anchor")
         .containsExactly(tuple("[status]", "here"));
-    assertThat(outline.referenceAt("/content/0"))
-        .isEqualTo(new HeadingReference(2, "[status]", "here"));
+    assertThat(outline.headingAt("/content/0"))
+        .isEqualTo(new OutlineHeading(2, "[status]", "here"));
   }
 
   @Test

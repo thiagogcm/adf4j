@@ -17,9 +17,9 @@ import static org.assertj.core.api.Assertions.tuple;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.ExtensionOutput;
-import dev.nthings.adf4j.metadata.AttachmentReference;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.UnresolvedResource;
@@ -35,7 +35,10 @@ class WorkflowTests {
     var options =
         ConversionOptions.defaults()
             .withAttachments(
-                List.of(new AttachmentReference("file-1", "guide.pdf", "application/pdf")))
+                List.of(
+                    AttachmentEntry.of("file-1")
+                        .withTitle("guide.pdf")
+                        .withMediaType("application/pdf")))
             .withFileResolver(id -> "downloads/" + id);
     var doc =
         doc(
@@ -85,8 +88,9 @@ class WorkflowTests {
         AdfToMarkdown.with(
                 options.withAttachments(
                     List.of(
-                        new AttachmentReference(
-                            "file-1", "guide.pdf", null, "downloads/guide.pdf"))))
+                        AttachmentEntry.of("file-1")
+                            .withTitle("guide.pdf")
+                            .withDownloadUrl("downloads/guide.pdf"))))
             .convert(doc);
     assertThat(rescued.body()).isEqualTo("[guide.pdf](downloads/guide.pdf)");
     assertThat(rescued.unresolved().isEmpty()).isTrue();

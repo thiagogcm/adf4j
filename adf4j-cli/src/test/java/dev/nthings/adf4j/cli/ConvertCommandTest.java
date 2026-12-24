@@ -75,15 +75,15 @@ class ConvertCommandTest {
               "hasWarnings" : false,
               "diagnostics" : [ ],
               "metadata" : {
-                "pageIds" : [ ],
-                "externalUrls" : [ ],
-                "mentionRefs" : [ ],
-                "attachmentRefs" : [ ],
+                "pages" : [ ],
+                "links" : [ ],
+                "mentions" : [ ],
+                "attachments" : [ ],
                 "referencedFileIds" : [ ],
-                "pageTreeRefs" : [ ],
-                "excerptRefs" : [ ],
+                "pageTrees" : [ ],
+                "excerptIncludes" : [ ],
                 "excerpts" : [ ],
-                "outline" : [ {
+                "headings" : [ {
                   "level" : 1,
                   "text" : "Hello",
                   "anchor" : "hello"
@@ -113,17 +113,17 @@ class ConvertCommandTest {
               "hasWarnings" : false,
               "diagnostics" : [ ],
               "metadata" : {
-                "pageIds" : [ ],
-                "externalUrls" : [ ],
-                "mentionRefs" : [ ],
-                "attachmentRefs" : [ ],
+                "pages" : [ ],
+                "links" : [ ],
+                "mentions" : [ ],
+                "attachments" : [ ],
                 "referencedFileIds" : [ ],
-                "pageTreeRefs" : [ ],
-                "excerptRefs" : [ ],
+                "pageTrees" : [ ],
+                "excerptIncludes" : [ ],
                 "excerpts" : [ {
                   "name" : null
                 } ],
-                "outline" : [ ]
+                "headings" : [ ]
               },
               "unresolved" : [ ]
             }
@@ -146,20 +146,20 @@ class ConvertCommandTest {
               "hasWarnings" : false,
               "diagnostics" : [ ],
               "metadata" : {
-                "pageIds" : [ ],
-                "externalUrls" : [ ],
-                "mentionRefs" : [ ],
-                "attachmentRefs" : [ {
+                "pages" : [ ],
+                "links" : [ ],
+                "mentions" : [ ],
+                "attachments" : [ {
                   "fileId" : "FILE_ID",
                   "title" : null,
                   "mediaType" : null,
                   "downloadUrl" : "https://x/f"
                 } ],
                 "referencedFileIds" : [ "FILE_ID" ],
-                "pageTreeRefs" : [ ],
-                "excerptRefs" : [ ],
+                "pageTrees" : [ ],
+                "excerptIncludes" : [ ],
                 "excerpts" : [ ],
-                "outline" : [ ]
+                "headings" : [ ]
               },
               "unresolved" : [ ]
             }
@@ -179,7 +179,7 @@ class ConvertCommandTest {
     assertThat(output.get("unresolved").get(0).get("path").asString()).isEqualTo("/content/0");
     assertThat(output.get("unresolved").get(0).get("fallback").asString())
         .isEqualTo("{{children}}");
-    assertThat(output.get("metadata").get("pageTreeRefs").get(0).get("depth").asInt()).isEqualTo(2);
+    assertThat(output.get("metadata").get("pageTrees").get(0).get("depth").asInt()).isEqualTo(2);
   }
 
   @Test
@@ -189,7 +189,7 @@ class ConvertCommandTest {
     assertThat(result.out())
         .isEqualTo(
             """
-            {"ok":true,"body":"# Hello\\n\\nWorld","hasWarnings":false,"diagnostics":[],"metadata":{"pageIds":[],"externalUrls":[],"mentionRefs":[],"attachmentRefs":[],"referencedFileIds":[],"pageTreeRefs":[],"excerptRefs":[],"excerpts":[],"outline":[{"level":1,"text":"Hello","anchor":"hello"}]},"unresolved":[]}
+            {"ok":true,"body":"# Hello\\n\\nWorld","hasWarnings":false,"diagnostics":[],"metadata":{"pages":[],"links":[],"mentions":[],"attachments":[],"referencedFileIds":[],"pageTrees":[],"excerptIncludes":[],"excerpts":[],"headings":[{"level":1,"text":"Hello","anchor":"hello"}]},"unresolved":[]}
             """);
   }
 
@@ -291,15 +291,15 @@ class ConvertCommandTest {
                 "details" : { }
               } ],
               "metadata" : {
-                "pageIds" : [ ],
-                "externalUrls" : [ ],
-                "mentionRefs" : [ ],
-                "attachmentRefs" : [ ],
+                "pages" : [ ],
+                "links" : [ ],
+                "mentions" : [ ],
+                "attachments" : [ ],
                 "referencedFileIds" : [ ],
-                "pageTreeRefs" : [ ],
-                "excerptRefs" : [ ],
+                "pageTrees" : [ ],
+                "excerptIncludes" : [ ],
                 "excerpts" : [ ],
-                "outline" : [ ]
+                "headings" : [ ]
               },
               "unresolved" : [ ],
               "error" : "ADF root node must have type 'doc'."

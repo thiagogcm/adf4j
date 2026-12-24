@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.internal.AttachmentInventory;
-import dev.nthings.adf4j.metadata.HeadingReference;
+import dev.nthings.adf4j.metadata.OutlineHeading;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.Diagnostic;
 import org.junit.jupiter.api.Test;
@@ -36,8 +36,8 @@ class AdfDocumentAnalyzerTests {
     assertThat(facts.metadata()).isEqualTo(analysis.facts().metadata());
     assertThat(facts.outline().headings())
         .containsExactlyElementsOf(analysis.facts().outline().headings());
-    assertThat(facts.outline().referenceAt("/content/1"))
-        .isEqualTo(new HeadingReference(2, "Title", "title"));
+    assertThat(facts.outline().headingAt("/content/1"))
+        .isEqualTo(new OutlineHeading(2, "Title", "title"));
   }
 
   @Test

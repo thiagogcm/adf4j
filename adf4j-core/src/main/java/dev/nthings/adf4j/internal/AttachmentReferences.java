@@ -104,12 +104,14 @@ public final class AttachmentReferences {
       entry = attachments.byTitle(name);
     }
     if (entry == null) {
-      return fileId == null ? null : new AttachmentReference(fileId, name, inferMediaType(name));
+      return fileId == null
+          ? null
+          : new AttachmentReferenceRecord(fileId, name, inferMediaType(name), null);
     }
     var title = entry.title();
     return title != null && !title.isBlank()
-        ? entry
-        : new AttachmentReference(
+        ? AttachmentReferenceRecord.of(entry)
+        : new AttachmentReferenceRecord(
             entry.fileId(),
             name,
             Strings.firstNonBlank(entry.mediaType(), inferMediaType(name)),

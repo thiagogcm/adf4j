@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.AttachmentResolver;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -33,7 +33,10 @@ class AttachmentResolverOptionsTests {
   private static ConversionOptions withAttachmentContext(AttachmentResolver resolver) {
     return ConversionOptions.defaults()
         .withAttachments(
-            List.of(new AttachmentReference("file-pdf-1", "guide.pdf", "application/pdf")))
+            List.of(
+                AttachmentEntry.of("file-pdf-1")
+                    .withTitle("guide.pdf")
+                    .withMediaType("application/pdf")))
         .withAttachmentResolver(resolver);
   }
 
@@ -89,8 +92,9 @@ class AttachmentResolverOptionsTests {
         ConversionOptions.defaults()
             .withAttachments(
                 List.of(
-                    new AttachmentReference(
-                        "file-pdf-1", "Report [final]*.pdf", "application/pdf")));
+                    AttachmentEntry.of("file-pdf-1")
+                        .withTitle("Report [final]*.pdf")
+                        .withMediaType("application/pdf")));
 
     var markdown = AdfToMarkdown.with(options).toMarkdown(hostileViewpdf).strip();
 

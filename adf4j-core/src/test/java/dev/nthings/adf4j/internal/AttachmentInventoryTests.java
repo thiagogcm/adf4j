@@ -3,7 +3,7 @@ package dev.nthings.adf4j.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.ast.Attributes;
-import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -28,8 +28,12 @@ class AttachmentInventoryTests {
 
   @Test
   void titles_match_case_insensitively_and_trimmed_and_the_first_entry_wins() {
-    var first = new AttachmentReference("file-1", "Guide.PDF", "application/pdf");
-    var second = new AttachmentReference("file-2", " guide.pdf ", "application/octet-stream");
+    var first =
+        AttachmentEntry.of("file-1").withTitle("Guide.PDF").withMediaType("application/pdf");
+    var second =
+        AttachmentEntry.of("file-2")
+            .withTitle(" guide.pdf ")
+            .withMediaType("application/octet-stream");
 
     var inventory = AttachmentInventory.from(List.of(first, second));
 
@@ -38,8 +42,9 @@ class AttachmentInventoryTests {
 
   @Test
   void attachments_sharing_a_title_both_stay_reachable_by_file_id() {
-    var first = new AttachmentReference("file-1", "report.pdf", null, "https://x/1");
-    var second = new AttachmentReference("file-2", "report.pdf", null, "https://x/2");
+    var first = AttachmentEntry.of("file-1").withTitle("report.pdf").withDownloadUrl("https://x/1");
+    var second =
+        AttachmentEntry.of("file-2").withTitle("report.pdf").withDownloadUrl("https://x/2");
 
     var inventory = AttachmentInventory.from(List.of(first, second));
 
@@ -50,8 +55,8 @@ class AttachmentInventoryTests {
 
   @Test
   void a_title_less_entry_is_kept_and_resolves_by_file_id_only() {
-    var untitled = new AttachmentReference("file-1", null, null, "https://x/1");
-    var blank = new AttachmentReference("file-2", "   ", null);
+    var untitled = AttachmentEntry.of("file-1").withDownloadUrl("https://x/1");
+    var blank = AttachmentEntry.of("file-2").withTitle("   ");
 
     var inventory = AttachmentInventory.from(List.of(untitled, blank));
 
@@ -64,8 +69,8 @@ class AttachmentInventoryTests {
 
   @Test
   void file_ids_are_the_identity_matched_case_insensitively_and_trimmed() {
-    var first = new AttachmentReference("File-1", "a.pdf", null);
-    var duplicate = new AttachmentReference(" file-1 ", "b.pdf", null);
+    var first = AttachmentEntry.of("File-1").withTitle("a.pdf");
+    var duplicate = AttachmentEntry.of(" file-1 ").withTitle("b.pdf");
 
     var inventory = AttachmentInventory.from(List.of(first, duplicate));
 
@@ -80,7 +85,7 @@ class AttachmentInventoryTests {
   void an_entry_with_a_blank_file_id_is_dropped() {
     var inventory =
         AttachmentInventory.from(
-            List.of(new AttachmentReference(" ", "ignored.txt", "text/plain")));
+            List.of(AttachmentEntry.of(" ").withTitle("ignored.txt").withMediaType("text/plain")));
 
     assertThat(inventory.entries()).isEmpty();
     assertThat(inventory.byTitle("ignored.txt")).isNull();
@@ -90,9 +95,9 @@ class AttachmentInventoryTests {
   void entries_keep_document_order() {
     var attachments =
         List.of(
-            new AttachmentReference("c", "c", null),
-            new AttachmentReference("a", null, null),
-            new AttachmentReference("b", "b", null));
+            AttachmentEntry.of("c").withTitle("c"),
+            AttachmentEntry.of("a"),
+            AttachmentEntry.of("b").withTitle("b"));
 
     assertThat(AttachmentInventory.from(attachments).entries())
         .containsExactlyElementsOf(attachments);

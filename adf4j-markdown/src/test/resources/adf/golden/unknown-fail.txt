@@ -4,283 +4,283 @@ body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node 'mystery' rejected.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-exponent
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node 'mystery' rejected.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-huge-exponent
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node 'mystery' rejected.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-limit-scale
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node 'mystery' rejected.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-limit-scale-digits
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node 'mystery' rejected.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-long-decimal
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node 'mystery' rejected.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-negative-zero
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node 'mystery' rejected.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-overflowing-scale
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node 'mystery' rejected.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-tiny-exponent
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node 'mystery' rejected.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### number-unknown-node-trailing-zero
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node 'mystery' rejected.|{type=mystery}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### pos-extension-in-paragraph
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0/content/0|Unknown node 'extension' rejected.|{type=extension}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### pos-inlinecard-in-doc
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node 'inlineCard' rejected.|{type=inlineCard}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### pos-inlineextension-in-doc
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node 'inlineExtension' rejected.|{type=inlineExtension}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### pos-media-in-paragraph
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0/content/0|Unknown node 'media' rejected.|{type=media}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### pos-paragraph-in-paragraph
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0/content/0|Unknown node 'paragraph' rejected.|{type=paragraph}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### pos-text-in-doc
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node 'text' rejected.|{type=text}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### shape-marks-string
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node 'text' rejected.|{type=text}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### shape-type-float
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node '1.0E8' rejected.|{type=1.0E8}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### shape-type-missing
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Untyped node rejected.|{type=}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### shape-type-number
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node '5' rejected.|{type=5}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### shape-type-object
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Untyped node rejected.|{type=}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### unknown-node-policy.json
 schema: off-schema
 body:
 warnings: false
 diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node 'mysteryBlock' rejected.|{type=mysteryBlock}
 unresolved: []
-pageIds: []
-externalUrls: []
-mentionRefs: []
-attachmentRefs: []
-pageTreeRefs: []
-excerptRefs: []
-outline: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []

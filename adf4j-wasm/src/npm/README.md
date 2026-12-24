@@ -126,7 +126,7 @@ Conversion results also contain:
 
 | Field | Meaning |
 | --- | --- |
-| `metadata` | Source references and outline, including attachment file IDs. |
+| `metadata` | What the document contains and refers to: pages, links, mentions, attachments with their file ids, macros, excerpts, and headings. |
 | `unresolved` | One entry per missing output dependency: `{ kind, path, reason, fallback }`, and the value that identifies it, such as `media` or `pageId`. `kind` discriminates the TypeScript union. |
 | `hasWarnings` | At least one `WARNING`: content was lost or replaced, or a dependency is missing. This does not indicate success. |
 | `diagnostics` | One entry per occurrence: `{ code, severity, impact, path, message, details }`. `code` is stable, `path` is a JSON Pointer, and `impact` says what the occurrence did to the output. |

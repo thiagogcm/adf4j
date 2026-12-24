@@ -22,7 +22,7 @@ import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.Anchor;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.InlineMediaImage;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.Toc;
-import dev.nthings.adf4j.metadata.HeadingReference;
+import dev.nthings.adf4j.metadata.OutlineHeading;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -63,10 +63,10 @@ final class AdfHeadingCollector implements NodeVisitor {
   // Slugs avoid every explicit anchor, wherever it sits. Repeated headings get stable suffixes
   // from the per-build slugger.
   HeadingOutline build() {
-    var references = new ArrayList<HeadingReference>();
+    var references = new ArrayList<OutlineHeading>();
     var slugger = new HeadingSlugger();
     var takenAnchors = new HashSet<>(explicitAnchors);
-    var referencesByPath = new HashMap<String, HeadingReference>();
+    var headingsByPath = new HashMap<String, OutlineHeading>();
 
     for (var occurrence : headings) {
       var heading = occurrence.node();
@@ -81,12 +81,12 @@ final class AdfHeadingCollector implements NodeVisitor {
         anchor = slugger.uniqueSlug(headingText, takenAnchors);
       }
 
-      var reference = new HeadingReference(level, headingText, anchor);
+      var reference = new OutlineHeading(level, headingText, anchor);
       references.add(reference);
-      referencesByPath.put(occurrence.path(), reference);
+      headingsByPath.put(occurrence.path(), reference);
     }
 
-    return HeadingOutline.of(references, referencesByPath, tocReferencedLevels);
+    return HeadingOutline.of(references, headingsByPath, tocReferencedLevels);
   }
 
   private void recordMacro(AdfExtension extension) {

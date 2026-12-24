@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -78,7 +78,7 @@ class AttachmentDownloadUrlDefaultsTests {
       }
       """;
 
-  private static ConversionOptions withInventory(AttachmentReference... references) {
+  private static ConversionOptions withInventory(AttachmentEntry... references) {
     return ConversionOptions.defaults().withAttachments(List.of(references));
   }
 
@@ -86,7 +86,10 @@ class AttachmentDownloadUrlDefaultsTests {
   void viewpdf_links_to_the_inventory_download_url_by_default() {
     var options =
         withInventory(
-            new AttachmentReference("file-pdf-1", "guide.pdf", "application/pdf", DOWNLOAD_URL));
+            AttachmentEntry.of("file-pdf-1")
+                .withTitle("guide.pdf")
+                .withMediaType("application/pdf")
+                .withDownloadUrl(DOWNLOAD_URL));
 
     var markdown = AdfToMarkdown.with(options).toMarkdown(VIEWPDF).strip();
 
@@ -97,8 +100,9 @@ class AttachmentDownloadUrlDefaultsTests {
   void a_title_less_entry_supplies_its_download_url_to_media_by_file_id() {
     var options =
         withInventory(
-            new AttachmentReference(
-                "cd01b020-40c6-4e88-acf8-ddc6dcce835c", null, "image/png", DOWNLOAD_URL));
+            AttachmentEntry.of("cd01b020-40c6-4e88-acf8-ddc6dcce835c")
+                .withMediaType("image/png")
+                .withDownloadUrl(DOWNLOAD_URL));
 
     var markdown = AdfToMarkdown.with(options).toMarkdown(MEDIA_SINGLE).strip();
 
@@ -119,7 +123,7 @@ class AttachmentDownloadUrlDefaultsTests {
           }}
         ]}
         """;
-    var options = withInventory(new AttachmentReference("file-pdf-1", null, null, DOWNLOAD_URL));
+    var options = withInventory(AttachmentEntry.of("file-pdf-1").withDownloadUrl(DOWNLOAD_URL));
 
     var markdown = AdfToMarkdown.with(options).toMarkdown(viewPdf).strip();
 
@@ -128,10 +132,16 @@ class AttachmentDownloadUrlDefaultsTests {
 
   @Test
   void the_second_attachment_sharing_a_title_keeps_its_download_url() {
-    var first = new AttachmentReference("first", "report.png", "image/png", "https://x/first");
+    var first =
+        AttachmentEntry.of("first")
+            .withTitle("report.png")
+            .withMediaType("image/png")
+            .withDownloadUrl("https://x/first");
     var second =
-        new AttachmentReference(
-            "cd01b020-40c6-4e88-acf8-ddc6dcce835c", "report.png", "image/png", DOWNLOAD_URL);
+        AttachmentEntry.of("cd01b020-40c6-4e88-acf8-ddc6dcce835c")
+            .withTitle("report.png")
+            .withMediaType("image/png")
+            .withDownloadUrl(DOWNLOAD_URL);
 
     var markdown =
         AdfToMarkdown.with(withInventory(first, second)).toMarkdown(MEDIA_SINGLE).strip();
@@ -143,7 +153,10 @@ class AttachmentDownloadUrlDefaultsTests {
   void attachment_resolver_still_wins_over_the_download_url() {
     var options =
         withInventory(
-                new AttachmentReference("file-pdf-1", "guide.pdf", "application/pdf", DOWNLOAD_URL))
+                AttachmentEntry.of("file-pdf-1")
+                    .withTitle("guide.pdf")
+                    .withMediaType("application/pdf")
+                    .withDownloadUrl(DOWNLOAD_URL))
             .withAttachmentResolver(reference -> "files/" + reference.title());
 
     var markdown = AdfToMarkdown.with(options).toMarkdown(VIEWPDF).strip();
@@ -171,7 +184,10 @@ class AttachmentDownloadUrlDefaultsTests {
         """;
     var options =
         withInventory(
-            new AttachmentReference("file-pdf-1", "guide.pdf", "application/pdf", DOWNLOAD_URL));
+            AttachmentEntry.of("file-pdf-1")
+                .withTitle("guide.pdf")
+                .withMediaType("application/pdf")
+                .withDownloadUrl(DOWNLOAD_URL));
 
     var markdown = AdfToMarkdown.with(options).toMarkdown(attachmentsMacro).strip();
 
@@ -182,11 +198,10 @@ class AttachmentDownloadUrlDefaultsTests {
   void media_inline_file_node_links_to_the_matching_inventory_entry() {
     var options =
         withInventory(
-            new AttachmentReference(
-                "cd01b020-40c6-4e88-acf8-ddc6dcce835c",
-                "Model spreadsheet.xlsx",
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                DOWNLOAD_URL));
+            AttachmentEntry.of("cd01b020-40c6-4e88-acf8-ddc6dcce835c")
+                .withTitle("Model spreadsheet.xlsx")
+                .withMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .withDownloadUrl(DOWNLOAD_URL));
 
     var markdown = AdfToMarkdown.with(options).toMarkdown(MEDIA_INLINE).strip();
 
@@ -197,8 +212,10 @@ class AttachmentDownloadUrlDefaultsTests {
   void media_image_node_embeds_the_matching_inventory_entry() {
     var options =
         withInventory(
-            new AttachmentReference(
-                "cd01b020-40c6-4e88-acf8-ddc6dcce835c", "diagram.png", "image/png", DOWNLOAD_URL));
+            AttachmentEntry.of("cd01b020-40c6-4e88-acf8-ddc6dcce835c")
+                .withTitle("diagram.png")
+                .withMediaType("image/png")
+                .withDownloadUrl(DOWNLOAD_URL));
 
     var markdown = AdfToMarkdown.with(options).toMarkdown(MEDIA_SINGLE).strip();
 
@@ -209,11 +226,10 @@ class AttachmentDownloadUrlDefaultsTests {
   void media_resolver_still_wins_over_the_inventory_entry() {
     var options =
         withInventory(
-                new AttachmentReference(
-                    "cd01b020-40c6-4e88-acf8-ddc6dcce835c",
-                    "diagram.png",
-                    "image/png",
-                    DOWNLOAD_URL))
+                AttachmentEntry.of("cd01b020-40c6-4e88-acf8-ddc6dcce835c")
+                    .withTitle("diagram.png")
+                    .withMediaType("image/png")
+                    .withDownloadUrl(DOWNLOAD_URL))
             .withMediaResolver(attrs -> "local/" + attrs.id() + ".png");
 
     var markdown = AdfToMarkdown.with(options).toMarkdown(MEDIA_SINGLE).strip();
@@ -226,7 +242,10 @@ class AttachmentDownloadUrlDefaultsTests {
   void media_without_a_matching_entry_keeps_the_synthetic_placeholder() {
     var options =
         withInventory(
-            new AttachmentReference("some-other-file", "other.png", "image/png", DOWNLOAD_URL));
+            AttachmentEntry.of("some-other-file")
+                .withTitle("other.png")
+                .withMediaType("image/png")
+                .withDownloadUrl(DOWNLOAD_URL));
 
     var markdown = AdfToMarkdown.with(options).toMarkdown(MEDIA_INLINE).strip();
 
@@ -237,7 +256,10 @@ class AttachmentDownloadUrlDefaultsTests {
   @Test
   void entry_without_a_download_url_keeps_the_attachment_placeholder() {
     var options =
-        withInventory(new AttachmentReference("file-pdf-1", "guide.pdf", "application/pdf"));
+        withInventory(
+            AttachmentEntry.of("file-pdf-1")
+                .withTitle("guide.pdf")
+                .withMediaType("application/pdf"));
 
     var markdown = AdfToMarkdown.with(options).toMarkdown(VIEWPDF).strip();
 
@@ -248,11 +270,10 @@ class AttachmentDownloadUrlDefaultsTests {
   void file_id_match_ignores_case_and_surrounding_whitespace() {
     var options =
         withInventory(
-            new AttachmentReference(
-                " CD01B020-40C6-4E88-ACF8-DDC6DCCE835C ",
-                "diagram.png",
-                "image/png",
-                DOWNLOAD_URL));
+            AttachmentEntry.of(" CD01B020-40C6-4E88-ACF8-DDC6DCCE835C ")
+                .withTitle("diagram.png")
+                .withMediaType("image/png")
+                .withDownloadUrl(DOWNLOAD_URL));
 
     var markdown = AdfToMarkdown.with(options).toMarkdown(MEDIA_SINGLE).strip();
 

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -151,8 +151,10 @@ class MediaResolverOptionsTests {
         ConversionOptions.defaults()
             .withAttachments(
                 List.of(
-                    new AttachmentReference(
-                        "abc-123", "diagram.png", "image/png", "javascript:alert(1)")))
+                    AttachmentEntry.of("abc-123")
+                        .withTitle("diagram.png")
+                        .withMediaType("image/png")
+                        .withDownloadUrl("javascript:alert(1)")))
             .withMediaResolver(
                 attrs -> {
                   throw new IllegalStateException("offline");

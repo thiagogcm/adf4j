@@ -9,7 +9,7 @@ Conversion examples use the public entry point `dev.nthings.adf4j.markdown.AdfTo
 Every operation uses the same pipeline:
 
 ```text
-JSON --parse--> AdfDocument --analyze--> ContentMetadata + outline --render--> Markdown
+JSON --parse--> AdfDocument --analyze--> ContentMetadata --render--> Markdown
 ```
 
 Analysis runs before rendering because rendering may need information from the whole document. A table-of-contents macro near the top needs headings later in the document, and heading anchors must be unique before output begins.
@@ -17,7 +17,7 @@ Analysis runs before rendering because rendering may need information from the w
 | Entry point | Runs | Returns | Use when |
 | --- | --- | --- | --- |
 | `AdfJson.parse(json)` | parse | `ParseResult` | You need the typed AST and parse diagnostics. |
-| `analyze(parsed)` | analyze | `AnalysisResult` | You need references, attachments, excerpts, or outline without Markdown. |
+| `analyze(parsed)` | analyze | `AnalysisResult` | You need references, attachments, excerpts, or headings without Markdown. |
 | `convert(...)` | parse, analyze, render | `MarkdownResult` | You need Markdown plus metadata and diagnostics. |
 | `toMarkdown(json)` | parse, analyze, render | `String` | You only need the Markdown body. |
 
@@ -65,7 +65,7 @@ Prefer `convert(ParseResult)` over `convert(AdfDocument)` when the input came fr
 MarkdownResult result = converter.convert(adfJson);
 
 result.body();         // Markdown body
-result.metadata();     // references, attachments, excerpts, outline
+result.metadata();     // references, attachments, excerpts, headings
 result.diagnostics();  // parse and render diagnostics
 result.unresolved();   // missing output dependencies
 ```
@@ -207,13 +207,14 @@ The resolver receives the node as an `AdfMedia`, with accessors such as `id()`, 
 The simplest way to get real attachment links is to supply the page's attachment inventory with each entry's `downloadUrl`. Confluence's `GET /wiki/api/v2/pages/{id}/attachments` returns these fields as `fileId`, `title`, `mediaType`, and `downloadLink`, which is relative to `/wiki`. Attachment macros such as `viewpdf` and `media`/`mediaInline` file nodes then link to the original URL by default, with no resolver:
 
 ```java
-import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import java.util.List;
 
-List<AttachmentReference> attachments = List.of(
-    new AttachmentReference(
-        "file-123", "Q3 Report.pdf", "application/pdf",
-        "https://example.atlassian.net/wiki/rest/api/content/42/child/attachment/att9/download"));
+List<AttachmentEntry> attachments = List.of(
+    AttachmentEntry.of("file-123")
+        .withTitle("Q3 Report.pdf")
+        .withMediaType("application/pdf")
+        .withDownloadUrl("https://example.atlassian.net/wiki/rest/api/content/42/child/attachment/att9/download"));
 
 ConversionOptions options = ConversionOptions.defaults().withAttachments(attachments);
 ```
@@ -245,7 +246,7 @@ ConversionOptions options = ConversionOptions.defaults()
     .withPageLinkResolver(pageNodeId -> pageUrls.get(pageNodeId));
 ```
 
-The resolver is used for inline page links, page smart cards, and page-tree entries. The IDs are the same ones exposed by `ContentMetadata.pageIds()`.
+The resolver is used for inline page links, page smart cards, and page-tree entries. The IDs are the same ones exposed by `ContentMetadata.pages()`.
 
 ## Expanding page-tree and children macros
 
@@ -356,15 +357,15 @@ Use `analyze(...)` to discover required resources before rendering:
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.result.ParseResult;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 ParseResult parsed = AdfJson.parse(adfJson);
 var analysis = AdfToMarkdown.create().analyze(parsed);
 analysis.requireSuccess();
 ContentMetadata metadata = analysis.metadata();
 
-Set<String> fileIds = metadata.referencedFileIds();
+List<String> fileIds = metadata.referencedFileIds();
 Map<String, String> urls = myStorage.fetchAll(fileIds);
 
 ConversionOptions options = ConversionOptions.defaults()
@@ -375,7 +376,21 @@ String markdown = AdfToMarkdown.with(options).convert(parsed).body();
 
 Media nodes always contribute to `referencedFileIds()`. A `viewpdf` macro contributes only when it carries a file id or its title resolves against the supplied attachment inventory, and an `attachments` macro contributes every inventory entry. Analyze with the same inventory you plan to render with, since `analyze` reads it from the converter's options. A reference to an inventoried file also carries the entry's `downloadUrl`.
 
-`ContentMetadata` also exposes `pageIds()`, `externalUrls()`, `mentionRefs()`, `attachmentRefs()`, `pageTreeRefs()`, `excerptRefs()`, `excerpts()`, and `outline()`. It reports what renders: a subtree the renderer drops contributes nothing, and a macro with a body adds no reference of its own, because it never expands.
+`ContentMetadata` lists what the document contains and refers to. JSON output uses the same names:
+
+| Accessor | Holds |
+| --- | --- |
+| `pages()` | Distinct node ids of the Confluence pages that links and cards point to. |
+| `links()` | Distinct URLs of the other links and cards, and of external media. |
+| `mentions()` | Distinct user mentions. |
+| `attachments()` | Distinct files that the document embeds or links, completed from the inventory. |
+| `referencedFileIds()` | The file ids of `attachments()`. |
+| `pageTrees()` | Every `pagetree` and `children` macro. |
+| `excerptIncludes()` | Every `excerpt-include` macro. |
+| `excerpts()` | The excerpts that the document defines. |
+| `headings()` | The heading outline, with levels and anchors. |
+
+Metadata reports what renders. A subtree that the renderer drops contributes nothing, and a macro with a body adds no reference of its own, because it never expands.
 
 ## Working with the parsed AST
 

@@ -7,11 +7,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.nthings.adf4j.ast.Adf;
 import dev.nthings.adf4j.ast.Attributes;
 import dev.nthings.adf4j.internal.AttachmentInventory;
-import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeMacro;
 import dev.nthings.adf4j.metadata.PageTreeReference;
+import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.ResourceResolvers;
 import dev.nthings.adf4j.result.Diagnostic;
@@ -29,7 +30,7 @@ class ResourceResolverTests {
   private final List<Diagnostic> failures = new ArrayList<>();
   private final CallbackTracker callbacks = new CallbackTracker(failures::add);
 
-  private ResourceResolver resolver(ResourceResolvers hooks, AttachmentReference... attachments) {
+  private ResourceResolver resolver(ResourceResolvers hooks, AttachmentEntry... attachments) {
     return new ResourceResolver(
         hooks, AttachmentInventory.from(Arrays.asList(attachments)), callbacks);
   }
@@ -55,13 +56,17 @@ class ResourceResolverTests {
 
   @Test
   void the_media_hook_wins_over_the_file_hook_and_the_inventory() {
-    var reference = new AttachmentReference("abc", "diagram.png", "image/png", "inventory/abc.png");
+    var entry =
+        AttachmentEntry.of("abc")
+            .withTitle("diagram.png")
+            .withMediaType("image/png")
+            .withDownloadUrl("inventory/abc.png");
     var resolver =
         resolver(
             ResourceResolvers.defaults()
                 .withMediaResolver(media -> "media/" + media.id())
                 .withFileResolver(id -> "file/" + id),
-            reference);
+            entry);
 
     assertThat(resolver.mediaSource(media("abc", "collection"), "/content/0"))
         .isEqualTo("media/abc");
@@ -83,9 +88,12 @@ class ResourceResolverTests {
 
   @Test
   void a_declined_media_hook_falls_through_to_the_inventory_download_url() {
-    var reference = new AttachmentReference("abc", "diagram.png", "image/png", "inventory/abc.png");
-    var resolver =
-        resolver(ResourceResolvers.defaults().withMediaResolver(media -> null), reference);
+    var entry =
+        AttachmentEntry.of("abc")
+            .withTitle("diagram.png")
+            .withMediaType("image/png")
+            .withDownloadUrl("inventory/abc.png");
+    var resolver = resolver(ResourceResolvers.defaults().withMediaResolver(media -> null), entry);
 
     assertThat(resolver.mediaSource(media("abc", "collection"), "/content/0"))
         .isEqualTo("inventory/abc.png");
@@ -94,7 +102,11 @@ class ResourceResolverTests {
 
   @Test
   void failing_media_and_file_hooks_keep_their_failures_when_the_inventory_rescues_the_url() {
-    var reference = new AttachmentReference("abc", "diagram.png", "image/png", "inventory/abc.png");
+    var entry =
+        AttachmentEntry.of("abc")
+            .withTitle("diagram.png")
+            .withMediaType("image/png")
+            .withDownloadUrl("inventory/abc.png");
     var resolver =
         resolver(
             ResourceResolvers.defaults()
@@ -106,7 +118,7 @@ class ResourceResolverTests {
                     id -> {
                       throw new IllegalStateException("file offline");
                     }),
-            reference);
+            entry);
 
     assertThat(resolver.mediaSource(media("abc", "collection"), "/content/0"))
         .isEqualTo("inventory/abc.png");
@@ -150,61 +162,76 @@ class ResourceResolverTests {
 
   @Test
   void an_attachment_hook_wins_over_the_file_hook_and_the_download_url() {
-    var reference =
-        new AttachmentReference("file-1", "guide.pdf", "application/pdf", "inventory/guide.pdf");
+    var entry =
+        AttachmentEntry.of("file-1")
+            .withTitle("guide.pdf")
+            .withMediaType("application/pdf")
+            .withDownloadUrl("inventory/guide.pdf");
     var resolver =
         resolver(
             ResourceResolvers.defaults()
-                .withAttachmentResolver(reference1 -> "attachment/" + reference1.fileId())
+                .withAttachmentResolver(reference -> "attachment/" + reference.fileId())
                 .withFileResolver(id -> "file/" + id),
-            reference);
+            entry);
 
-    assertThat(resolver.attachmentSource(reference, "/content/0")).isEqualTo("attachment/file-1");
+    assertThat(resolver.attachmentSource(AttachmentReferenceRecord.of(entry), "/content/0"))
+        .isEqualTo("attachment/file-1");
     assertThat(callbacks.failureCount()).isZero();
   }
 
   @Test
   void a_blank_attachment_hook_falls_through_to_the_file_hook() {
-    var reference =
-        new AttachmentReference("file-1", "guide.pdf", "application/pdf", "inventory/guide.pdf");
+    var entry =
+        AttachmentEntry.of("file-1")
+            .withTitle("guide.pdf")
+            .withMediaType("application/pdf")
+            .withDownloadUrl("inventory/guide.pdf");
     var resolver =
         resolver(
             ResourceResolvers.defaults()
-                .withAttachmentResolver(reference1 -> " ")
+                .withAttachmentResolver(reference -> " ")
                 .withFileResolver(id -> "file/" + id),
-            reference);
+            entry);
 
-    assertThat(resolver.attachmentSource(reference, "/content/0")).isEqualTo("file/file-1");
+    assertThat(resolver.attachmentSource(AttachmentReferenceRecord.of(entry), "/content/0"))
+        .isEqualTo("file/file-1");
   }
 
   @Test
   void a_declined_attachment_hook_falls_through_to_the_download_url() {
-    var reference =
-        new AttachmentReference("file-1", "guide.pdf", "application/pdf", "inventory/guide.pdf");
-    var resolver =
-        resolver(ResourceResolvers.defaults().withAttachmentResolver(reference1 -> null));
+    var entry =
+        AttachmentEntry.of("file-1")
+            .withTitle("guide.pdf")
+            .withMediaType("application/pdf")
+            .withDownloadUrl("inventory/guide.pdf");
+    var resolver = resolver(ResourceResolvers.defaults().withAttachmentResolver(reference -> null));
 
-    assertThat(resolver.attachmentSource(reference, "/content/0")).isEqualTo("inventory/guide.pdf");
+    assertThat(resolver.attachmentSource(AttachmentReferenceRecord.of(entry), "/content/0"))
+        .isEqualTo("inventory/guide.pdf");
   }
 
   @Test
   void failing_attachment_and_file_hooks_keep_their_failures_when_the_download_url_rescues_it() {
-    var reference =
-        new AttachmentReference("file-1", "guide.pdf", "application/pdf", "inventory/guide.pdf");
+    var entry =
+        AttachmentEntry.of("file-1")
+            .withTitle("guide.pdf")
+            .withMediaType("application/pdf")
+            .withDownloadUrl("inventory/guide.pdf");
     var resolver =
         resolver(
             ResourceResolvers.defaults()
                 .withAttachmentResolver(
-                    reference1 -> {
+                    reference -> {
                       throw new IllegalStateException("attachment offline");
                     })
                 .withFileResolver(
                     id -> {
                       throw new IllegalStateException("file offline");
                     }),
-            reference);
+            entry);
 
-    assertThat(resolver.attachmentSource(reference, "/content/0")).isEqualTo("inventory/guide.pdf");
+    assertThat(resolver.attachmentSource(AttachmentReferenceRecord.of(entry), "/content/0"))
+        .isEqualTo("inventory/guide.pdf");
     assertThat(callbacks.failureCount()).isEqualTo(2);
     assertThat(callbacks.reasonSince(0)).isEqualTo(UnresolvedResource.Reason.CALLBACK_FAILED);
     assertThat(failures)
@@ -215,19 +242,26 @@ class ResourceResolverTests {
 
   @Test
   void an_attachment_without_any_source_is_null_and_has_no_answer() {
-    var reference = new AttachmentReference("file-1", "guide.pdf", "application/pdf");
+    var entry =
+        AttachmentEntry.of("file-1").withTitle("guide.pdf").withMediaType("application/pdf");
     var resolver = resolver(ResourceResolvers.defaults());
 
-    assertThat(resolver.attachmentSource(reference, "/content/0")).isNull();
+    assertThat(resolver.attachmentSource(AttachmentReferenceRecord.of(entry), "/content/0"))
+        .isNull();
     assertThat(callbacks.reasonSince(0)).isEqualTo(UnresolvedResource.Reason.NO_ANSWER);
   }
 
   @Test
   void a_blank_download_url_is_not_a_source() {
-    var reference = new AttachmentReference("file-1", "guide.pdf", "application/pdf", "  ");
+    var entry =
+        AttachmentEntry.of("file-1")
+            .withTitle("guide.pdf")
+            .withMediaType("application/pdf")
+            .withDownloadUrl("  ");
     var resolver = resolver(ResourceResolvers.defaults());
 
-    assertThat(resolver.attachmentSource(reference, "/content/0")).isNull();
+    assertThat(resolver.attachmentSource(AttachmentReferenceRecord.of(entry), "/content/0"))
+        .isNull();
   }
 
   @Test
