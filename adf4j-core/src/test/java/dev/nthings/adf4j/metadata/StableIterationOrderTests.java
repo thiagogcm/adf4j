@@ -3,7 +3,6 @@ package dev.nthings.adf4j.metadata;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.nthings.adf4j.ast.MacroParams;
 import dev.nthings.adf4j.internal.ContentMetadataRecord;
 import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.internal.Results;
@@ -38,8 +37,6 @@ class StableIterationOrderTests {
 
     assertThat(ResultJson.write(new Results.Analyzed(metadata, List.of())))
         .contains(PARAMETER_ORDER);
-    assertThat(new MacroParams(parameters).values().keySet())
-        .containsExactly("root", "depth", "excerpt", "nopanel", "all");
   }
 
   @Test

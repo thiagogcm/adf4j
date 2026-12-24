@@ -133,7 +133,7 @@ class AstRecordContractTests {
     assertThat(extensions)
         .allSatisfy(
             extension ->
-                assertThat(extension.macroParams().values())
+                assertThat(extension.macroParams())
                     .containsExactly(entry("z", "ok"), entry("wrapped", "7"), entry("a", "true")));
   }
 

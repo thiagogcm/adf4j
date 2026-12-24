@@ -41,7 +41,7 @@ class ExtensionRendererOptionsTests {
     return (extension, _) ->
         "com.acme.macros".equals(extension.extensionType())
                 && "jira-issue".equals(extension.extensionKey())
-            ? body.formatted(extension.macroParams().value("key"))
+            ? body.formatted(extension.macroParams().get("key"))
             : null;
   }
 
@@ -215,7 +215,7 @@ class ExtensionRendererOptionsTests {
     ExtensionRenderer excerpts =
         (extension, _) ->
             "excerpt-include".equals(extension.extensionKey())
-                    && "Shared Notices".equals(extension.macroParams().value(""))
+                    && "Shared Notices".equals(extension.macroParams().get(""))
                 ? "**Shared** notice body"
                 : null;
 

@@ -112,7 +112,7 @@ public record ConfiguredResolvers(
           && (extension.type() == null || extension.type().equals(node.extensionType()))) {
         var params = node.macroParams();
         return Placeholders.fill(
-            extension.template(), name -> requireNonNullElse(params.value(name), ""));
+            extension.template(), name -> requireNonNullElse(params.get(name), ""));
       }
     }
     return null;

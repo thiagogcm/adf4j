@@ -2,7 +2,6 @@ package dev.nthings.adf4j.internal.analyze;
 
 import dev.nthings.adf4j.ast.AdfExtension;
 import dev.nthings.adf4j.ast.Attributes;
-import dev.nthings.adf4j.ast.MacroParams;
 import dev.nthings.adf4j.ast.Media;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
@@ -10,6 +9,7 @@ import dev.nthings.adf4j.metadata.PageTreeMacro;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /// Meaning of an extension node, from its type, key, and parameters. The one place macro
@@ -66,25 +66,22 @@ public sealed interface ConfluenceMacro {
   }
 
   private static ConfluenceMacro macro(
-      @Nullable String key, MacroParams params, Attributes parameters) {
+      @Nullable String key, Map<String, String> params, Attributes parameters) {
     return switch (key) {
-      case "pagetree" ->
-          new PageTree(new PageTreeReference(PageTreeMacro.PAGETREE, params.values()));
-      case "children" ->
-          new PageTree(new PageTreeReference(PageTreeMacro.CHILDREN, params.values()));
+      case "pagetree" -> new PageTree(new PageTreeReference(PageTreeMacro.PAGETREE, params));
+      case "children" -> new PageTree(new PageTreeReference(PageTreeMacro.CHILDREN, params));
       case "toc" -> new Toc(TocLevelRange.of(params));
       case "anchor" ->
-          new Anchor(
-              Strings.firstNonBlankStripped(params.value(""), params.value("legacyAnchorId")));
-      case "iframe" -> new Iframe(Strings.trimToNull(params.value("src")));
+          new Anchor(Strings.firstNonBlankStripped(params.get(""), params.get("legacyAnchorId")));
+      case "iframe" -> new Iframe(Strings.trimToNull(params.get("src")));
       case "viewpdf" ->
           new ViewPdf(
               Strings.firstNonBlankStripped(
-                  params.value("fileId"), params.value("id"), params.value("attachmentId")),
-              Strings.trimToNull(params.value("name")));
+                  params.get("fileId"), params.get("id"), params.get("attachmentId")),
+              Strings.trimToNull(params.get("name")));
       case "excerpt-include" -> excerptInclude(params);
       case "attachments" -> new Attachments();
-      case "excerpt" -> new Excerpt(Strings.trimToNull(params.value("name")));
+      case "excerpt" -> new Excerpt(Strings.trimToNull(params.get("name")));
       case String name when name.equals("chart") || name.startsWith("chart:") ->
           new LegacyChart(chartTitle(params, parameters));
       case null, default -> new Other();
@@ -93,7 +90,7 @@ public sealed interface ConfluenceMacro {
 
   // Legacy charts keep the title in the `title` macro param. Modern charts nest it, then fall back
   // to `extensionTitle`.
-  private static @Nullable String chartTitle(MacroParams params, Attributes parameters) {
+  private static @Nullable String chartTitle(Map<String, String> params, Attributes parameters) {
     var nested =
         parameters
             .object("chartGroup")
@@ -101,16 +98,16 @@ public sealed interface ConfluenceMacro {
             .object("titlesField")
             .string("chartTitle");
     return Strings.firstNonBlankStripped(
-        params.value("title"), nested, parameters.string("extensionTitle"));
+        params.get("title"), nested, parameters.string("extensionTitle"));
   }
 
   // The source page is the macro's unnamed default parameter.
-  private static ConfluenceMacro excerptInclude(MacroParams params) {
-    var page = Strings.trimToNull(params.value(""));
+  private static ConfluenceMacro excerptInclude(Map<String, String> params) {
+    var page = Strings.trimToNull(params.get(""));
     if (page == null) {
       return new Other();
     }
-    var named = new LinkedHashMap<>(params.values());
+    var named = new LinkedHashMap<>(params);
     named.remove("");
     return new ExcerptInclude(new ExcerptIncludeReference(page, named));
   }

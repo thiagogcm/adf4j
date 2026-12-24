@@ -1,5 +1,8 @@
 package dev.nthings.adf4j.ast;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /// The fields shared by the extension nodes ({@link Extension}, {@link BodiedExtension},
@@ -26,8 +29,18 @@ public sealed interface AdfExtension extends AdfNode
     return attrs().object("parameters");
   }
 
-  /// The flattened `parameters.macroParams` values most Confluence macros use.
-  default MacroParams macroParams() {
-    return MacroParams.from(parameters().object("macroParams"));
+  /// The flattened `parameters.macroParams` that most Confluence macros use, in source order: each
+  /// entry is a scalar, or the scalar in its `value` envelope, as text. Non-scalars are dropped.
+  default Map<String, String> macroParams() {
+    var macroParams = parameters().object("macroParams");
+    var values = new LinkedHashMap<String, String>();
+    for (var key : macroParams.values().keySet()) {
+      var scalar = macroParams.text(key);
+      var value = scalar != null ? scalar : macroParams.object(key).text("value");
+      if (value != null) {
+        values.put(key, value);
+      }
+    }
+    return Collections.unmodifiableMap(values);
   }
 }

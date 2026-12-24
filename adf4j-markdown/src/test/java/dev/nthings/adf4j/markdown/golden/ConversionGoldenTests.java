@@ -333,7 +333,7 @@ class ConversionGoldenTests {
           extension.extensionType(),
           extension.extensionKey(),
           extension.text(),
-          extension.macroParams().values(),
+          extension.macroParams(),
           extension.parameters());
     }
   }

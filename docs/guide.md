@@ -398,7 +398,7 @@ ExtensionRenderer details = (extension, context) -> {
             || !"details".equals(extension.extensionKey())) {
         return null;
     }
-    String label = extension.macroParams().value("label");
+    String label = extension.macroParams().get("label");
     String heading = label == null ? "Details" : context.escape(label);
     return "**" + heading + "**\n\n" + context.renderBody();
 };
@@ -408,7 +408,7 @@ AdfToMarkdown converter = AdfToMarkdown.builder()
     .build();
 ```
 
-The renderer receives the node as an `AdfExtension`, which exposes `extensionType()`, `extensionKey()`, `text()`, the flattened `macroParams()` with `value(name)`, and the raw `parameters()` envelope, the only place some extensions keep their data.
+The renderer receives the node as an `AdfExtension`, which exposes `extensionType()`, `extensionKey()`, `text()`, the flattened `macroParams()` map, and the raw `parameters()` envelope, the only place some extensions keep their data.
 
 The `ExtensionContext` offers what a renderer needs from the conversion:
 
