@@ -290,7 +290,7 @@ The CLI is built on [aesh](https://aeshell.github.io/), which also provides shel
 | Flag | Effect |
 | --- | --- |
 | `-f, --format text\|json` | Output format; `text` is the default. |
-| `--fail-on-warning` | Exit 4 when a warning is present. |
+| `--fail-on-warning` | Exit 4 when `--parse-only` finds a warning. Schema validation reports only errors, which exit 3. |
 | `--parse-only` | Check parseability without full schema validation. |
 
 ### Resolver flags
@@ -379,11 +379,11 @@ The CLI warns on stderr when `--excerpt-map` or `--extension-map` is used becaus
 | `0` | Success. |
 | `1` | I/O error: a missing or unreadable input or map file, input that isn't UTF-8, or a failed write. |
 | `2` | Usage error: unknown flag or command, invalid option value, unknown placeholder, or invalid map file. |
-| `3` | Content failure: invalid input, meaning blank, malformed JSON, or no valid ADF root, or `--unknown-nodes fail`. |
+| `3` | Content failure: input that is blank, malformed JSON, or without a valid ADF root; an unknown node under `--unknown-nodes fail`; or a schema violation that `validate` finds. |
 | `4` | Quality gate: `--fail-on-warning`, `--fail-on-changes`, or `--fail-on-unresolved`. |
 | `70` | Unexpected internal error. |
 
-Every command exits 3 on invalid input and still writes its stdout: an empty body for `convert`, empty metadata for `analyze`, and the report for `validate`. A valid document with warnings exits 0 unless you add `--fail-on-warning`, `--fail-on-changes`, or `--fail-on-unresolved`.
+Every command exits 3 on invalid input and still writes its stdout: an empty body for `convert`, empty metadata for `analyze`, and the report for `validate`. Diagnostics print as `[SEVERITY] CODE at /json/pointer: message`. A valid document with warnings exits 0 unless you add `--fail-on-warning`, `--fail-on-changes`, or `--fail-on-unresolved`.
 
 ## Distribution
 

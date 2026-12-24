@@ -35,15 +35,16 @@ class ValidateCommandTest {
             """
             valid: false
             diagnostics:
-              [ERROR] INVALID_ROOT_NODE: ADF root node must have type 'doc'.
-              [ERROR] INVALID_CONTENT: ADF root must contain array field 'content'.
+              [ERROR] INVALID_ROOT_NODE at /type: ADF root node must have type 'doc'.
+              [ERROR] INVALID_CONTENT at /content: ADF root must contain array field 'content'.
             """);
   }
 
   @Test
-  void textReportListsDiagnostics() {
-    var result = run(INVALID_ROOT_DOC, "validate");
-    assertThat(result.out()).contains("diagnostics:\n  [ERROR] INVALID_ROOT_NODE: ");
+  void textReportSaysWhereASchemaViolationIs() {
+    var invalidHeading = SIMPLE_DOC.replace("\"level\":1", "\"level\":9");
+    var result = run(invalidHeading, "validate");
+    assertThat(result.out()).contains("  [ERROR] SCHEMA_VIOLATION at /content/0/attrs/level: ");
   }
 
   @Test
@@ -72,7 +73,7 @@ class ValidateCommandTest {
             """
             valid: true
             diagnostics:
-              [WARNING] UNSUPPORTED_VERSION: ADF version must be 1.
+              [WARNING] UNSUPPORTED_VERSION at /version: ADF version must be 1.
             """);
   }
 

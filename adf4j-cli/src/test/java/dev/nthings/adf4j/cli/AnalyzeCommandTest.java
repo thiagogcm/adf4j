@@ -176,7 +176,7 @@ class AnalyzeCommandTest {
     assertThat(result.exitCode()).isEqualTo(ExitCodes.CONTENT_FAILURE);
     assertThat(JSON.readTree(result.out()).path("metadata").propertyNames())
         .containsExactlyElementsOf(AdfJson.METADATA_SECTIONS);
-    assertThat(result.err()).contains("[ERROR] INVALID_ROOT_NODE:");
+    assertThat(result.err()).contains("[ERROR] INVALID_ROOT_NODE at /type:");
   }
 
   @Test
@@ -198,7 +198,7 @@ class AnalyzeCommandTest {
   void warningsGoToStderrButKeepTheExitCode() {
     var result = run("{\"version\":999,\"type\":\"doc\",\"content\":[]}", "analyze");
     assertThat(result.exitCode()).isZero();
-    assertThat(result.err()).contains("[WARNING] UNSUPPORTED_VERSION:");
+    assertThat(result.err()).contains("[WARNING] UNSUPPORTED_VERSION at /version:");
     assertThat(result.out()).contains("UNSUPPORTED_VERSION");
   }
 
@@ -209,7 +209,7 @@ class AnalyzeCommandTest {
     assertThat(result.err().lines())
         .singleElement()
         .asString()
-        .startsWith("[WARNING] UNPRESERVED_JSON: ")
+        .startsWith("[WARNING] UNPRESERVED_JSON at /content/0: ")
         .endsWith(" (first of 2)");
     assertThat(JSON.readTree(result.out()).path("diagnostics")).hasSize(2);
   }
