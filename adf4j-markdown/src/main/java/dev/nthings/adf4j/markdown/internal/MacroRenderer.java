@@ -29,7 +29,6 @@ import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.PageTree;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.Toc;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.ViewPdf;
 import dev.nthings.adf4j.internal.analyze.TocLevelRange;
-import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.metadata.AttachmentReference;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.OutlineHeading;
@@ -54,9 +53,9 @@ final class MacroRenderer {
 
   // `atLineStart`: true for block output, whose fallback text sits at column 0.
   String renderExtension(AdfExtension node, RenderContext context, boolean atLineStart) {
-    var custom = context.session().hooks().extension(node, context.path());
+    var custom = new ExtensionCall(node, context, blockRenderer).customOutput();
     if (custom != null) {
-      return custom.markdown();
+      return custom;
     }
     return switch (ConfluenceMacro.of(node)) {
       // Media in disguise: same resolver and placeholder semantics.
@@ -103,17 +102,16 @@ final class MacroRenderer {
     return headerThenBodies(node, context, this::blockFallback);
   }
 
-  // Header (custom, else default), then body blocks.
+  // Custom output, else the default header, then body blocks.
   private String headerThenBodies(
       AdfExtension node,
       RenderContext context,
       BiFunction<AdfExtension, RenderContext, String> defaultHeader) {
-    var custom = context.session().hooks().extension(node, context.path());
-    if (custom != null && custom.mode() == ExtensionOutput.Mode.REPLACE) {
-      return custom.markdown();
-    }
-    var header = custom != null ? custom.markdown() : defaultHeader.apply(node, context);
-    return MarkdownBlocks.join(List.of(header, blockRenderer.renderBlocks(node, context)));
+    var call = new ExtensionCall(node, context, blockRenderer);
+    var custom = call.customOutput();
+    return custom != null
+        ? custom
+        : MarkdownBlocks.join(List.of(defaultHeader.apply(node, context), call.renderBody()));
   }
 
   private String blockFallback(AdfExtension node, RenderContext context) {
@@ -234,7 +232,7 @@ final class MacroRenderer {
     return flattened.isEmpty() ? null : flattened;
   }
 
-  // AST resolver first (renderer-neutral), then Markdown resolver, else labelled placeholder.
+  // Resolver expansion, else the labelled placeholder (recorded as unresolved).
   private String renderExcerptInclude(
       ExcerptIncludeReference reference,
       RenderContext context,
@@ -261,20 +259,16 @@ final class MacroRenderer {
       RenderContext context,
       boolean inline,
       boolean atLineStart) {
-    var expanded =
-        context
-            .session()
-            .resources()
-            .expandExcerpt(
-                reference,
-                context.path(),
-                blocks ->
-                    inline && blocks.size() == 1 && blocks.getFirst() instanceof Paragraph paragraph
-                        ? blockRenderer.renderBlock(paragraph, context, atLineStart)
-                        : blockRenderer.renderBlocks(new AdfDocument(1, blocks), context));
-    return expanded != null
-        ? expanded
-        : context.session().hooks().excerpt(reference, context.path());
+    return context
+        .session()
+        .resources()
+        .expandExcerpt(
+            reference,
+            context.path(),
+            blocks ->
+                inline && blocks.size() == 1 && blocks.getFirst() instanceof Paragraph paragraph
+                    ? blockRenderer.renderBlock(paragraph, context, atLineStart)
+                    : blockRenderer.renderBlocks(new AdfDocument(1, blocks), context));
   }
 
   // A bullet list of links, "" when the inventory is authoritatively empty. Only a missing

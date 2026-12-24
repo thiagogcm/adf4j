@@ -192,6 +192,35 @@ class ResolverOptionsTest {
   }
 
   @Test
+  void excerptMapInsertsMarkdownForTheIncludesItLists(@TempDir Path dir) {
+    var include =
+        """
+        {"type":"extension","attrs":{
+          "extensionType":"com.atlassian.confluence.macro.core","extensionKey":"excerpt-include",
+          "parameters":{"macroParams":{"":{"value":" Notices "}%s}}}}""";
+    var doc =
+        """
+        {"type":"doc","version":1,"content":[%s,%s,%s]}
+        """
+            .formatted(
+                include.formatted(""),
+                include.formatted(",\"name\":{\"value\":\"summary\"}"),
+                include.formatted(",\"name\":{\"value\":\"missing\"}"));
+    var map =
+        write(
+            dir,
+            "ex.json",
+            """
+            [{"page":"Notices","name":null,"markdown":"**whole**"},
+             {"page":"Notices","name":"summary","markdown":"_short_"}]
+            """);
+
+    assertThat(convert(doc, "--excerpt-map", map.toString()).out().lines())
+        .containsExactly(
+            "**whole**", "", "_short_", "", "\\[Excerpt include: Notices / missing\\]");
+  }
+
+  @Test
   void excerptMapEmitsVerbatimWarning(@TempDir Path dir) {
     var map = write(dir, "ex.json", "[]");
     var result = convert(SIMPLE_DOC, "--excerpt-map", map.toString());

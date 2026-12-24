@@ -1,13 +1,21 @@
 package dev.nthings.adf4j.markdown;
 
 import dev.nthings.adf4j.ast.AdfExtension;
+import org.jspecify.annotations.Nullable;
 
-/// Custom Markdown for an extension.
+/// Renders an extension as Markdown.
 ///
-/// {@link ExtensionOutput.Mode#REPLACE} owns the whole node. {@link ExtensionOutput.Mode#HEADER}
-/// keeps its body. {@link ExtensionOutput.Mode#DEFER} tries the next renderer, then the built-in
-/// output. A thrown exception yields `CALLBACK_FAILED`.
+/// The answer replaces the whole extension, body included, and is inserted verbatim. An empty
+/// string suppresses the extension. Null declines: the next renderer is asked, then the built-in
+/// output is used. A thrown exception declines too, and emits a diagnostic.
+///
+/// ```java
+/// (extension, context) ->
+///     "report".equals(extension.extensionKey())
+///         ? "**Report**\n\n" + context.renderBody()
+///         : null
+/// ```
 @FunctionalInterface
 public interface ExtensionRenderer {
-  ExtensionOutput render(AdfExtension extension);
+  @Nullable String render(AdfExtension extension, ExtensionContext context);
 }

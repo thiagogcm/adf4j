@@ -2,9 +2,9 @@ package dev.nthings.adf4j.cli;
 
 import static java.util.Objects.requireNonNullElse;
 
+import dev.nthings.adf4j.ast.AdfExtension;
+import dev.nthings.adf4j.ast.BodiedExtension;
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.markdown.ExcerptResolver;
-import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.metadata.PageTreeMacro;
@@ -20,8 +20,10 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 
@@ -68,7 +70,6 @@ final class RenderConfig {
         base.withFileResolver(fileResolver(resolvers, json))
             .withPageLinkResolver(pageLinkResolver(resolvers, json))
             .withPageTreeResolver(pageTreeResolver(resolvers, json))
-            .withExcerptResolver(excerptResolver(resolvers, json))
             .withExtensionRenderers(extensionRenderers(resolvers, json));
     if (rendering.unknownNodes != null) {
       options =
@@ -205,7 +206,45 @@ final class RenderConfig {
     return bucket;
   }
 
-  private static @Nullable ExcerptResolver excerptResolver(
+  private static List<ExtensionRenderer> extensionRenderers(
+      ResolverOptions resolvers, CliJson json) {
+    return Stream.of(templateRenderer(resolvers, json), excerptRenderer(resolvers, json))
+        .filter(Objects::nonNull)
+        .toList();
+  }
+
+  private static @Nullable ExtensionRenderer templateRenderer(
+      ResolverOptions resolvers, CliJson json) {
+    var path = resolvers.extensionMap;
+    if (path == null) {
+      return null;
+    }
+    var flag = "--extension-map";
+    var context = flag + " entry";
+    var entries = new ArrayList<ExtensionEntry>();
+    for (var entry : json.readEntries(path, flag, EXTENSION_KEYS)) {
+      entries.add(
+          new ExtensionEntry(
+              CliJson.string(entry, "type", context),
+              CliJson.requireString(entry, "key", context),
+              requireNonNullElse(CliJson.string(entry, "template", context), "")));
+    }
+    return (extension, _) -> {
+      for (var entry : entries) {
+        if (entry.key().equals(extension.extensionKey())
+            && (entry.type() == null || entry.type().equals(extension.extensionType()))) {
+          // Verbatim per the ExtensionRenderer contract; unknown {tokens} become empty.
+          var macroParams = extension.macroParams();
+          return Placeholders.render(
+              entry.template(), name -> requireNonNullElse(macroParams.value(name), ""));
+        }
+      }
+      return null;
+    };
+  }
+
+  // The map holds Markdown, which an ExcerptResolver can't return, so a renderer inserts it.
+  private static @Nullable ExtensionRenderer excerptRenderer(
       ResolverOptions resolvers, CliJson json) {
     var path = resolvers.excerptMap;
     if (path == null) {
@@ -221,39 +260,17 @@ final class RenderConfig {
           new ExcerptKey(page, excerptName),
           requireNonNullElse(CliJson.string(entry, "markdown", context), ""));
     }
-    return reference -> byKey.get(new ExcerptKey(reference.page(), reference.excerptName()));
+    return (extension, _) ->
+        "com.atlassian.confluence.macro.core".equals(extension.extensionType())
+                && "excerpt-include".equals(extension.extensionKey())
+                && !(extension instanceof BodiedExtension)
+            ? byKey.get(new ExcerptKey(macroParam(extension, ""), macroParam(extension, "name")))
+            : null;
   }
 
-  private static List<ExtensionRenderer> extensionRenderers(
-      ResolverOptions resolvers, CliJson json) {
-    var path = resolvers.extensionMap;
-    if (path == null) {
-      return List.of();
-    }
-    var flag = "--extension-map";
-    var context = flag + " entry";
-    var entries = new ArrayList<ExtensionEntry>();
-    for (var entry : json.readEntries(path, flag, EXTENSION_KEYS)) {
-      entries.add(
-          new ExtensionEntry(
-              CliJson.string(entry, "type", context),
-              CliJson.requireString(entry, "key", context),
-              requireNonNullElse(CliJson.string(entry, "template", context), "")));
-    }
-    return List.of(
-        extension -> {
-          for (var entry : entries) {
-            if (entry.key().equals(extension.extensionKey())
-                && (entry.type() == null || entry.type().equals(extension.extensionType()))) {
-              // Verbatim per the ExtensionRenderer contract; unknown {tokens} become empty.
-              var macroParams = extension.macroParams();
-              return ExtensionOutput.replace(
-                  Placeholders.render(
-                      entry.template(), name -> requireNonNullElse(macroParams.value(name), "")));
-            }
-          }
-          return ExtensionOutput.defer();
-        });
+  private static @Nullable String macroParam(AdfExtension extension, String name) {
+    var value = extension.macroParams().value(name);
+    return value == null || value.isBlank() ? null : value.strip();
   }
 
   private static @Nullable UrlTemplate template(
@@ -275,7 +292,7 @@ final class RenderConfig {
     return map;
   }
 
-  private record ExcerptKey(String page, @Nullable String name) {}
+  private record ExcerptKey(@Nullable String page, @Nullable String name) {}
 
   private record ExtensionEntry(@Nullable String type, String key, String template) {}
 }

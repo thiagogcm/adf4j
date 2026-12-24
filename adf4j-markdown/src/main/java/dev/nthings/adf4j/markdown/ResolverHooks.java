@@ -1,6 +1,6 @@
 package dev.nthings.adf4j.markdown;
 
-import dev.nthings.adf4j.options.ExcerptContentResolver;
+import dev.nthings.adf4j.options.ExcerptResolver;
 import dev.nthings.adf4j.options.FileResolver;
 import dev.nthings.adf4j.options.PageLinkResolver;
 import dev.nthings.adf4j.options.PageTreeResolver;
@@ -10,11 +10,9 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /// Java callbacks for Markdown conversion: renderer-neutral {@link ResourceResolvers} plus
-/// Markdown-valued excerpt and extension hooks.
+/// Markdown-valued extension renderers.
 public record ResolverHooks(
-    ResourceResolvers resources,
-    @Nullable ExcerptResolver excerptResolver,
-    List<ExtensionRenderer> extensionRenderers) {
+    ResourceResolvers resources, List<ExtensionRenderer> extensionRenderers) {
 
   public ResolverHooks {
     Objects.requireNonNull(resources, "resources");
@@ -22,7 +20,7 @@ public record ResolverHooks(
   }
 
   public static ResolverHooks defaults() {
-    return new ResolverHooks(ResourceResolvers.defaults(), null, List.of());
+    return new ResolverHooks(ResourceResolvers.defaults(), List.of());
   }
 
   public @Nullable FileResolver fileResolver() {
@@ -37,19 +35,15 @@ public record ResolverHooks(
     return resources.pageTreeResolver();
   }
 
-  public @Nullable ExcerptContentResolver excerptContentResolver() {
-    return resources.excerptContentResolver();
+  public @Nullable ExcerptResolver excerptResolver() {
+    return resources.excerptResolver();
   }
 
   public ResolverHooks withResources(ResourceResolvers value) {
-    return new ResolverHooks(value, excerptResolver, extensionRenderers);
-  }
-
-  public ResolverHooks withExcerptResolver(@Nullable ExcerptResolver value) {
-    return new ResolverHooks(resources, value, extensionRenderers);
+    return new ResolverHooks(value, extensionRenderers);
   }
 
   public ResolverHooks withExtensionRenderers(List<ExtensionRenderer> value) {
-    return new ResolverHooks(resources, excerptResolver, value);
+    return new ResolverHooks(resources, value);
   }
 }

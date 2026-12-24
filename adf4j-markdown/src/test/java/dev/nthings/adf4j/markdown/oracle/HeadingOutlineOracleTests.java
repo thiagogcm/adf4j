@@ -19,7 +19,6 @@ import dev.nthings.adf4j.ast.Extension;
 import dev.nthings.adf4j.ast.ListItem;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.List;
 import org.jsoup.Jsoup;
@@ -153,10 +152,7 @@ class HeadingOutlineOracleTests {
             ConversionOptions.defaults()
                 .withExtensionRenderers(
                     List.of(
-                        extension ->
-                            "y".equals(extension.extensionKey())
-                                ? ExtensionOutput.replace("Custom")
-                                : ExtensionOutput.defer())));
+                        (extension, _) -> "y".equals(extension.extensionKey()) ? "Custom" : null)));
     var extension = atom("inlineExtension", "{\"extensionType\":\"x\",\"extensionKey\":\"y\"}");
 
     var result = converter.convert(doc(toc(), heading(2, anchor("here"), extension)));

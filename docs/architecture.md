@@ -55,7 +55,7 @@ Only the three library artifacts are published to Maven Central. `adf4j-markdown
 | --- | --- |
 | `dev.nthings.adf4j` | `AdfJson`. |
 | `dev.nthings.adf4j.ast` | Public AST records. |
-| `dev.nthings.adf4j.markdown` | `AdfToMarkdown`, `ConversionOptions`, `MarkdownOptions`, `MarkdownResult`, `TableFallback`, and the Markdown-valued hooks `ExcerptResolver` and `ExtensionRenderer`. |
+| `dev.nthings.adf4j.markdown` | `AdfToMarkdown`, `ConversionOptions`, `MarkdownOptions`, `MarkdownResult`, `TableFallback`, and the Markdown-valued hook `ExtensionRenderer` with its `ExtensionContext`. |
 | `dev.nthings.adf4j.options` | Renderer-neutral `UnknownNodePolicy`, `DocumentContext`, `ResourceResolvers`, and the resolver hooks. |
 | `dev.nthings.adf4j.result` | `ConversionResult`, `ParseResult`, `Diagnostic`, `UnresolvedResource`, `AnalysisResult`, `ValidationResult`, `AdfException`. |
 | `dev.nthings.adf4j.metadata` | `ContentMetadata` and the values it lists, such as `AttachmentReference` and `OutlineHeading`. |
@@ -199,10 +199,10 @@ Shared rendering contracts live in `internal.render` (`AdfDocumentRenderer`, `Re
 Key state:
 
 - `RenderEnvironment` is the renderer-neutral bundle built by `AdfPipeline`: heading outline, `DocumentContext`, `UnknownNodePolicy`, `AttachmentInventory`, `ResourceResolver`, and `RenderEvents`.
-- `RenderSession` wraps `RenderEnvironment` with Markdown-specific state: `MarkdownOptions`, `MarkdownHooks`, and `MarkdownWriter`.
+- `RenderSession` wraps `RenderEnvironment` with Markdown-specific state: `MarkdownOptions`, the extension renderers, and `MarkdownWriter`.
 - `RenderContext(session, site, path)` is the immutable cursor. It holds the session, the `InlineSite` (`BODY`, `GFM_CELL`, `HTML_CELL`, or `HEADING`) that changes on descent and decides escaping and hard-break form, and the JSON Pointer of the node being rendered. The per-render `ResourceResolver` memoizes excerpt answers and cuts excerpt cycles. Renderers descend through `children` and `at`, which take each pointer from the child's index in its parent's `content`, so every report locates content by position, never by object identity.
 - `RenderEvents` collects what the render reports: one diagnostic per occurrence, in rendering order, and the unresolved dependencies among them.
-- `MarkdownHooks` wraps the Markdown-valued caller hooks (`ExcerptResolver`, `ExtensionRenderer`); renderer-neutral lookups live in `ResourceResolver`. Renderers record what stays unresolved after every fallback.
+- `ExtensionCall` is one extension being rendered. It asks the custom renderers in order, serves as their `ExtensionContext`, and renders the body at most once, so a renderer that reads the body and declines reports nothing twice. A body rejected by `UnknownNodePolicy.FAIL` fails the conversion even if a renderer catches the exception. Other lookups are renderer-neutral and live in `ResourceResolver`, and renderers record what stays unresolved after every fallback.
 - `MarkdownWriter` binds the `MarkdownText` operations to the render's `escapeParentheses` value.
 
 `BlockRenderer` is the hub. It dispatches each block and renders the simple containers itself. It builds focused delegates for lists, tables, media, macros, cards, and marks, and hands them itself so they can recurse into nested blocks. `InlineRenderer` renders inline runs. It merges adjacent text nodes whose marks render identically, compared by rendered form rather than by the marks themselves, so a run gets one set of delimiters, and it tracks whether the next node sits at a line start.
@@ -227,7 +227,7 @@ The complete behavior list is in [Lossy and by-design behaviours](./reference.md
 
 `MarkdownText` centralizes Markdown escaping, block-marker neutralization, and code fence sizing. `CellHtmlRenderer` re-parses Markdown fragments into HTML for table cells, and `MarkdownInputCleaner` normalizes the text first.
 
-URL destinations are scheme-sanitized before output. `htmlVisualMarks` allowlists CSS values and drops anything else. `ExtensionRenderer` and `ExcerptResolver` are exceptions because their Markdown is inserted verbatim.
+URL destinations are scheme-sanitized before output. `htmlVisualMarks` allowlists CSS values and drops anything else. `ExtensionRenderer` is the exception, because its Markdown is inserted verbatim.
 
 ## Extensibility model
 
@@ -238,12 +238,12 @@ URL destinations are scheme-sanitized before output. `htmlVisualMarks` allowlist
 | `FileResolver`      | Media and attachment URLs. |
 | `PageLinkResolver`  | Page URLs.                 |
 | `PageTreeResolver`  | Page hierarchy entries.    |
-| `ExcerptResolver`   | Rendered excerpt Markdown. |
+| `ExcerptResolver`   | Excerpt blocks.            |
 | `ExtensionRenderer` | Custom extension Markdown. |
 
-`FileResolver`, `PageLinkResolver`, and `PageTreeResolver` each take one request, a sealed interface that only `internal.Requests` implements, so a request can gain accessors without breaking a resolver. Every request carries the JSON Pointer of the node that needs the answer.
+Each resolver takes one request, a sealed interface that only `internal.Requests` implements, so a request can gain accessors without breaking a resolver. Every request carries the JSON Pointer of the node that needs the answer.
 
-Hooks that throw emit `CALLBACK_FAILED` and use normal fallback. Returning `null` or a blank URL declines a resource lookup. Extension handlers return `ExtensionOutput.defer()`, `replace(markdown)`, or `header(markdown)`. Non-null answers are authoritative. `ExtensionRenderer` receives the `AdfExtension` node. The attachment inventory is data rather than a hook: `ConversionOptions.withAttachments(...)`, where `null` means unknown and a list is authoritative.
+Hooks that throw emit `CALLBACK_FAILED` and use normal fallback. Returning `null` or a blank URL declines a resource lookup. An `ExtensionRenderer` receives the `AdfExtension` node and an `ExtensionContext`, and declines with `null` too. Non-null answers are authoritative. The attachment inventory is data rather than a hook: `ConversionOptions.withAttachments(...)`, where `null` means unknown and a list is authoritative.
 
 ## Error handling and diagnostics
 

@@ -5,7 +5,6 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.markdown.testing.Outcome;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
@@ -155,8 +154,7 @@ class ReportingTests {
           scenario(
               "a custom renderer takes over an unsupported macro",
               doc(macro("extension", "detailssummary", "{}")),
-              ConversionOptions.defaults()
-                  .withExtensionRenderers(List.of(node -> ExtensionOutput.replace("- a row"))),
+              ConversionOptions.defaults().withExtensionRenderers(List.of((_, _) -> "- a row")),
               "- a row"));
 
   private static final List<Arguments> unresolved =

@@ -2,7 +2,9 @@ package dev.nthings.adf4j.internal;
 
 import dev.nthings.adf4j.ast.AdfMedia;
 import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeReference;
+import dev.nthings.adf4j.options.ExcerptRequest;
 import dev.nthings.adf4j.options.FileRequest;
 import dev.nthings.adf4j.options.PageLinkRequest;
 import dev.nthings.adf4j.options.PageTreeRequest;
@@ -33,4 +35,6 @@ public final class Requests {
   }
 
   public record PageTree(PageTreeReference reference, String path) implements PageTreeRequest {}
+
+  public record Excerpt(ExcerptIncludeReference reference, String path) implements ExcerptRequest {}
 }

@@ -5,12 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.markdown.ExcerptResolver;
-import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.options.AttachmentEntry;
-import dev.nthings.adf4j.options.ExcerptContentResolver;
+import dev.nthings.adf4j.options.ExcerptResolver;
 import dev.nthings.adf4j.options.FileResolver;
 import dev.nthings.adf4j.options.PageLinkResolver;
 import dev.nthings.adf4j.options.PageTreeResolver;
@@ -55,9 +53,8 @@ class ConversionOptionsTests {
     FileResolver file = request -> "f";
     PageLinkResolver pageLink = request -> "p";
     PageTreeResolver pageTree = request -> List.of();
-    ExcerptContentResolver excerptContent = reference -> null;
-    ExcerptResolver excerpt = reference -> "e";
-    ExtensionRenderer extension = node -> ExtensionOutput.replace("x");
+    ExcerptResolver excerpt = request -> null;
+    ExtensionRenderer extension = (_, _) -> "x";
     var attachments = List.of(AttachmentEntry.of("a").withTitle("a.pdf"));
 
     var options =
@@ -71,7 +68,6 @@ class ConversionOptionsTests {
             .withExtensionRenderers(List.of(extension))
             .withPageLinkResolver(pageLink)
             .withPageTreeResolver(pageTree)
-            .withExcerptContentResolver(excerptContent)
             .withExcerptResolver(excerpt)
             .withCollapseHardBreaks(true)
             .withDocumentTitle("My Page")
@@ -86,7 +82,6 @@ class ConversionOptionsTests {
     assertThat(options.extensionRenderers()).containsExactly(extension);
     assertThat(options.pageLinkResolver()).isSameAs(pageLink);
     assertThat(options.pageTreeResolver()).isSameAs(pageTree);
-    assertThat(options.excerptContentResolver()).isSameAs(excerptContent);
     assertThat(options.excerptResolver()).isSameAs(excerpt);
     assertThat(options.collapseHardBreaks()).isTrue();
     assertThat(options.documentTitle()).isEqualTo("My Page");
@@ -97,7 +92,7 @@ class ConversionOptionsTests {
             .withFileResolver(file)
             .withPageLinkResolver(pageLink)
             .withPageTreeResolver(pageTree)
-            .withExcerptContentResolver(excerptContent);
+            .withExcerptResolver(excerpt);
     assertThat(options.resourceResolvers()).isEqualTo(neutral);
     assertThat(ConversionOptions.defaults().withResourceResolvers(neutral).resourceResolvers())
         .isEqualTo(neutral);
