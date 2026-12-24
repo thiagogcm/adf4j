@@ -207,18 +207,18 @@ final class MacroRenderer {
   // Link when the page id resolves, else the escaped one-line title; null if nothing renders.
   private @Nullable String pageTreeLabel(PageTreeEntry entry, RenderContext context) {
     var label = Strings.collapseWhitespace(entry.title()).strip();
-    var pageNodeId = entry.pageNodeId();
+    var pageId = entry.pageId();
     var href =
-        pageNodeId == null || pageNodeId.isBlank()
+        pageId == null || pageId.isBlank()
             ? null
             : context
                 .session()
                 .events()
                 .resolve(
-                    () -> context.session().resources().pageId(pageNodeId, context.path()),
+                    () -> context.session().resources().pageLink(pageId, null, context.path()),
                     // The title still names the page; an untitled entry disappears.
                     label.isEmpty() ? Impact.CONTENT_DROPPED : Impact.NONE,
-                    reason -> new Unresolved.Page(pageNodeId, context.path(), reason, label));
+                    reason -> new Unresolved.Page(pageId, context.path(), reason, label));
     if (href != null) {
       return context.session().writer().link(label.isEmpty() ? href : label, href);
     }
@@ -354,8 +354,7 @@ final class MacroRenderer {
     return writer.link(label, resolveAttachment(attachmentReference, context));
   }
 
-  // Attachment resolver, then file resolver, then the reference's downloadUrl; else the
-  // attachment:<fileId> placeholder.
+  // File resolver, then the reference's downloadUrl; else the attachment:<fileId> placeholder.
   private String resolveAttachment(AttachmentReference reference, RenderContext context) {
     var fallback = "attachment:" + reference.fileId();
     var resolved =

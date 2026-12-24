@@ -46,9 +46,9 @@ final class TextMarkRenderer {
 
   private record Css(int rank, String declaration) implements MarkEffect {}
 
-  /// `pageNodeId` is the `PageLinkResolver` lookup. Links that can resolve differently differ
+  /// `pageId` is the `PageLinkResolver` lookup. Links that can resolve differently differ
   /// here without a resolver call.
-  private record LinkTarget(String href, @Nullable String title, @Nullable String pageNodeId) {}
+  private record LinkTarget(String href, @Nullable String title, @Nullable String pageId) {}
 
   /// Effective style: `effects` by rank, where a later mark replaces an earlier one of the same
   /// rank. A code mark makes the text literal and drops the effects. Equal styles render
@@ -173,7 +173,7 @@ final class TextMarkRenderer {
       String rendered, LinkTarget link, String linkPath, RenderContext context) {
     var session = context.session();
     var label = rendered.isBlank() ? session.writer().text(link.href(), false) : rendered;
-    var resolved = session.resources().pageId(link.pageNodeId(), linkPath);
+    var resolved = session.resources().pageLink(link.pageId(), link.href(), linkPath);
     var destination = resolved == null ? link.href() : resolved;
     var title = link.title();
     return title == null

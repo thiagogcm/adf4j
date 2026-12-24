@@ -12,11 +12,10 @@ Lookup tables for options, ADF to Markdown rendering, diagnostics, URL safety, C
 | `attachments` | `null` | The page's attachment inventory, for attachment macros, media file nodes, and the `attachments` macro. `null` means unknown; a list, even an empty one, is authoritative. Entries are keyed by `fileId`: a blank one is ignored and the first per id wins. Ids and titles match trimmed and case-insensitively. A `downloadUrl` becomes the default link destination. |
 | `imageSizeAttributes` | `false` | Emits non-GFM `{width= height=}` image attributes. |
 | `tableFallback` | `GFM_EMPTY_HEADER` | Controls headerless GFM tables: promote first row, synthesize an empty header (`GFM_EMPTY_HEADER`), or force `HTML`. Complex tables always use HTML. |
-| `mediaResolver` | `null` | Turns media nodes into URLs. Not consulted for a node with its own `url`. `null` or blank falls back to the inventory `downloadUrl`, then the `media:<collection>/<id>` placeholder. |
+| `fileResolver` | `null` | Turns the files behind media nodes and attachment macros into URLs. Not consulted for a media node with its own `url` or without an `id`. `null` or blank falls back to the inventory `downloadUrl`, then the `media:<collection>/<id>` or `attachment:<fileId>` placeholder. |
 | `htmlVisualMarks` | `false` | Preserves visual marks as inline HTML. CSS values are allowlisted; see [URL handling and safety](#url-handling-and-safety). |
 | `extensionRenderers` | empty | Custom renderers consulted before built-ins. First non-defer result wins; use explicit replace or header output. Output is inserted verbatim. |
-| `attachmentResolver` | `null` | Turns attachment macro references into URLs. `null` or blank falls back to the entry's `downloadUrl`, then the `attachment:<fileId>` placeholder. Not consulted for media nodes. |
-| `pageLinkResolver` | `null` | Rewrites Confluence page node IDs. `null` or blank keeps the original href or plain page-tree text. |
+| `pageLinkResolver` | `null` | Turns Confluence pages into URLs. The answer replaces the whole URL, including its query and fragment. `null` or blank keeps the original URL or plain page-tree text. |
 | `pageTreeResolver` | `null` | Expands `pagetree` and `children` macros. An empty list means no descendants. `null` keeps the token. |
 | `excerptContentResolver` | `null` | Renderer-neutral AST expansion for `excerpt-include` macros (returns an `ExcerptDefinition`). Empty content suppresses output; `null` falls through to `excerptResolver` or placeholder. Called at most once per distinct reference per conversion; an excerpt that (transitively) includes itself is expanded once, and the inner include falls through. |
 | `excerptResolver` | `null` | Markdown-specific expansion for `excerpt-include` macros. Output is inserted verbatim. Empty string suppresses output. `null` keeps the placeholder. |
@@ -24,7 +23,7 @@ Lookup tables for options, ADF to Markdown rendering, diagnostics, URL safety, C
 | `documentTitle` | `null` | Prepends a level-1 heading to a successful conversion, including an empty document. Newlines collapse to spaces and Markdown punctuation is escaped. Blank emits nothing. Not reflected in metadata. |
 | `escapeParentheses` | `false` | Backslash-escapes literal `(` and `)` in text and image alt text. |
 
-A `RuntimeException` from a resolver or renderer records `CALLBACK_FAILED` and uses the fallback. A shared `fileResolver` handles media and attachment file IDs after a specialized hook declines.
+A `RuntimeException` from a resolver or renderer records `CALLBACK_FAILED` and uses the fallback.
 
 Additional conversion flags: `--config FILE` supplies portable configuration, `--fail-on-changes` gates diagnostics whose impact is not `NONE`, and `--fail-on-unresolved` gates missing output dependencies. See [migration](migration-2.md).
 
@@ -50,7 +49,7 @@ Default rendering behavior. Markdown escaping, anchors, autolinks, and URL sanit
 | `table` | GFM pipe table or HTML fallback. |
 | `expand` / `nestedExpand` | `<details><summary>...</summary>...</details>`. |
 | `layoutSection` / `layoutColumn` | Columns flattened into sequential blocks. |
-| `mediaSingle` / `mediaGroup` / `media` | Image or file link. The destination is the node's `url`, else `mediaResolver`, else the inventory `downloadUrl`, else a `media:` placeholder. |
+| `mediaSingle` / `mediaGroup` / `media` | Image or file link. The destination is the node's `url`, else `fileResolver`, else the inventory `downloadUrl`, else a `media:` placeholder. |
 
 A media node is an image when its `__fileMimeType` or `mediaType` attribute says so, else the inventory entry's `mediaType`, else a file-name extension. Otherwise it renders as a link. The media `type` attribute (`file`, `link`, `external`) plays no part.
 
@@ -275,10 +274,10 @@ Resolver flags are accepted by `convert`; `--attachments` is accepted by `conver
 
 | Flag | Maps to | Schema |
 | --- | --- | --- |
-| `--media-url TPL` | `MediaResolver` | Template with `{id}`, `{collection}`, `{localId}`. |
-| `--media-map FILE` | `MediaResolver` | `{ "<fileId>": "https://example.com/file" }` |
-| `--attachment-url TPL` | `AttachmentResolver` | Template with `{fileId}`, `{title}`. |
-| `--attachment-map FILE` | `AttachmentResolver` | `{ "<fileId>": "https://example.com/file" }` |
+| `--media-url TPL` | `FileResolver`, for media nodes | Template with `{id}`, `{collection}`, `{localId}`. |
+| `--media-map FILE` | `FileResolver`, for media nodes | `{ "<fileId>": "https://example.com/file" }` |
+| `--attachment-url TPL` | `FileResolver`, for attachment macros | Template with `{fileId}`, `{title}`. |
+| `--attachment-map FILE` | `FileResolver`, for attachment macros | `{ "<fileId>": "https://example.com/file" }` |
 | `--page-url TPL` | `PageLinkResolver` | Template with `{pageId}`. |
 | `--page-map FILE` | `PageLinkResolver` | `{ "<pageNodeId>": "https://example.com/page" }` |
 | `--page-tree-map FILE` | `PageTreeResolver` | See below. |
@@ -286,7 +285,7 @@ Resolver flags are accepted by `convert`; `--attachments` is accepted by `conver
 | `--attachments FILE` | `ConversionOptions.withAttachments(...)` | `[ { "fileId": "...", "title": "...", "mediaType": "...", "downloadUrl": "..." } ]` |
 | `--extension-map FILE` | `ExtensionRenderer` | See below; values are verbatim. |
 
-Absent entries decline the lookup. Present entries are answers, including empty page-tree arrays and empty excerpt Markdown. Blank values in URL maps decline and fall through to the template or placeholder. A supplied `--attachments` file, even `[]`, is authoritative, and only `fileId` is required in an entry. Unknown keys in `--attachments`, `--page-tree-map`, `--excerpt-map`, and `--extension-map` are usage errors.
+Absent entries decline the lookup. Present entries are answers, including empty page-tree arrays and empty excerpt Markdown. Blank values in URL maps decline and fall through to the template or placeholder. A page link keeps its fragment, such as `#Rollout-plan`, unless the destination has its own. A supplied `--attachments` file, even `[]`, is authoritative, and only `fileId` is required in an entry. Unknown keys in `--attachments`, `--page-tree-map`, `--excerpt-map`, and `--extension-map` are usage errors.
 
 `--page-tree-map`, where `<root>` is the macro's root, or `""` when it has none:
 

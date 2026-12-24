@@ -1,6 +1,5 @@
 package dev.nthings.adf4j.options;
 
-import dev.nthings.adf4j.metadata.PageTreeReference;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -10,5 +9,5 @@ import org.jspecify.annotations.Nullable;
 /// exception emits a diagnostic.
 @FunctionalInterface
 public interface PageTreeResolver {
-  @Nullable List<PageTreeEntry> resolve(PageTreeReference reference);
+  @Nullable List<PageTreeEntry> resolve(PageTreeRequest request);
 }

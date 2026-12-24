@@ -7,8 +7,9 @@ import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import org.jspecify.annotations.Nullable;
 
-/// A dependency missing from the output. Each kind carries the value its resolver receives, so a
-/// caller can look the missing ones up and convert again. Only the library creates them.
+/// A dependency missing from the output. Each kind carries the value that its resolver's request
+/// holds, so a caller can look the missing ones up and convert again. Only the library creates
+/// them.
 ///
 /// The hierarchy grows with the resolvers, so a consumer `switch` keeps a `default`.
 public sealed interface UnresolvedResource {
@@ -31,12 +32,12 @@ public sealed interface UnresolvedResource {
   /// What the output shows instead.
   String fallback();
 
-  /// A media node without a destination, as a `MediaResolver` receives it.
+  /// A media node without a destination, as in `FileRequest.media()`.
   sealed interface Media extends UnresolvedResource permits Unresolved.Media {
     AdfMedia media();
   }
 
-  /// An attachment without a destination, as an `AttachmentResolver` receives it.
+  /// An attachment without a destination, as in `FileRequest.attachment()`.
   sealed interface Attachment extends UnresolvedResource permits Unresolved.Attachment {
     AttachmentReference reference();
   }
@@ -54,11 +55,11 @@ public sealed interface UnresolvedResource {
 
   /// A page-tree entry without a destination.
   sealed interface Page extends UnresolvedResource permits Unresolved.Page {
-    /// The page node id, as a `PageLinkResolver` receives it.
+    /// The page node id, as in `PageLinkRequest.pageId()`.
     String pageId();
   }
 
-  /// A `pagetree` or `children` macro without entries, as a `PageTreeResolver` receives it.
+  /// A `pagetree` or `children` macro without entries, as in `PageTreeRequest.reference()`.
   sealed interface PageTree extends UnresolvedResource permits Unresolved.PageTree {
     PageTreeReference reference();
   }

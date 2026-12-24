@@ -150,14 +150,14 @@ class AttachmentDownloadUrlDefaultsTests {
   }
 
   @Test
-  void attachment_resolver_still_wins_over_the_download_url() {
+  void file_resolver_still_wins_over_the_download_url() {
     var options =
         withInventory(
                 AttachmentEntry.of("file-pdf-1")
                     .withTitle("guide.pdf")
                     .withMediaType("application/pdf")
                     .withDownloadUrl(DOWNLOAD_URL))
-            .withAttachmentResolver(reference -> "files/" + reference.title());
+            .withFileResolver(request -> "files/" + request.attachment().title());
 
     var markdown = AdfToMarkdown.with(options).toMarkdown(VIEWPDF).strip();
 
@@ -223,14 +223,14 @@ class AttachmentDownloadUrlDefaultsTests {
   }
 
   @Test
-  void media_resolver_still_wins_over_the_inventory_entry() {
+  void file_resolver_still_wins_over_the_inventory_entry() {
     var options =
         withInventory(
                 AttachmentEntry.of("cd01b020-40c6-4e88-acf8-ddc6dcce835c")
                     .withTitle("diagram.png")
                     .withMediaType("image/png")
                     .withDownloadUrl(DOWNLOAD_URL))
-            .withMediaResolver(attrs -> "local/" + attrs.id() + ".png");
+            .withFileResolver(request -> "local/" + request.fileId() + ".png");
 
     var markdown = AdfToMarkdown.with(options).toMarkdown(MEDIA_SINGLE).strip();
 

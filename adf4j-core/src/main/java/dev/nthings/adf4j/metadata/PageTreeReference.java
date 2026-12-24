@@ -6,7 +6,7 @@ import java.util.OptionalInt;
 import org.jspecify.annotations.Nullable;
 
 /// A `pagetree` or `children` macro occurrence: a metadata fact that the document depends on the
-/// page hierarchy, and the request a {@link PageTreeResolver} expands.
+/// page hierarchy, and what a `PageTreeResolver` expands.
 ///
 /// `root` is the trimmed root-page parameter. It is null when the parameter is absent, blank, or
 /// an `@keyword` such as `@self` (the current page). The raw value stays in `parameters`.

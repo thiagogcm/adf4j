@@ -1,9 +1,7 @@
 package dev.nthings.adf4j.markdown;
 
-import dev.nthings.adf4j.options.AttachmentResolver;
 import dev.nthings.adf4j.options.ExcerptContentResolver;
 import dev.nthings.adf4j.options.FileResolver;
-import dev.nthings.adf4j.options.MediaResolver;
 import dev.nthings.adf4j.options.PageLinkResolver;
 import dev.nthings.adf4j.options.PageTreeResolver;
 import dev.nthings.adf4j.options.ResourceResolvers;
@@ -25,14 +23,6 @@ public record ResolverHooks(
 
   public static ResolverHooks defaults() {
     return new ResolverHooks(ResourceResolvers.defaults(), null, List.of());
-  }
-
-  public @Nullable MediaResolver mediaResolver() {
-    return resources.mediaResolver();
-  }
-
-  public @Nullable AttachmentResolver attachmentResolver() {
-    return resources.attachmentResolver();
   }
 
   public @Nullable FileResolver fileResolver() {

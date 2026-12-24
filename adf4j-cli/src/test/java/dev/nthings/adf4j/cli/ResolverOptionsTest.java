@@ -71,6 +71,39 @@ class ResolverOptionsTest {
   }
 
   @Test
+  void mediaAndAttachmentFlagsAnswerOnlyForTheirOwnKindOfFile() {
+    var doc =
+        """
+        {"type":"doc","version":1,"content":[
+          {"type":"mediaSingle","content":[{"type":"media","attrs":{"type":"file","id":"f1"}}]},
+          {"type":"extension","attrs":{
+            "extensionType":"com.atlassian.confluence.macro.core","extensionKey":"viewpdf",
+            "parameters":{"macroParams":{"fileId":{"value":"f2"}}}}}]}
+        """;
+
+    assertThat(convert(doc, "--media-url", "m/{id}", "--attachment-url", "a/{fileId}").out())
+        .isEqualTo("[f1](m/f1)\n\n[PDF](a/f2)");
+    assertThat(convert(doc, "--media-url", "m/{id}").out())
+        .isEqualTo("[f1](m/f1)\n\n[PDF](attachment:f2)");
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "https://site.example/{pageId}, https://site.example/123#Plan",
+    "https://site.example/{pageId}#top, https://site.example/123#top"
+  })
+  void pageLinksKeepTheirFragmentUnlessTheDestinationHasOne(String template, String expected) {
+    var doc =
+        """
+        {"type":"doc","version":1,"content":[{"type":"paragraph","content":[
+          {"type":"text","text":"plan","marks":[{"type":"link","attrs":{
+            "href":"https://x.atlassian.net/wiki/spaces/S/pages/123/T?src=search#Plan"}}]}]}]}
+        """;
+
+    assertThat(convert(doc, "--page-url", template).out()).isEqualTo("[plan](" + expected + ")");
+  }
+
+  @Test
   void missingMapFileIsAnIoError() {
     var result = convert(SIMPLE_DOC, "--media-map", "/no/such/file.json");
     assertThat(result.exitCode()).isEqualTo(ExitCodes.IO);

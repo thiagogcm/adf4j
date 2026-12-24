@@ -109,12 +109,12 @@ boolean changed = result.diagnostics().stream()
 
 `result.unresolved()` lists the dependencies missing from the output. Each `UnresolvedResource` has the JSON Pointer of the node that needs it (`path()`), the `reason()`, and the `fallback()` that the output shows instead. Each also has a warning in `diagnostics()`. A page URL that stays usable after a resolver declines is not unresolved.
 
-The kind of entry decides which value identifies it. Where a hook exists, that value is the one the hook receives:
+The kind of entry decides which value identifies it. Where a hook exists, its request carries the same value:
 
 | Kind | Value | Hook |
 | --- | --- | --- |
-| `Media` | `media()` | `MediaResolver` |
-| `Attachment` | `reference()` | `AttachmentResolver` |
+| `Media` | `media()` | `FileResolver` |
+| `Attachment` | `reference()` | `FileResolver` |
 | `UnlistedAttachment` | `name()`, or `null` if the macro names no file | None. Add the file to `withAttachments`. |
 | `AttachmentInventory` | None | None. Supply `withAttachments`. |
 | `Page` | `pageId()` | `PageLinkResolver` |
@@ -137,7 +137,7 @@ for (UnresolvedResource missing : converter.convert(parsed).unresolved()) {
 }
 
 MarkdownResult complete = AdfToMarkdown.with(ConversionOptions.defaults()
-        .withPageLinkResolver(pageUrls::get)
+        .withPageLinkResolver(link -> pageUrls.get(link.pageId()))
         .withExcerptResolver(excerpts::get))
     .convert(parsed);
 ```
@@ -148,15 +148,15 @@ Keep the `default` branch: a new resolver can add a kind. A second pass can repo
 
 adf4j does no I/O. ADF points to media, attachments, pages, and server-side macro output by ID or title. Your application supplies those environment-specific answers through `ConversionOptions`.
 
-| Hook | Used for | Returns |
-| --- | --- | --- |
-| `FileResolver` | Media and attachment file IDs | URL `String` |
-| `MediaResolver` | File and attachment media nodes | URL `String` |
-| `AttachmentResolver` | Resolved Confluence attachment macros | URL `String` |
-| `PageLinkResolver` | Page links, smart cards, page-tree entries | URL `String` |
-| `PageTreeResolver` | `pagetree` and `children` macros | `List<PageTreeEntry>` |
-| `ExcerptResolver` | `excerpt-include` macros | Markdown `String` |
-| `ExtensionRenderer` | Custom or overridden extensions | `ExtensionOutput` |
+| Hook | Used for | Receives | Returns |
+| --- | --- | --- | --- |
+| `FileResolver` | Media nodes and attachment macros | `FileRequest` | URL `String` |
+| `PageLinkResolver` | Page links, smart cards, page-tree entries | `PageLinkRequest` | URL `String` |
+| `PageTreeResolver` | `pagetree` and `children` macros | `PageTreeRequest` | `List<PageTreeEntry>` |
+| `ExcerptResolver` | `excerpt-include` macros | `ExcerptIncludeReference` | Markdown `String` |
+| `ExtensionRenderer` | Custom or overridden extensions | `AdfExtension` | `ExtensionOutput` |
+
+A request describes one lookup, and its `path()` is the JSON Pointer of the node that needs the answer.
 
 Decline a lookup by returning `null`. For URL-returning hooks, blank strings also decline. A non-null answer is authoritative, including empty answers:
 
@@ -194,15 +194,18 @@ Media nodes carry IDs, not URLs. Without a resolver, they render as placeholders
 
 ```java
 ConversionOptions options = ConversionOptions.defaults()
-    .withMediaResolver(media -> {
-        if (media.id() == null) {
-            return null;
-        }
-        return "https://cdn.example.com/files/" + media.id();
-    });
+    .withFileResolver(file -> "https://cdn.example.com/files/" + file.fileId());
 ```
 
-The resolver receives the node as an `AdfMedia`, with accessors such as `id()`, `collection()`, `sourceType()` (the media `type` attribute: `file`, `link`, or `external`), `fileName()`, and `fileMimeType()`. A node with its own `url` attribute, such as external media, never reaches the resolver. `localId()` is editor-local and never identifies a file.
+`FileResolver` answers for media nodes and for attachment macros such as `viewpdf`. Its `FileRequest` holds:
+
+| Accessor | Holds |
+| --- | --- |
+| `fileId()` | The id to download, as listed in `ContentMetadata.referencedFileIds()`. |
+| `media()` | The media node, or `null` when a macro links to the file. Its accessors include `collection()`, `sourceType()` (the media `type` attribute: `file`, `link`, or `external`), `fileName()`, and `fileMimeType()`. |
+| `attachment()` | The title, media type, and download URL known from the macro and the inventory, or `null` for a media node whose file is not in the inventory. |
+
+A node with its own `url` attribute, such as external media, never reaches the resolver. Neither does a media node without an `id`, because nothing identifies its file.
 
 The simplest way to get real attachment links is to supply the page's attachment inventory with each entry's `downloadUrl`. Confluence's `GET /wiki/api/v2/pages/{id}/attachments` returns these fields as `fileId`, `title`, `mediaType`, and `downloadLink`, which is relative to `/wiki`. Attachment macros such as `viewpdf` and `media`/`mediaInline` file nodes then link to the original URL by default, with no resolver:
 
@@ -221,19 +224,19 @@ ConversionOptions options = ConversionOptions.defaults().withAttachments(attachm
 
 An entry is identified by its `fileId` (the media file UUID, `fileId` in the REST API): a blank one is ignored, and the first entry with a given `fileId` wins. Media file nodes match the inventory by `fileId`. Macros match by the `fileId`, `id`, or `attachmentId` parameter they carry, else by title, and a macro that carries a file id still resolves when the inventory doesn't list it. Both lookups trim and ignore case. The inventory's `mediaType` and `title` also decide whether a file node renders as an image.
 
-Each path has its own rewrite hook when you need other destinations, for example local paths. `AttachmentResolver` overrides the `downloadUrl` for attachment macros, and `MediaResolver` overrides it for media nodes:
+A `FileResolver` overrides the `downloadUrl`. Return `null` to keep it, for example to rewrite embedded media and leave attachment macros alone:
 
 ```java
 ConversionOptions options = ConversionOptions.defaults()
     .withAttachments(attachments)
-    .withAttachmentResolver(ref -> "https://cdn.example.com/files/" + ref.fileId());
+    .withFileResolver(file -> file.media() == null ? null : "images/" + file.fileId());
 ```
 
-Without an inventory, a title-based attachment macro cannot resolve and stays an escaped token. Without a `downloadUrl` or an `AttachmentResolver`, a resolved macro's destination stays `attachment:<fileId>`.
+Without an inventory, a title-based attachment macro cannot resolve and stays an escaped token. Without a `downloadUrl` or an answer from the resolver, a resolved macro's destination stays `attachment:<fileId>`.
 
 ## Rewriting inter-page links
 
-Use `PageLinkResolver` to rewrite Confluence page node IDs to your output URLs.
+Use `PageLinkResolver` to point Confluence page links at your output URLs.
 
 ```java
 import java.util.Map;
@@ -243,10 +246,19 @@ Map<String, String> pageUrls = Map.of(
     "98766", "/docs/security.html");
 
 ConversionOptions options = ConversionOptions.defaults()
-    .withPageLinkResolver(pageNodeId -> pageUrls.get(pageNodeId));
+    .withPageLinkResolver(link -> pageUrls.get(link.pageId()));
 ```
 
-The resolver is used for inline page links, page smart cards, and page-tree entries. The IDs are the same ones exposed by `ContentMetadata.pages()`.
+The resolver is used for inline page links, page smart cards, and page-tree entries. `pageId()` is one of the ids in `ContentMetadata.pages()`, and `href()` is the original URL, or `null` for a page-tree entry.
+
+The answer replaces the whole URL, including its query and fragment. To keep a link pointing at the same section, append `fragment()`, which is either empty or starts with `#`:
+
+```java
+ConversionOptions options = ConversionOptions.defaults()
+    .withPageLinkResolver(link -> "/docs/" + link.pageId() + ".html" + link.fragment());
+```
+
+Confluence writes a fragment from the heading text, such as `#Rollout-plan`. Translate it when your output uses other anchors.
 
 ## Expanding page-tree and children macros
 
@@ -254,20 +266,22 @@ The resolver is used for inline page links, page smart cards, and page-tree entr
 
 ```java
 import dev.nthings.adf4j.metadata.PageTreeMacro;
+import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.PageTreeEntry;
 
 ConversionOptions options = ConversionOptions.defaults()
-    .withPageLinkResolver(pageUrls::get)
-    .withPageTreeResolver(reference -> {
+    .withPageLinkResolver(link -> pageUrls.get(link.pageId()))
+    .withPageTreeResolver(request -> {
+        PageTreeReference reference = request.reference();
         boolean wholeTree = reference.macro() == PageTreeMacro.PAGETREE || reference.all();
         return myHierarchy
             .descendants(reference.root(), wholeTree, reference.depth().orElse(1)).stream()
-            .map(p -> new PageTreeEntry(p.depth(), p.title(), p.id()))
+            .map(p -> PageTreeEntry.of(p.depth(), p.title()).withPageId(p.id()))
             .toList();
     });
 ```
 
-Each `PageTreeEntry` has a 0-based `depth`, a visible `title`, and a `pageNodeId`. The shallowest entry shifts to column 0. If the entry ID does not resolve through `PageLinkResolver`, the title renders as plain text and the page is recorded in `result.unresolved()`.
+Each `PageTreeEntry` has a 0-based `depth`, a visible `title`, and an optional `pageId`. The shallowest entry shifts to column 0. If the page id does not resolve through `PageLinkResolver`, the title renders as plain text and the page is recorded in `result.unresolved()`.
 
 ## Expanding excerpt-include macros
 
@@ -301,7 +315,7 @@ The `attachments` macro lists the page's attachment inventory. Supply that inven
 ```java
 ConversionOptions options = ConversionOptions.defaults()
     .withAttachments(pageAttachments)
-    .withAttachmentResolver(ref -> "files/" + ref.title());
+    .withFileResolver(file -> "files/" + file.fileId());
 ```
 
 An empty list is authoritative and renders nothing. A `null` inventory, the default, means it is unknown: the macro keeps the extension placeholder and emits a warning and an unresolved inventory entry. Macro display parameters such as `patterns`, `labels`, and sort order are not interpreted.
@@ -369,7 +383,7 @@ List<String> fileIds = metadata.referencedFileIds();
 Map<String, String> urls = myStorage.fetchAll(fileIds);
 
 ConversionOptions options = ConversionOptions.defaults()
-    .withMediaResolver(media -> urls.get(media.id()));
+    .withFileResolver(file -> urls.get(file.fileId()));
 
 String markdown = AdfToMarkdown.with(options).convert(parsed).body();
 ```
@@ -529,7 +543,7 @@ var toc =
 for (Page page : pages) {
     ConversionOptions perPage = ConversionOptions.defaults()
         .withAttachments(page.attachments())
-        .withMediaResolver(media -> page.mediaUrl(media.id()));
+        .withFileResolver(file -> page.fileUrl(file.fileId()));
 
     String md = AdfToMarkdown.with(perPage).toMarkdown(page.adfJson());
 }

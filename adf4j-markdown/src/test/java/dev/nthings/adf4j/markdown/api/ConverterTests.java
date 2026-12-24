@@ -114,8 +114,8 @@ class ConverterTests {
   void a_document_parsed_once_renders_repeatedly_under_different_options() {
     var parsed = AdfJson.parse(FILE_MEDIA);
 
-    var was = withMediaResolver("v1/").convert(parsed);
-    var is = withMediaResolver("v2/").convert(parsed);
+    var was = withFileResolver("v1/").convert(parsed);
+    var is = withFileResolver("v2/").convert(parsed);
 
     assertThat(was.body()).isEqualTo("![diagram](v1/abc-123)");
     assertThat(is.body()).isEqualTo("![diagram](v2/abc-123)");
@@ -161,8 +161,8 @@ class ConverterTests {
     var converter =
         AdfToMarkdown.with(
             ConversionOptions.defaults()
-                .withMediaResolver(
-                    media -> {
+                .withFileResolver(
+                    request -> {
                       resolverCalls.incrementAndGet();
                       return null;
                     }));
@@ -194,9 +194,9 @@ class ConverterTests {
     assertThat(known.attachments().getFirst().downloadUrl()).isEqualTo("url-a");
   }
 
-  private static AdfToMarkdown withMediaResolver(String prefix) {
+  private static AdfToMarkdown withFileResolver(String prefix) {
     return AdfToMarkdown.with(
-        ConversionOptions.defaults().withMediaResolver(media -> prefix + media.id()));
+        ConversionOptions.defaults().withFileResolver(request -> prefix + request.fileId()));
   }
 
   @Test

@@ -8,8 +8,7 @@ import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.metadata.PageTreeMacro;
-import dev.nthings.adf4j.options.AttachmentResolver;
-import dev.nthings.adf4j.options.MediaResolver;
+import dev.nthings.adf4j.options.FileResolver;
 import dev.nthings.adf4j.options.PageLinkResolver;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.PageTreeResolver;
@@ -66,8 +65,7 @@ final class RenderConfig {
       base = base.withHtmlVisualMarks(true);
     }
     var options =
-        base.withMediaResolver(mediaResolver(resolvers, json))
-            .withAttachmentResolver(attachmentResolver(resolvers, json))
+        base.withFileResolver(fileResolver(resolvers, json))
             .withPageLinkResolver(pageLinkResolver(resolvers, json))
             .withPageTreeResolver(pageTreeResolver(resolvers, json))
             .withExcerptResolver(excerptResolver(resolvers, json))
@@ -95,36 +93,36 @@ final class RenderConfig {
     throw new IllegalStateException("option value '" + value + "' missing from the enum");
   }
 
-  private static @Nullable MediaResolver mediaResolver(ResolverOptions resolvers, CliJson json) {
-    var lookup =
+  // Each flag pair answers for its own kind of request. A media node never uses an attachment
+  // entry, or the reverse.
+  private static @Nullable FileResolver fileResolver(ResolverOptions resolvers, CliJson json) {
+    var media =
         new UrlLookup(
             readStringMap(resolvers.mediaMap, json, "--media-map"),
             template(resolvers.mediaUrl, MEDIA_PLACEHOLDERS, "--media-url"));
-    return lookup.isUnset()
-        ? null
-        : media ->
-            lookup.resolve(
-                media.id() == null || media.id().isBlank() ? media.localId() : media.id(),
-                Map.of(
-                    "id", requireNonNullElse(media.id(), ""),
-                    "collection", requireNonNullElse(media.collection(), ""),
-                    "localId", requireNonNullElse(media.localId(), "")));
-  }
-
-  private static @Nullable AttachmentResolver attachmentResolver(
-      ResolverOptions resolvers, CliJson json) {
-    var lookup =
+    var attachments =
         new UrlLookup(
             readStringMap(resolvers.attachmentMap, json, "--attachment-map"),
             template(resolvers.attachmentUrl, ATTACHMENT_PLACEHOLDERS, "--attachment-url"));
-    return lookup.isUnset()
-        ? null
-        : reference ->
-            lookup.resolve(
-                reference.fileId(),
-                Map.of(
-                    "fileId", reference.fileId(),
-                    "title", requireNonNullElse(reference.title(), "")));
+    if (media.isUnset() && attachments.isUnset()) {
+      return null;
+    }
+    return request -> {
+      var fileId = request.fileId();
+      var node = request.media();
+      if (node != null) {
+        return media.resolve(
+            fileId,
+            Map.of(
+                "id", fileId,
+                "collection", requireNonNullElse(node.collection(), ""),
+                "localId", requireNonNullElse(node.localId(), "")));
+      }
+      var attachment = request.attachment();
+      var title = attachment == null ? null : attachment.title();
+      return attachments.resolve(
+          fileId, Map.of("fileId", fileId, "title", requireNonNullElse(title, "")));
+    };
   }
 
   private static @Nullable PageLinkResolver pageLinkResolver(
@@ -133,9 +131,14 @@ final class RenderConfig {
         new UrlLookup(
             readStringMap(resolvers.pageMap, json, "--page-map"),
             template(resolvers.pageUrl, PAGE_PLACEHOLDERS, "--page-url"));
-    return lookup.isUnset()
-        ? null
-        : pageNodeId -> lookup.resolve(pageNodeId, Map.of("pageId", pageNodeId));
+    if (lookup.isUnset()) {
+      return null;
+    }
+    return request -> {
+      var url = lookup.resolve(request.pageId(), Map.of("pageId", request.pageId()));
+      // Neither flag can say where a fragment goes, so the link keeps pointing at its section.
+      return url == null || url.contains("#") ? url : url + request.fragment();
+    };
   }
 
   // Unset when neither flag is given: the resolver stays null (library default).
@@ -145,12 +148,8 @@ final class RenderConfig {
       return map.isEmpty() && template == null;
     }
 
-    // A non-blank map hit wins; otherwise the template expands. A missing or blank key declines.
-    // An id-less node keeps the library placeholder, with no empty URL segment.
-    @Nullable String resolve(@Nullable String key, Map<String, String> values) {
-      if (key == null || key.isBlank()) {
-        return null;
-      }
+    // A non-blank map hit wins; otherwise the template expands.
+    @Nullable String resolve(String key, Map<String, String> values) {
       var hit = map.get(key);
       if (hit != null && !hit.isBlank()) {
         return hit;
@@ -176,7 +175,8 @@ final class RenderConfig {
       byMacro.put(macro, readPageTreeBucket(root.get(name), flag + " '" + name + "'"));
     }
 
-    return reference -> {
+    return request -> {
+      var reference = request.reference();
       var key = reference.root() == null ? "" : reference.root();
       // Absent key declines (null); a present bucket, even empty, answers.
       return byMacro.getOrDefault(reference.macro(), Map.of()).get(key);
@@ -195,10 +195,10 @@ final class RenderConfig {
       var entries = new ArrayList<PageTreeEntry>();
       for (var item : CliJson.entries(root.getValue(), rootContext, PAGE_TREE_KEYS)) {
         entries.add(
-            new PageTreeEntry(
-                CliJson.integer(item, "depth", entryContext),
-                CliJson.string(item, "title", entryContext),
-                CliJson.string(item, "pageNodeId", entryContext)));
+            PageTreeEntry.of(
+                    CliJson.integer(item, "depth", entryContext),
+                    CliJson.string(item, "title", entryContext))
+                .withPageId(CliJson.string(item, "pageNodeId", entryContext)));
       }
       bucket.put(root.getKey(), List.copyOf(entries));
     }

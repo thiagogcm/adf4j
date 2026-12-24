@@ -10,9 +10,8 @@ import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.options.AttachmentEntry;
-import dev.nthings.adf4j.options.AttachmentResolver;
 import dev.nthings.adf4j.options.ExcerptContentResolver;
-import dev.nthings.adf4j.options.MediaResolver;
+import dev.nthings.adf4j.options.FileResolver;
 import dev.nthings.adf4j.options.PageLinkResolver;
 import dev.nthings.adf4j.options.PageTreeResolver;
 import dev.nthings.adf4j.options.ResourceResolvers;
@@ -44,21 +43,18 @@ class ConversionOptionsTests {
   void passing_null_to_a_resolver_setter_clears_it() {
     var options =
         ConversionOptions.defaults()
-            .withMediaResolver(attrs -> "x")
-            .withAttachmentResolver(reference -> "y")
-            .withPageLinkResolver(pageNodeId -> "z");
+            .withFileResolver(request -> "x")
+            .withPageLinkResolver(request -> "y");
 
-    assertThat(options.withMediaResolver(null).mediaResolver()).isNull();
-    assertThat(options.withAttachmentResolver(null).attachmentResolver()).isNull();
+    assertThat(options.withFileResolver(null).fileResolver()).isNull();
     assertThat(options.withPageLinkResolver(null).pageLinkResolver()).isNull();
   }
 
   @Test
   void every_wither_sets_its_field_and_keeps_the_others() {
-    MediaResolver media = attrs -> "m";
-    AttachmentResolver attachment = reference -> "a";
-    PageLinkResolver pageLink = pageNodeId -> "p";
-    PageTreeResolver pageTree = reference -> List.of();
+    FileResolver file = request -> "f";
+    PageLinkResolver pageLink = request -> "p";
+    PageTreeResolver pageTree = request -> List.of();
     ExcerptContentResolver excerptContent = reference -> null;
     ExcerptResolver excerpt = reference -> "e";
     ExtensionRenderer extension = node -> ExtensionOutput.replace("x");
@@ -70,10 +66,9 @@ class ConversionOptionsTests {
             .withAttachments(attachments)
             .withImageSizeAttributes(true)
             .withTableFallback(TableFallback.HTML)
-            .withMediaResolver(media)
+            .withFileResolver(file)
             .withHtmlVisualMarks(true)
             .withExtensionRenderers(List.of(extension))
-            .withAttachmentResolver(attachment)
             .withPageLinkResolver(pageLink)
             .withPageTreeResolver(pageTree)
             .withExcerptContentResolver(excerptContent)
@@ -86,10 +81,9 @@ class ConversionOptionsTests {
     assertThat(options.attachments()).isEqualTo(attachments);
     assertThat(options.imageSizeAttributes()).isTrue();
     assertThat(options.tableFallback()).isEqualTo(TableFallback.HTML);
-    assertThat(options.mediaResolver()).isSameAs(media);
+    assertThat(options.fileResolver()).isSameAs(file);
     assertThat(options.htmlVisualMarks()).isTrue();
     assertThat(options.extensionRenderers()).containsExactly(extension);
-    assertThat(options.attachmentResolver()).isSameAs(attachment);
     assertThat(options.pageLinkResolver()).isSameAs(pageLink);
     assertThat(options.pageTreeResolver()).isSameAs(pageTree);
     assertThat(options.excerptContentResolver()).isSameAs(excerptContent);
@@ -100,8 +94,7 @@ class ConversionOptionsTests {
 
     var neutral =
         ResourceResolvers.defaults()
-            .withMediaResolver(media)
-            .withAttachmentResolver(attachment)
+            .withFileResolver(file)
             .withPageLinkResolver(pageLink)
             .withPageTreeResolver(pageTree)
             .withExcerptContentResolver(excerptContent);

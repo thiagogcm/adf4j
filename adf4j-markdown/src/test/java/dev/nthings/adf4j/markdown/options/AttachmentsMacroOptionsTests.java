@@ -69,9 +69,10 @@ class AttachmentsMacroOptionsTests {
   }
 
   @Test
-  void an_attachment_resolver_supplies_the_link_destinations() {
+  void a_file_resolver_supplies_the_link_destinations() {
     var options =
-        withInventory(INVENTORY).withAttachmentResolver(reference -> "files/" + reference.title());
+        withInventory(INVENTORY)
+            .withFileResolver(request -> "files/" + request.attachment().title());
 
     var result = AdfToMarkdown.with(options).convert(ATTACHMENTS_MACRO);
 

@@ -20,8 +20,11 @@
 | `UnknownNodePolicy.FAIL` throwing `UnknownNodeException` | Failed conversion with `UNKNOWN_NODE_REJECTED` and a JSON Pointer. |
 | `AdfJson.write(...)` throwing `IllegalArgumentException` for an unknown node that is not JSON | Throws `AdfException`, which extends `RuntimeException`. `IllegalArgumentException` now only means a misused API. |
 | Resolver exceptions visible only in logs | `CALLBACK_FAILED` diagnostic; conversion can still succeed using a fallback. |
-| Separate media and attachment lookup functions required | `withFileResolver(id -> url)` handles both. Specialized hooks take precedence. |
-| Unresolved lookups grouped into page-only collections | One `List<UnresolvedResource>` holds every missing output dependency, with its reason, source pointer, and emitted fallback. Its [kinds](guide.md#unresolved-resources) carry the value that the matching resolver receives. |
+| `withMediaResolver(media -> url)` and `withAttachmentResolver(reference -> url)` | `withFileResolver(file -> url)` answers for both. `file.media()` is the media node, or `null` for an attachment macro, and `file.attachment()` is the inventory entry. It is not called for a media node without an `id`. |
+| `withPageLinkResolver(pageNodeId -> url)` | `withPageLinkResolver(link -> url)`, with `link.pageId()`, `link.href()`, and `link.fragment()`. The answer still replaces the whole URL, so [append the fragment](guide.md#rewriting-inter-page-links) to keep it. |
+| `withPageTreeResolver(reference -> entries)` | `withPageTreeResolver(request -> entries)`, with the macro in `request.reference()`. |
+| `new PageTreeEntry(depth, title, pageNodeId)` | `PageTreeEntry.of(depth, title).withPageId(pageId)`. |
+| Unresolved lookups grouped into page-only collections | One `List<UnresolvedResource>` holds every missing output dependency, with its reason, source pointer, and emitted fallback. Its [kinds](guide.md#unresolved-resources) carry the value that the matching resolver request holds. |
 | `new AttachmentReference(...)` in the attachment inventory | `AttachmentEntry.of(fileId)`, then `withTitle`, `withMediaType`, and `withDownloadUrl`. `AttachmentReference` is now only the file that a document refers to, and the library creates it. |
 | `ContentMetadata` constructor and accessors | Only the library creates it, under [new names](#metadata-names). |
 | Extension callback returning `String` or `null` | Return `ExtensionOutput.replace(markdown)`, `header(markdown)`, or `defer()`. |
@@ -35,7 +38,7 @@ import dev.nthings.adf4j.validation.AdfValidation;
 
 var options = ConversionOptions.defaults()
     .withDocumentTitle("Report")
-    .withFileResolver(id -> "downloads/" + id);
+    .withFileResolver(file -> "downloads/" + file.fileId());
 
 var converter = AdfToMarkdown.with(options);
 var result = converter.convert(adfJson);
@@ -83,6 +86,7 @@ Java exceptions remain available through `cause()` but never enter JSON output. 
 | `validate` only checking the document envelope | Full schema validation by default; `--parse-only` requests tolerant parsing checks. |
 | `analyze` returning bare metadata | `{ ok, hasWarnings, diagnostics, metadata, error? }`; `--select` filters inside `metadata`. |
 | `validate -f json` returning `valid` | `ok`, `hasWarnings`, `diagnostics`, and `error` on failure. |
+| `--page-url` and `--page-map` dropping the fragment of a link | The fragment is kept, unless the destination has its own. |
 | Conversion JSON rendering excerpts a second time | Source excerpt names are included in metadata. The body contains the rendered document. |
 
 `convert -f json` returns `ok`, `body`, `hasWarnings`, `diagnostics`, `metadata`, `unresolved`, and `error` on failure. Content failures still produce JSON and exit 3. Quality gates exit 4 and retain the output for inspection.
