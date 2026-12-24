@@ -10,12 +10,12 @@ import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.ast.Adf;
 import dev.nthings.adf4j.ast.AdfExtension;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.markdown.testing.TestResources;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.options.AttachmentEntry;
+import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.OperationResult;
@@ -48,55 +48,71 @@ class ConversionGoldenTests {
   private static final boolean UPDATE = Boolean.getBoolean("adf4j.updateGoldens");
 
   // Non-default presets store only the cases that differ from `defaults`.
-  private static final Map<String, ConversionOptions> PRESETS = presets();
+  private static final Map<String, AdfToMarkdown> PRESETS = presets();
 
-  private static Map<String, ConversionOptions> presets() {
-    var presets = new LinkedHashMap<String, ConversionOptions>();
-    presets.put("defaults", ConversionOptions.defaults());
+  // For the `resolvers` preset. The others leave the inventory unknown.
+  private static final DocumentContext INVENTORY =
+      DocumentContext.empty()
+          .withAttachments(
+              List.of(AttachmentEntry.of("1").withTitle("a.pdf").withMediaType("application/pdf")));
+
+  private static Map<String, AdfToMarkdown> presets() {
+    var presets = new LinkedHashMap<String, AdfToMarkdown>();
+    presets.put("defaults", AdfToMarkdown.create());
     presets.put(
         "visual",
-        ConversionOptions.defaults()
-            .withHtmlVisualMarks(true)
-            .withImageSizeAttributes(true)
-            .withTableFallback(TableFallback.HTML));
+        AdfToMarkdown.builder()
+            .markdown(
+                m ->
+                    m.htmlVisualMarks(true)
+                        .imageSizeAttributes(true)
+                        .tableFallback(TableFallback.HTML))
+            .build());
     presets.put(
         "layout",
-        ConversionOptions.defaults()
-            .withTableFallback(TableFallback.GFM_EMPTY_HEADER)
-            .withCollapseHardBreaks(true)
-            .withEscapeParentheses(true));
+        AdfToMarkdown.builder()
+            .markdown(
+                m ->
+                    m.tableFallback(TableFallback.GFM_EMPTY_HEADER)
+                        .collapseHardBreaks(true)
+                        .escapeParentheses(true))
+            .build());
     presets.put(
-        "unknown-skip", ConversionOptions.defaults().withUnknownNodePolicy(UnknownNodePolicy.SKIP));
+        "unknown-skip", AdfToMarkdown.builder().unknownNodes(UnknownNodePolicy.SKIP).build());
     presets.put(
         "unknown-raw",
-        ConversionOptions.defaults().withUnknownNodePolicy(UnknownNodePolicy.PRESERVE_RAW));
+        AdfToMarkdown.builder().unknownNodes(UnknownNodePolicy.PRESERVE_RAW).build());
     presets.put(
-        "unknown-fail", ConversionOptions.defaults().withUnknownNodePolicy(UnknownNodePolicy.FAIL));
+        "unknown-fail", AdfToMarkdown.builder().unknownNodes(UnknownNodePolicy.FAIL).build());
     presets.put("resolvers", resolvers());
     return presets;
   }
 
-  private static ConversionOptions resolvers() {
+  private static AdfToMarkdown resolvers() {
     ExtensionRenderer dumpingRenderer =
         (extension, context) ->
             "x".equals(extension.extensionType())
                 ? describe(ExtensionView.of(extension)) + "\n\n" + context.renderBody()
                 : null;
-    return ConversionOptions.defaults()
-        .withFileResolver(
-            request ->
-                (request.media() == null ? "https://attach.example/" : "https://media.example/")
-                    + request.fileId())
-        .withPageLinkResolver(
-            request -> "https://page.example/" + request.pageId() + request.fragment())
-        .withPageTreeResolver(request -> List.of(PageTreeEntry.of(0, "Child").withPageId("1")))
-        .withExcerptResolver(
-            request ->
-                new ExcerptDefinition(
-                    null, List.of(Adf.paragraph("excerpt:" + request.reference().page()))))
-        .withExtensionRenderers(List.of(dumpingRenderer))
-        .withAttachments(
-            List.of(AttachmentEntry.of("1").withTitle("a.pdf").withMediaType("application/pdf")));
+    return AdfToMarkdown.builder()
+        .resolvers(
+            r ->
+                r.files(
+                        request ->
+                            (request.media() == null
+                                    ? "https://attach.example/"
+                                    : "https://media.example/")
+                                + request.fileId())
+                    .pageLinks(
+                        request -> "https://page.example/" + request.pageId() + request.fragment())
+                    .pageTrees(request -> List.of(PageTreeEntry.of(0, "Child").withPageId("1")))
+                    .excerpts(
+                        request ->
+                            new ExcerptDefinition(
+                                null,
+                                List.of(Adf.paragraph("excerpt:" + request.reference().page()))))
+                    .extensions(dumpingRenderer))
+        .build();
   }
 
   @Test
@@ -109,13 +125,15 @@ class ConversionGoldenTests {
     var actual = new LinkedHashMap<String, Map<String, String>>();
     var bodies = new TreeMap<String, String>();
     for (var preset : PRESETS.entrySet()) {
-      var converter = AdfToMarkdown.with(preset.getValue());
+      var converter = preset.getValue();
+      var context = preset.getKey().equals("resolvers") ? INVENTORY : DocumentContext.empty();
       var entries = new LinkedHashMap<String, String>();
       for (var entry : cases.entrySet()) {
         var name = entry.getKey();
         var adf = entry.getValue();
-        entries.put(name, characterize(converter, adf, adfSchema));
-        checkContract(resultSchema, preset.getKey() + " " + name, converter, adf, contract);
+        entries.put(name, characterize(converter, context, adf, adfSchema));
+        checkContract(
+            resultSchema, preset.getKey() + " " + name, converter, context, adf, contract);
         if (preset.getKey().equals("defaults") && name.endsWith(".json")) {
           bodies.put(name, converter.convert(adf).body());
         }
@@ -186,7 +204,8 @@ class ConversionGoldenTests {
     return cases;
   }
 
-  private static String characterize(AdfToMarkdown converter, String adf, Schema adfSchema) {
+  private static String characterize(
+      AdfToMarkdown converter, DocumentContext context, String adf, Schema adfSchema) {
     var builder = new StringBuilder();
     var parsed = AdfJson.parse(adf);
     if (parsed.document() != null) {
@@ -194,7 +213,7 @@ class ConversionGoldenTests {
       line(builder, "schema", adfSchema.validate(written).isEmpty() ? "conforms" : "off-schema");
     }
     try {
-      var result = converter.convert(adf);
+      var result = converter.convert(adf, context);
       line(builder, "body", result.body());
       line(builder, "warnings", result.hasWarnings());
       for (var diagnostic : result.diagnostics()) {
@@ -220,7 +239,7 @@ class ConversionGoldenTests {
       line(builder, "excerptIncludes", describe(metadata.excerptIncludes()));
       line(builder, "headings", describe(metadata.headings()));
       for (var excerpt : metadata.excerpts()) {
-        line(builder, "excerpt", excerpt.name() + ":" + converter.convert(excerpt).body());
+        line(builder, "excerpt", excerpt.name() + ":" + converter.convert(excerpt, context).body());
       }
     } catch (RuntimeException failure) {
       line(builder, "threw", failure.getClass().getName() + ": " + failure.getMessage());
@@ -243,19 +262,22 @@ class ConversionGoldenTests {
                 Adf.extension(
                     macros, "excerpt-include", Adf.macroParameters(Map.of("", "Source")))));
     var converter =
-        AdfToMarkdown.with(
-            ConversionOptions.defaults()
-                .withPageTreeResolver(
-                    request ->
-                        request.reference().root() == null
-                            ? null
-                            : List.of(PageTreeEntry.of(0, "Child").withPageId("1"))));
+        AdfToMarkdown.builder()
+            .resolvers(
+                r ->
+                    r.pageTrees(
+                        request ->
+                            request.reference().root() == null
+                                ? null
+                                : List.of(PageTreeEntry.of(0, "Child").withPageId("1"))))
+            .build();
     var violations = new ArrayList<String>();
 
     checkContract(
         schema("../docs/schemas/operation-result.schema.json", SpecificationVersion.DRAFT_2020_12),
         "unresolved",
         converter,
+        DocumentContext.empty(),
         adf,
         violations);
 
@@ -275,8 +297,14 @@ class ConversionGoldenTests {
 
   // Convert and analyze results alike must serialize to the published result schema.
   private static void checkContract(
-      Schema schema, String label, AdfToMarkdown converter, String adf, List<String> violations) {
-    for (OperationResult result : List.of(converter.convert(adf), converter.analyze(adf))) {
+      Schema schema,
+      String label,
+      AdfToMarkdown converter,
+      DocumentContext context,
+      String adf,
+      List<String> violations) {
+    for (OperationResult result :
+        List.of(converter.convert(adf, context), converter.analyze(adf, context))) {
       var errors = schema.validate(JSON.readTree(AdfJson.writeResult(result)));
       if (!errors.isEmpty()) {
         violations.add(label + ": " + errors);

@@ -14,7 +14,6 @@ import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.PageTreeEntry;
-import dev.nthings.adf4j.options.ResourceResolvers;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;

@@ -8,9 +8,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.internal.Results;
 import dev.nthings.adf4j.internal.render.AdfDocumentRenderer;
+import dev.nthings.adf4j.internal.resource.ResourceResolvers;
 import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.options.DocumentContext;
-import dev.nthings.adf4j.options.ResourceResolvers;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.ConversionResult;
 import dev.nthings.adf4j.result.Diagnostic;
@@ -47,9 +47,9 @@ class AdfPipelineTests {
     var result =
         pipeline.render(
             new Results.Parsed(document, List.of()),
-            DocumentContext.defaults(),
+            DocumentContext.empty(),
             UnknownNodePolicy.PLACEHOLDER,
-            ResourceResolvers.defaults(),
+            ResourceResolvers.none(),
             htmlStub,
             CustomResult::new);
 

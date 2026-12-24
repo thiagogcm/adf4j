@@ -3,7 +3,6 @@ package dev.nthings.adf4j.markdown.oracle;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +13,7 @@ class CommonMarkOracleTests {
 
   private static final AdfToMarkdown CONVERTER = AdfToMarkdown.create();
   private static final AdfToMarkdown VISUAL_CONVERTER =
-      AdfToMarkdown.with(ConversionOptions.defaults().withHtmlVisualMarks(true));
+      AdfToMarkdown.builder().markdown(m -> m.htmlVisualMarks(true)).build();
 
   private static String toHtml(String adfJson) {
     return CommonMarkTestSupport.toHtml(CONVERTER.convert(adfJson).body());

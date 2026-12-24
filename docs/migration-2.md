@@ -10,7 +10,8 @@
 | `requires dev.nthings.adf4j` | `requires` the module of each artifact you use: `dev.nthings.adf4j.markdown`, `dev.nthings.adf4j.validation`, or `dev.nthings.adf4j.core`. |
 | `AdfToMarkdown` in `dev.nthings.adf4j`, with its options, hooks, and result in `.options` and `.result` | Package `dev.nthings.adf4j.markdown` holds all of them. Renderer-neutral types stay in `.options` and `.result`. |
 | `ParseResult.isValid()` | `isSuccess()` means parsing produced a document; `requireDocument()` returns it or throws `AdfException`. |
-| `MarkdownOptions` containing every conversion setting | `ConversionOptions` groups `MarkdownOptions`, `DocumentContext`, and `ResolverHooks`; set any option with its `ConversionOptions.withX(...)`. |
+| `MarkdownOptions.defaults().withX(...)` and `AdfToMarkdown.with(options)` | `AdfToMarkdown.builder()`, under [new names](#option-names). `create()` still gives the defaults. |
+| One converter per document, for its title and attachments | One converter for all of them. Pass `DocumentContext.of(title, attachments)` with each document. |
 | Constructors of `ParseResult`, `AnalysisResult`, `ValidationResult`, and `MarkdownResult` | Only the library creates results, so each one is consistent. In a test, obtain one by parsing or converting a small document. |
 | `wasLossy()` | `isSuccess()`, `hasWarnings()`, `Diagnostic.impact()`, and `unresolved()` answer [separate questions](#quality-and-diagnostics). |
 | One `Diagnostic` for all occurrences of a cause, with a `String` code | One `Diagnostic` per occurrence, with a `Diagnostic.Code`, an `impact()`, one `path()`, and `details()`. `diagnosticsByCode()` groups them. Only the library creates them. |
@@ -20,29 +21,28 @@
 | `UnknownNodePolicy.FAIL` throwing `UnknownNodeException` | Failed conversion with `UNKNOWN_NODE_REJECTED` and a JSON Pointer. |
 | `AdfJson.write(...)` throwing `IllegalArgumentException` for an unknown node that is not JSON | Throws `AdfException`, which extends `RuntimeException`. `IllegalArgumentException` now only means a misused API. |
 | Resolver exceptions visible only in logs | `CALLBACK_FAILED` diagnostic; conversion can still succeed using a fallback. |
-| `withMediaResolver(media -> url)` and `withAttachmentResolver(reference -> url)` | `withFileResolver(file -> url)` answers for both. `file.media()` is the media node, or `null` for an attachment macro, and `file.attachment()` is the inventory entry. It is not called for a media node without an `id`. |
-| `withPageLinkResolver(pageNodeId -> url)` | `withPageLinkResolver(link -> url)`, with `link.pageId()`, `link.href()`, and `link.fragment()`. The answer still replaces the whole URL, so [append the fragment](guide.md#rewriting-inter-page-links) to keep it. |
-| `withPageTreeResolver(reference -> entries)` | `withPageTreeResolver(request -> entries)`, with the macro in `request.reference()`. |
+| `withMediaResolver(media -> url)` and `withAttachmentResolver(reference -> url)` | `files(file -> url)` answers for both. `file.media()` is the media node, or `null` for an attachment macro, and `file.attachment()` is the inventory entry. It is not called for a media node without an `id`. |
+| `withPageLinkResolver(pageNodeId -> url)` | `pageLinks(link -> url)`, with `link.pageId()`, `link.href()`, and `link.fragment()`. The answer still replaces the whole URL, so [append the fragment](guide.md#rewriting-inter-page-links) to keep it. |
+| `withPageTreeResolver(reference -> entries)` | `pageTrees(request -> entries)`, with the macro in `request.reference()`. |
 | `new PageTreeEntry(depth, title, pageNodeId)` | `PageTreeEntry.of(depth, title).withPageId(pageId)`. |
 | Unresolved lookups grouped into page-only collections | One `List<UnresolvedResource>` holds every missing output dependency, with its reason, source pointer, and emitted fallback. Its [kinds](guide.md#unresolved-resources) carry the value that the matching resolver request holds. |
 | `new AttachmentReference(...)` in the attachment inventory | `AttachmentEntry.of(fileId)`, then `withTitle`, `withMediaType`, and `withDownloadUrl`. `AttachmentReference` is now only the file that a document refers to, and the library creates it. |
 | `ContentMetadata` constructor and accessors | Only the library creates it, under [new names](#metadata-names). |
-| `withExtensionRenderers(List.of(extension -> markdown))` | `(extension, context) -> markdown`. The answer replaces the whole extension, while the body used to follow it. Add `"\n\n" + context.renderBody()` to keep the body. `null` still declines. |
-| `withExcerptResolver(reference -> markdown)` | `withExcerptResolver(include -> excerpt)` returns an `ExcerptDefinition`, and the reference is `include.reference()`. For an excerpt held as Markdown, [use an `ExtensionRenderer`](guide.md#expanding-excerpt-include-macros). |
+| `withExtensionRenderers(List.of(extension -> markdown))` | `extensions((extension, context) -> markdown)`. The answer replaces the whole extension, while the body used to follow it. Add `"\n\n" + context.renderBody()` to keep the body. `null` still declines. |
+| `withExcerptResolver(reference -> markdown)` | `excerpts(include -> excerpt)` returns an `ExcerptDefinition`, and the reference is `include.reference()`. For an excerpt held as Markdown, [use an `ExtensionRenderer`](guide.md#expanding-excerpt-include-macros). |
 | Headerless tables promote the first data row | Default `GFM_EMPTY_HEADER` keeps all original rows as data. Promotion remains an explicit option. |
 
 ```java
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
+import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.validation.AdfValidation;
 
-var options = ConversionOptions.defaults()
-    .withDocumentTitle("Report")
-    .withFileResolver(file -> "downloads/" + file.fileId());
-
-var converter = AdfToMarkdown.with(options);
-String markdown = converter.convert(adfJson).requireSuccess().body();
+var converter = AdfToMarkdown.builder()
+    .resolvers(r -> r.files(file -> "downloads/" + file.fileId()))
+    .build();
+var context = DocumentContext.empty().withTitle("Report");
+String markdown = converter.convert(adfJson, context).requireSuccess().body();
 
 var document = AdfJson.parse(adfJson).requireDocument();
 AdfValidation.requireValid(document); // Before submitting generated/edited ADF.
@@ -51,6 +51,24 @@ AdfValidation.requireValid(document); // Before submitting generated/edited ADF.
 `AdfValidation.validate(json)` checks the original JSON against the bundled ADF schema. `validate(document)` checks serialized AST content. `requireValid(...)` takes either one and returns the document or throws. Schema conformance does not guarantee acceptance by a particular Atlassian product.
 
 Authoring factories reject out-of-range heading/indentation levels, border sizes, and incompatible code marks. Contextual constraints, such as alignment inside a panel, are checked by `AdfValidation`. Raw records and parsing remain tolerant to preserve existing content.
+
+## Option names
+
+| Previous method | 2.0 method |
+| --- | --- |
+| `withUnknownNodePolicy` | `unknownNodes` on the builder |
+| `withTableFallback`, `withHtmlVisualMarks`, `withImageSizeAttributes`, `withCollapseHardBreaks`, `withEscapeParentheses` | The same name without `with`, in the `markdown` section |
+| `withMediaResolver`, `withAttachmentResolver` | `files`, in the `resolvers` section |
+| `withPageLinkResolver`, `withPageTreeResolver`, `withExcerptResolver`, `withExtensionRenderers` | `pageLinks`, `pageTrees`, `excerpts`, `extensions`, in the `resolvers` section |
+| `withDocumentTitle`, `withAttachments` | `withTitle`, `withAttachments` on `DocumentContext` |
+
+```java
+AdfToMarkdown.builder()
+    .unknownNodes(UnknownNodePolicy.SKIP)
+    .markdown(m -> m.tableFallback(TableFallback.HTML))
+    .resolvers(r -> r.pageLinks(link -> "pages/" + link.pageId() + ".md"))
+    .build();
+```
 
 ## Metadata names
 

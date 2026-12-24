@@ -22,7 +22,7 @@ Analysis runs before rendering because rendering may need information from the w
 
 ## Choosing an entry point
 
-Create a converter with `create()` for the defaults, or `with(options)` to bind options:
+Create a converter with `create()` for the defaults, or with `builder()` to [configure it](#configuring-a-conversion):
 
 ```java
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
@@ -31,7 +31,7 @@ AdfToMarkdown converter = AdfToMarkdown.create();
 String markdown = converter.convert(adfJson).requireSuccess().body();
 ```
 
-`AdfToMarkdown` is immutable and thread-safe. An instance is just its bound options over one pipeline shared by the whole process, so creating one per document is cheap. See [Options per document](#options-per-document).
+`AdfToMarkdown` is immutable and thread-safe, so one converter can serve many documents. It is also cheap to create. What differs by document goes in a [`DocumentContext`](#describing-the-document).
 
 Method details:
 
@@ -40,9 +40,10 @@ Method details:
 - `AdfJson.writeResult(result, pretty)` writes any result in the portable JSON contract the CLI and WASM emit. `AdfJson.METADATA_SECTIONS` lists the keys of its `metadata` object in output order.
 - `analyze(String|ParseResult|AdfDocument)` returns `AnalysisResult` with metadata and diagnostics. Check `isSuccess()` before using the metadata.
 - `convert(String|ParseResult|AdfDocument|ExcerptDefinition)` returns `MarkdownResult`.
+- Every `analyze` and `convert` also takes a `DocumentContext` as its second argument.
 - `requireSuccess()` on any result returns that result, or throws `AdfException` with its diagnostics on failure.
 
-When rendering the same document with different options, parse once:
+When rendering the same document with different converters, parse once:
 
 ```java
 import dev.nthings.adf4j.AdfJson;
@@ -50,8 +51,8 @@ import dev.nthings.adf4j.markdown.MarkdownResult;
 import dev.nthings.adf4j.result.ParseResult;
 
 ParseResult parsed = AdfJson.parse(adfJson);
-MarkdownResult asOfJanuary = AdfToMarkdown.with(januaryOptions).convert(parsed);
-MarkdownResult asOfToday = AdfToMarkdown.with(todayOptions).convert(parsed);
+MarkdownResult plain = plainConverter.convert(parsed);
+MarkdownResult styled = styledConverter.convert(parsed);
 ```
 
 Prefer `convert(ParseResult)` over `convert(AdfDocument)` when the input came from `AdfJson.parse(...)`; the `ParseResult` carries parse diagnostics into the final result. Null or blank input produces an `EMPTY_INPUT` error: `isSuccess()` is false and the body is empty.
@@ -135,9 +136,11 @@ for (UnresolvedResource missing : converter.convert(parsed).unresolved()) {
     }
 }
 
-MarkdownResult complete = AdfToMarkdown.with(ConversionOptions.defaults()
-        .withPageLinkResolver(link -> pageUrls.get(link.pageId()))
-        .withExcerptResolver(include -> excerpts.get(include.reference())))
+MarkdownResult complete = converter.toBuilder()
+    .resolvers(r -> r
+        .pageLinks(link -> pageUrls.get(link.pageId()))
+        .excerpts(include -> excerpts.get(include.reference())))
+    .build()
     .convert(parsed);
 ```
 
@@ -145,15 +148,15 @@ Keep the `default` branch: a new resolver can add a kind. A second pass can repo
 
 ## The resolver model
 
-adf4j does no I/O. ADF points to media, attachments, pages, and server-side macro output by ID or title. Your application supplies those environment-specific answers through `ConversionOptions`.
+adf4j does no I/O. ADF points to media, attachments, pages, and server-side macro output by ID or title. Your application supplies those environment-specific answers in the `resolvers` section of the builder.
 
-| Hook | Used for | Receives | Returns |
-| --- | --- | --- | --- |
-| `FileResolver` | Media nodes and attachment macros | `FileRequest` | URL `String` |
-| `PageLinkResolver` | Page links, smart cards, page-tree entries | `PageLinkRequest` | URL `String` |
-| `PageTreeResolver` | `pagetree` and `children` macros | `PageTreeRequest` | `List<PageTreeEntry>` |
-| `ExcerptResolver` | `excerpt-include` macros | `ExcerptRequest` | `ExcerptDefinition` |
-| `ExtensionRenderer` | Custom or overridden extensions | `AdfExtension` and `ExtensionContext` | Markdown `String` |
+| Builder method | Hook | Used for | Receives | Returns |
+| --- | --- | --- | --- | --- |
+| `files` | `FileResolver` | Media nodes and attachment macros | `FileRequest` | URL `String` |
+| `pageLinks` | `PageLinkResolver` | Page links, smart cards, page-tree entries | `PageLinkRequest` | URL `String` |
+| `pageTrees` | `PageTreeResolver` | `pagetree` and `children` macros | `PageTreeRequest` | `List<PageTreeEntry>` |
+| `excerpts` | `ExcerptResolver` | `excerpt-include` macros | `ExcerptRequest` | `ExcerptDefinition` |
+| `extensions` | `ExtensionRenderer` | Custom or overridden extensions | `AdfExtension` and `ExtensionContext` | Markdown `String` |
 
 A request describes one lookup. Its `path()`, like that of `ExtensionContext`, is the JSON Pointer of the node that needs the answer.
 
@@ -170,29 +173,66 @@ An exception thrown by a hook emits a `CALLBACK_FAILED` diagnostic and uses the 
 
 ## Configuring a conversion
 
-`ConversionOptions` is immutable. Start from `defaults()` and chain `withX(...)`, each of which returns a new instance:
+Settings come in two groups, by how long they hold:
+
+- A converter holds what applies to every document: how unknown nodes render, how Markdown is written, and the resolvers.
+- A `DocumentContext` holds what you know about one document: its title and its attachments.
+
+The [reference](./reference.md#options) lists every option.
+
+### Building a converter
+
+```java
+import dev.nthings.adf4j.markdown.AdfToMarkdown;
+import dev.nthings.adf4j.markdown.TableFallback;
+import dev.nthings.adf4j.options.UnknownNodePolicy;
+
+AdfToMarkdown converter = AdfToMarkdown.builder()
+    .unknownNodes(UnknownNodePolicy.SKIP)
+    .markdown(m -> m.tableFallback(TableFallback.HTML).htmlVisualMarks(true))
+    .resolvers(r -> r.pageLinks(link -> "pages/" + link.pageId() + ".md"))
+    .build();
+```
+
+Each call changes only the settings it names, so you can configure a section in several steps. `converter.toBuilder()` starts from an existing converter.
+
+### Describing the document
+
+Pass a `DocumentContext` with each document, so that one converter can serve a whole export:
+
+```java
+import dev.nthings.adf4j.options.DocumentContext;
+
+for (Page page : pages) {
+    DocumentContext context = DocumentContext.of(page.title(), page.attachments());
+    String markdown = converter.convert(page.adfJson(), context).requireSuccess().body();
+}
+```
+
+Resolvers belong to the converter. When their answers depend on the page being converted, derive a converter for that page with `toBuilder()`, which is cheap.
+
+### Reading the configuration from JSON
+
+`ConversionOptions.fromJson(json)` reads the configuration that the CLI and WASM share. It holds options for both groups, but no resolvers:
 
 ```java
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.markdown.TableFallback;
 
-ConversionOptions options = ConversionOptions.defaults()
-    .withHtmlVisualMarks(true)
-    .withTableFallback(TableFallback.GFM_EMPTY_HEADER)
-    .withCollapseHardBreaks(true);
-
-AdfToMarkdown converter = AdfToMarkdown.with(options);
+ConversionOptions options = ConversionOptions.fromJson(configJson);
+AdfToMarkdown converter = options.toBuilder()
+    .resolvers(r -> r.files(file -> "files/" + file.fileId()))
+    .build();
+MarkdownResult result = converter.convert(adfJson, options.context());
 ```
-
-For the full option table, see [Options](./reference.md#options-conversionoptions).
 
 ## Resolving media and attachments
 
 Media nodes carry IDs, not URLs. Without a resolver, they render as placeholders such as `media:contentId-42/abc-123`.
 
 ```java
-ConversionOptions options = ConversionOptions.defaults()
-    .withFileResolver(file -> "https://cdn.example.com/files/" + file.fileId());
+AdfToMarkdown converter = AdfToMarkdown.builder()
+    .resolvers(r -> r.files(file -> "https://cdn.example.com/files/" + file.fileId()))
+    .build();
 ```
 
 `FileResolver` answers for media nodes and for attachment macros such as `viewpdf`. Its `FileRequest` holds:
@@ -209,6 +249,7 @@ The simplest way to get real attachment links is to supply the page's attachment
 
 ```java
 import dev.nthings.adf4j.options.AttachmentEntry;
+import dev.nthings.adf4j.options.DocumentContext;
 import java.util.List;
 
 List<AttachmentEntry> attachments = List.of(
@@ -217,7 +258,7 @@ List<AttachmentEntry> attachments = List.of(
         .withMediaType("application/pdf")
         .withDownloadUrl("https://example.atlassian.net/wiki/rest/api/content/42/child/attachment/att9/download"));
 
-ConversionOptions options = ConversionOptions.defaults().withAttachments(attachments);
+MarkdownResult result = converter.convert(adfJson, DocumentContext.of(title, attachments));
 ```
 
 An entry is identified by its `fileId` (the media file UUID, `fileId` in the REST API): a blank one is ignored, and the first entry with a given `fileId` wins. Media file nodes match the inventory by `fileId`. Macros match by the `fileId`, `id`, or `attachmentId` parameter they carry, else by title, and a macro that carries a file id still resolves when the inventory doesn't list it. Both lookups trim and ignore case. The inventory's `mediaType` and `title` also decide whether a file node renders as an image.
@@ -225,9 +266,9 @@ An entry is identified by its `fileId` (the media file UUID, `fileId` in the RES
 A `FileResolver` overrides the `downloadUrl`. Return `null` to keep it, for example to rewrite embedded media and leave attachment macros alone:
 
 ```java
-ConversionOptions options = ConversionOptions.defaults()
-    .withAttachments(attachments)
-    .withFileResolver(file -> file.media() == null ? null : "images/" + file.fileId());
+AdfToMarkdown converter = AdfToMarkdown.builder()
+    .resolvers(r -> r.files(file -> file.media() == null ? null : "images/" + file.fileId()))
+    .build();
 ```
 
 Without an inventory, a title-based attachment macro cannot resolve and stays an escaped token. Without a `downloadUrl` or an answer from the resolver, a resolved macro's destination stays `attachment:<fileId>`.
@@ -243,8 +284,9 @@ Map<String, String> pageUrls = Map.of(
     "98765", "/docs/onboarding.html",
     "98766", "/docs/security.html");
 
-ConversionOptions options = ConversionOptions.defaults()
-    .withPageLinkResolver(link -> pageUrls.get(link.pageId()));
+AdfToMarkdown converter = AdfToMarkdown.builder()
+    .resolvers(r -> r.pageLinks(link -> pageUrls.get(link.pageId())))
+    .build();
 ```
 
 The resolver is used for inline page links, page smart cards, and page-tree entries. `pageId()` is one of the ids in `ContentMetadata.pages()`, and `href()` is the original URL, or `null` for a page-tree entry.
@@ -252,8 +294,9 @@ The resolver is used for inline page links, page smart cards, and page-tree entr
 The answer replaces the whole URL, including its query and fragment. To keep a link pointing at the same section, append `fragment()`, which is either empty or starts with `#`:
 
 ```java
-ConversionOptions options = ConversionOptions.defaults()
-    .withPageLinkResolver(link -> "/docs/" + link.pageId() + ".html" + link.fragment());
+AdfToMarkdown converter = AdfToMarkdown.builder()
+    .resolvers(r -> r.pageLinks(link -> "/docs/" + link.pageId() + ".html" + link.fragment()))
+    .build();
 ```
 
 Confluence writes a fragment from the heading text, such as `#Rollout-plan`. Translate it when your output uses other anchors.
@@ -266,17 +309,22 @@ Confluence writes a fragment from the heading text, such as `#Rollout-plan`. Tra
 import dev.nthings.adf4j.metadata.PageTreeMacro;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.PageTreeEntry;
+import dev.nthings.adf4j.options.PageTreeResolver;
 
-ConversionOptions options = ConversionOptions.defaults()
-    .withPageLinkResolver(link -> pageUrls.get(link.pageId()))
-    .withPageTreeResolver(request -> {
-        PageTreeReference reference = request.reference();
-        boolean wholeTree = reference.macro() == PageTreeMacro.PAGETREE || reference.all();
-        return myHierarchy
-            .descendants(reference.root(), wholeTree, reference.depth().orElse(1)).stream()
-            .map(p -> PageTreeEntry.of(p.depth(), p.title()).withPageId(p.id()))
-            .toList();
-    });
+PageTreeResolver hierarchy = request -> {
+    PageTreeReference reference = request.reference();
+    boolean wholeTree = reference.macro() == PageTreeMacro.PAGETREE || reference.all();
+    return myHierarchy
+        .descendants(reference.root(), wholeTree, reference.depth().orElse(1)).stream()
+        .map(p -> PageTreeEntry.of(p.depth(), p.title()).withPageId(p.id()))
+        .toList();
+};
+
+AdfToMarkdown converter = AdfToMarkdown.builder()
+    .resolvers(r -> r
+        .pageLinks(link -> pageUrls.get(link.pageId()))
+        .pageTrees(hierarchy))
+    .build();
 ```
 
 Each `PageTreeEntry` has a 0-based `depth`, a visible `title`, and an optional `pageId`. The shallowest entry shifts to column 0. If the page id does not resolve through `PageLinkResolver`, the title renders as plain text and the page is recorded in `result.unresolved()`.
@@ -294,31 +342,31 @@ import java.util.HashMap;
 import java.util.Map;
 
 Map<String, ExcerptDefinition> excerptIndex = new HashMap<>();
-for (ExcerptDefinition excerpt : converter.analyze(sourceAdf).metadata().excerpts()) {
+for (ExcerptDefinition excerpt : AdfToMarkdown.create().analyze(sourceAdf).metadata().excerpts()) {
     excerptIndex.put(sourceTitle + " / " + excerpt.name(), excerpt);
 }
 
-ConversionOptions options = ConversionOptions.defaults()
-    .withExcerptResolver(include -> {
+AdfToMarkdown converter = AdfToMarkdown.builder()
+    .resolvers(r -> r.excerpts(include -> {
         ExcerptIncludeReference reference = include.reference();
         return excerptIndex.get(reference.page() + " / " + reference.excerptName());
-    });
+    }))
+    .build();
 ```
 
 The excerpt renders with the options and resolvers of the including document. The resolver is called once for each distinct reference in a conversion. An excerpt that includes itself expands once, and the inner include keeps its placeholder.
 
 Returning `null` keeps the placeholder and records the include in `result.unresolved()`. If you hold the excerpt as Markdown instead of ADF, insert it with an [`ExtensionRenderer`](#rendering-custom-macros-and-extensions) for the `excerpt-include` key.
 
-To render an excerpt on its own, pass it to `convert(ExcerptDefinition)`, which ignores any `documentTitle`.
+To render an excerpt on its own, pass it to `convert(excerpt, context)`. The context is that of the page that defines the excerpt, and its title is left out.
 
 ## Expanding the attachments macro
 
-The `attachments` macro lists the page's attachment inventory. Supply that inventory with `withAttachments`:
+The `attachments` macro lists the page's attachment inventory. Supply that inventory in the [`DocumentContext`](#describing-the-document):
 
 ```java
-ConversionOptions options = ConversionOptions.defaults()
-    .withAttachments(pageAttachments)
-    .withFileResolver(file -> "files/" + file.fileId());
+MarkdownResult result =
+    converter.convert(adfJson, DocumentContext.empty().withAttachments(pageAttachments));
 ```
 
 An empty list is authoritative and renders nothing. A `null` inventory, the default, means it is unknown: the macro keeps the extension placeholder and emits a warning and an unresolved inventory entry. Macro display parameters such as `patterns`, `labels`, and sort order are not interpreted.
@@ -329,7 +377,6 @@ Register `ExtensionRenderer`s to render unsupported macros or override built-ins
 
 ```java
 import dev.nthings.adf4j.markdown.ExtensionRenderer;
-import java.util.List;
 
 ExtensionRenderer details = (extension, context) -> {
     if (!"com.atlassian.confluence.macro.core".equals(extension.extensionType())
@@ -341,8 +388,9 @@ ExtensionRenderer details = (extension, context) -> {
     return "**" + heading + "**\n\n" + context.renderBody();
 };
 
-ConversionOptions options = ConversionOptions.defaults()
-    .withExtensionRenderers(List.of(details));
+AdfToMarkdown converter = AdfToMarkdown.builder()
+    .resolvers(r -> r.extensions(details))
+    .build();
 ```
 
 The renderer receives the node as an `AdfExtension`, which exposes `extensionType()`, `extensionKey()`, `text()`, the flattened `macroParams()` with `value(name)`, and the raw `parameters()` envelope, the only place some extensions keep their data.
@@ -362,8 +410,9 @@ Unknown ADF node types are preserved in the AST as `Unknown*` records. `UnknownN
 ```java
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 
-ConversionOptions options = ConversionOptions.defaults()
-    .withUnknownNodePolicy(UnknownNodePolicy.PRESERVE_RAW);
+AdfToMarkdown converter = AdfToMarkdown.builder()
+    .unknownNodes(UnknownNodePolicy.PRESERVE_RAW)
+    .build();
 ```
 
 | Policy | Effect |
@@ -392,13 +441,13 @@ ContentMetadata metadata = AdfToMarkdown.create().analyze(parsed).requireSuccess
 List<String> fileIds = metadata.referencedFileIds();
 Map<String, String> urls = myStorage.fetchAll(fileIds);
 
-ConversionOptions options = ConversionOptions.defaults()
-    .withFileResolver(file -> urls.get(file.fileId()));
-
-String markdown = AdfToMarkdown.with(options).convert(parsed).body();
+AdfToMarkdown converter = AdfToMarkdown.builder()
+    .resolvers(r -> r.files(file -> urls.get(file.fileId())))
+    .build();
+String markdown = converter.convert(parsed).body();
 ```
 
-Media nodes always contribute to `referencedFileIds()`. A `viewpdf` macro contributes only when it carries a file id or its title resolves against the supplied attachment inventory, and an `attachments` macro contributes every inventory entry. Analyze with the same inventory you plan to render with, since `analyze` reads it from the converter's options. A reference to an inventoried file also carries the entry's `downloadUrl`.
+Media nodes always contribute to `referencedFileIds()`. A `viewpdf` macro contributes only when it carries a file id or its title resolves against the supplied attachment inventory, and an `attachments` macro contributes every inventory entry. Pass `analyze` the same `DocumentContext` that you plan to render with. A reference to an inventoried file also carries the entry's `downloadUrl`.
 
 `ContentMetadata` lists what the document contains and refers to. JSON output uses the same names:
 
@@ -546,19 +595,3 @@ var toc =
     extension(
         "com.atlassian.confluence.macro.core", "toc", macroParameters(Map.of("maxLevel", "3")));
 ```
-
-## Options per document
-
-`create()` and `with(options)` bind options to a converter, and there are no per-call option overloads. A converter is just its options over one process-wide pipeline, so bind one per document:
-
-```java
-for (Page page : pages) {
-    ConversionOptions perPage = ConversionOptions.defaults()
-        .withAttachments(page.attachments())
-        .withFileResolver(file -> page.fileUrl(file.fileId()));
-
-    String md = AdfToMarkdown.with(perPage).convert(page.adfJson()).requireSuccess().body();
-}
-```
-
-This is the preferred pattern for per-page attachment tables, media base URLs, and page-link maps. Combine it with `AdfJson.parse()` plus `AdfToMarkdown.with(options).convert(parsed)` when you need to render the same document under several option sets.

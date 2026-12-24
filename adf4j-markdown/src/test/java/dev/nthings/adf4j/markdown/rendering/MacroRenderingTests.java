@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.ast.AdfMedia;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.testing.TestResources;
 import dev.nthings.adf4j.options.AttachmentEntry;
+import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -176,8 +176,8 @@ class MacroRenderingTests {
 
   @Test
   void convert_resolves_db_derived_viewpdf_cases_with_attachment_context() throws Exception {
-    var options =
-        ConversionOptions.defaults()
+    var context =
+        DocumentContext.empty()
             .withAttachments(
                 List.of(
                     AttachmentEntry.of("file-pdf-123")
@@ -185,7 +185,7 @@ class MacroRenderingTests {
                         .withMediaType("application/pdf")));
 
     var result =
-        AdfToMarkdown.with(options).convert(TestResources.spec("lista-participantes-viewpdf"));
+        AdfToMarkdown.create().convert(TestResources.spec("lista-participantes-viewpdf"), context);
 
     assertThat(result.body())
         .contains(
@@ -386,18 +386,20 @@ class MacroRenderingTests {
 
   @Test
   void a_custom_extension_renderer_still_overrides_the_chart_caption() {
-    var options =
-        ConversionOptions.defaults()
-            .withExtensionRenderers(
-                List.of(
-                    (extension, _) ->
-                        "com.atlassian.chart".equals(extension.extensionType())
-                            ? "custom chart block ("
-                                + extension.parameters().string("extensionTitle")
-                                + ")"
-                            : null));
+    var converter =
+        AdfToMarkdown.builder()
+            .resolvers(
+                r ->
+                    r.extensions(
+                        (extension, _) ->
+                            "com.atlassian.chart".equals(extension.extensionType())
+                                ? "custom chart block ("
+                                    + extension.parameters().string("extensionTitle")
+                                    + ")"
+                                : null))
+            .build();
 
-    var markdown = AdfToMarkdown.with(options).convert(MODERN_CHART).body().strip();
+    var markdown = converter.convert(MODERN_CHART).body().strip();
 
     assertThat(markdown).isEqualTo("custom chart block (Gráfico)");
   }
@@ -414,15 +416,18 @@ class MacroRenderingTests {
   @Test
   void a_file_resolver_turns_it_into_a_local_image_link() {
     var seen = new AdfMedia[1];
-    var options =
-        ConversionOptions.defaults()
-            .withFileResolver(
-                request -> {
-                  seen[0] = request.media();
-                  return "images/logo.png";
-                });
+    var converter =
+        AdfToMarkdown.builder()
+            .resolvers(
+                r ->
+                    r.files(
+                        request -> {
+                          seen[0] = request.media();
+                          return "images/logo.png";
+                        }))
+            .build();
 
-    var result = AdfToMarkdown.with(options).convert(INLINE_MEDIA_IMAGE);
+    var result = converter.convert(INLINE_MEDIA_IMAGE);
 
     assertThat(result.body()).isEqualTo("logo ![media](images/logo.png)");
     assertThat(seen[0].id()).isEqualTo("7e62545e-7cdc-42a6-8760-137006ae963b");

@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/// Attachments for one render or analyze, from `ConversionOptions.attachments()`. `fileId` is the
+/// Attachments for one render or analyze, from `DocumentContext.attachments()`. `fileId` is the
 /// identity: blank ids are dropped, the first entry per id wins, and matching ignores case and
 /// surrounding whitespace. Titles index separately. On a clash the first entry wins the title, and
 /// both stay reachable by id.

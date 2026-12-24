@@ -1,18 +1,19 @@
-package dev.nthings.adf4j.options;
+package dev.nthings.adf4j.internal.resource;
 
+import dev.nthings.adf4j.options.ExcerptResolver;
+import dev.nthings.adf4j.options.FileResolver;
+import dev.nthings.adf4j.options.PageLinkResolver;
+import dev.nthings.adf4j.options.PageTreeResolver;
 import org.jspecify.annotations.Nullable;
 
-/// Renderer-neutral Java callbacks for external resources, page trees, and AST excerpts.
-///
-/// Output renderers such as Markdown and HTML share these callbacks. A null or blank URL
-/// declines. Empty page-tree or excerpt content suppresses output.
+/// The caller's renderer-neutral callbacks. An absent one declines every request.
 public record ResourceResolvers(
     @Nullable FileResolver fileResolver,
     @Nullable PageLinkResolver pageLinkResolver,
     @Nullable PageTreeResolver pageTreeResolver,
     @Nullable ExcerptResolver excerptResolver) {
 
-  public static ResourceResolvers defaults() {
+  public static ResourceResolvers none() {
     return new ResourceResolvers(null, null, null, null);
   }
 

@@ -21,11 +21,11 @@ class ContentMetadataTests {
   private static final AdfPipeline PIPELINE = AdfPipeline.createDefault();
 
   private static ContentMetadata metadata(String adf) {
-    return metadata(adf, DocumentContext.defaults());
+    return metadata(adf, DocumentContext.empty());
   }
 
   private static ContentMetadata metadata(String adf, List<AttachmentEntry> inventory) {
-    return metadata(adf, new DocumentContext(inventory, null));
+    return metadata(adf, DocumentContext.of(null, inventory));
   }
 
   private static ContentMetadata metadata(String adf, DocumentContext context) {

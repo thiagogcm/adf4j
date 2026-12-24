@@ -26,7 +26,7 @@ final class AttachmentOptions {
     var config = JsonNodeFactory.instance.objectNode();
     config.putObject("context").set("attachments", json.readFile(Path.of(path), FLAG));
     try {
-      return ConversionOptions.fromJson(json.write(config, false)).attachments();
+      return ConversionOptions.fromJson(json.write(config, false)).context().attachments();
     } catch (AdfException invalid) {
       throw CliException.usage(FLAG + ": " + invalid.getMessage());
     }

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
+import dev.nthings.adf4j.options.DocumentContext;
 import org.junit.jupiter.api.Test;
 
 class ExcerptMetadataTests {
@@ -94,12 +94,17 @@ class ExcerptMetadataTests {
     var excerpt =
         converter.analyze(AdfJson.parse(SOURCE_PAGE_WITH_EXCERPT)).metadata().excerpts().getFirst();
 
-    var options =
-        ConversionOptions.defaults()
-            .withExcerptResolver(
-                request ->
-                    "Known Issues".equals(request.reference().excerptName()) ? excerpt : null);
-    var result = AdfToMarkdown.with(options).convert(PAGE_WITH_INCLUDES);
+    var including =
+        AdfToMarkdown.builder()
+            .resolvers(
+                r ->
+                    r.excerpts(
+                        request ->
+                            "Known Issues".equals(request.reference().excerptName())
+                                ? excerpt
+                                : null))
+            .build();
+    var result = including.convert(PAGE_WITH_INCLUDES);
 
     assertThat(result.body())
         .isEqualTo(
@@ -113,14 +118,14 @@ class ExcerptMetadataTests {
 
   @Test
   void converting_a_definition_ignores_the_document_title() {
-    var options = ConversionOptions.defaults().withDocumentTitle("Source page");
-    var converter = AdfToMarkdown.with(options);
+    var context = DocumentContext.empty().withTitle("Source page");
+    var converter = AdfToMarkdown.create();
     var parsed = AdfJson.parse(SOURCE_PAGE_WITH_EXCERPT);
     var excerpt = converter.analyze(parsed).metadata().excerpts().getFirst();
 
-    assertThat(converter.convert(excerpt).body()).isEqualTo("shared \\*fragment\\*");
+    assertThat(converter.convert(excerpt, context).body()).isEqualTo("shared \\*fragment\\*");
     // The title still belongs to the whole page.
-    assertThat(converter.convert(parsed).body())
+    assertThat(converter.convert(parsed, context).body())
         .isEqualTo(
             """
             # Source page

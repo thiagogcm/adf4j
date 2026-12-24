@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.testing.Outcome;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
@@ -29,7 +28,7 @@ class ReportingTests {
           "{\"type\":\"text\",\"text\":\"spec\",\"marks\":[{\"type\":\"link\",\"attrs\":"
               + "{\"href\":\"https://x.example/wiki/spaces/S/pages/12345/Spec\"}}]}");
 
-  record Scenario(String json, ConversionOptions options, String outcome) {}
+  record Scenario(String json, AdfToMarkdown converter, String outcome) {}
 
   private static final List<Arguments> diagnostics =
       List.of(
@@ -154,7 +153,7 @@ class ReportingTests {
           scenario(
               "a custom renderer takes over an unsupported macro",
               doc(macro("extension", "detailssummary", "{}")),
-              ConversionOptions.defaults().withExtensionRenderers(List.of((_, _) -> "- a row")),
+              AdfToMarkdown.builder().resolvers(r -> r.extensions((_, _) -> "- a row")).build(),
               "- a row"));
 
   private static final List<Arguments> unresolved =
@@ -166,13 +165,14 @@ class ReportingTests {
           scenario(
               "a declined page link rewrite keeps the original link",
               doc(PAGE_LINK),
-              ConversionOptions.defaults().withPageLinkResolver(request -> null),
+              AdfToMarkdown.builder().resolvers(r -> r.pageLinks(request -> null)).build(),
               "[spec](https://x.example/wiki/spaces/S/pages/12345/Spec)"),
           scenario(
               "a resolved page link is rewritten",
               doc(PAGE_LINK),
-              ConversionOptions.defaults()
-                  .withPageLinkResolver(request -> "pages/" + request.pageId() + ".md"),
+              AdfToMarkdown.builder()
+                  .resolvers(r -> r.pageLinks(request -> "pages/" + request.pageId() + ".md"))
+                  .build(),
               "[spec](pages/12345.md)"),
           scenario(
               "a page tree without a resolver leaves its token",
@@ -186,7 +186,7 @@ class ReportingTests {
           scenario(
               "a declined page tree leaves its token",
               doc(ROOTED_PAGETREE),
-              ConversionOptions.defaults().withPageTreeResolver(request -> null),
+              AdfToMarkdown.builder().resolvers(r -> r.pageTrees(request -> null)).build(),
               """
               {{pagetree:Docs Home}}
               == diagnostics
@@ -196,17 +196,20 @@ class ReportingTests {
           scenario(
               "an empty page tree is an answer",
               doc(ROOTED_PAGETREE),
-              ConversionOptions.defaults().withPageTreeResolver(request -> List.of()),
+              AdfToMarkdown.builder().resolvers(r -> r.pageTrees(request -> List.of())).build(),
               ""),
           scenario(
               "an unresolved page keeps its title, and an untitled one leaves the output",
               doc(ROOTED_PAGETREE),
-              ConversionOptions.defaults()
-                  .withPageTreeResolver(
-                      request ->
-                          List.of(
-                              PageTreeEntry.of(0, "Intro").withPageId("1"),
-                              PageTreeEntry.of(0, "").withPageId("2"))),
+              AdfToMarkdown.builder()
+                  .resolvers(
+                      r ->
+                          r.pageTrees(
+                              request ->
+                                  List.of(
+                                      PageTreeEntry.of(0, "Intro").withPageId("1"),
+                                      PageTreeEntry.of(0, "").withPageId("2"))))
+                  .build(),
               """
               - Intro
               == diagnostics
@@ -228,11 +231,14 @@ class ReportingTests {
           scenario(
               "a failing page tree resolver is reported with its failure",
               doc(ROOTED_PAGETREE),
-              ConversionOptions.defaults()
-                  .withPageTreeResolver(
-                      request -> {
-                        throw new IllegalStateException("lookup failed");
-                      }),
+              AdfToMarkdown.builder()
+                  .resolvers(
+                      r ->
+                          r.pageTrees(
+                              request -> {
+                                throw new IllegalStateException("lookup failed");
+                              }))
+                  .build(),
               """
               {{pagetree:Docs Home}}
               == diagnostics
@@ -244,22 +250,22 @@ class ReportingTests {
   @ParameterizedTest(name = "{argumentSetName}")
   @FieldSource({"diagnostics", "unresolved"})
   void conversion_reports_exactly_what_happened(Scenario scenario) {
-    var result = AdfToMarkdown.with(scenario.options()).convert(scenario.json());
+    var result = scenario.converter().convert(scenario.json());
 
     assertThat(Outcome.of(result)).isEqualTo(scenario.outcome());
   }
 
   private static Arguments scenario(String name, String json, String outcome) {
-    return scenario(name, json, ConversionOptions.defaults(), outcome);
+    return scenario(name, json, AdfToMarkdown.create(), outcome);
   }
 
   private static Arguments scenario(
-      String name, String json, ConversionOptions options, String outcome) {
-    return argumentSet(name, new Scenario(json, options, outcome));
+      String name, String json, AdfToMarkdown converter, String outcome) {
+    return argumentSet(name, new Scenario(json, converter, outcome));
   }
 
-  private static ConversionOptions policy(UnknownNodePolicy policy) {
-    return ConversionOptions.defaults().withUnknownNodePolicy(policy);
+  private static AdfToMarkdown policy(UnknownNodePolicy policy) {
+    return AdfToMarkdown.builder().unknownNodes(policy).build();
   }
 
   private static String doc(String... blocks) {

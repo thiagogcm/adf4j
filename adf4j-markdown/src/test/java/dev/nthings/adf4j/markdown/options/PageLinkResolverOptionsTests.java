@@ -8,7 +8,6 @@ import static dev.nthings.adf4j.ast.Adf.text;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.options.PageLinkRequest;
 import dev.nthings.adf4j.options.PageLinkResolver;
 import dev.nthings.adf4j.options.PageTreeEntry;
@@ -79,8 +78,8 @@ class PageLinkResolverOptionsTests {
       }
       """;
 
-  private static ConversionOptions resolving(PageLinkResolver resolver) {
-    return ConversionOptions.defaults().withPageLinkResolver(resolver);
+  private static AdfToMarkdown resolving(PageLinkResolver resolver) {
+    return AdfToMarkdown.builder().resolvers(r -> r.pageLinks(resolver)).build();
   }
 
   @Test
@@ -93,18 +92,18 @@ class PageLinkResolverOptionsTests {
 
   @Test
   void resolver_rewrites_a_page_text_link_destination_keeping_the_label() {
-    var options = resolving(link -> "pages/" + link.pageId() + ".md");
+    var converter = resolving(link -> "pages/" + link.pageId() + ".md");
 
-    var markdown = AdfToMarkdown.with(options).convert(PAGE_TEXT_LINK).body().strip();
+    var markdown = converter.convert(PAGE_TEXT_LINK).body().strip();
 
     assertThat(markdown).isEqualTo("[See the spec](pages/12345.md)");
   }
 
   @Test
   void resolver_rewrites_a_page_card_destination_keeping_the_url_as_label() {
-    var options = resolving(link -> "pages/" + link.pageId() + ".md");
+    var converter = resolving(link -> "pages/" + link.pageId() + ".md");
 
-    var markdown = AdfToMarkdown.with(options).convert(PAGE_BLOCK_CARD).body().strip();
+    var markdown = converter.convert(PAGE_BLOCK_CARD).body().strip();
 
     assertThat(markdown)
         .isEqualTo("[https://example.atlassian.net/wiki/spaces/OF/pages/54321](pages/54321.md)");
@@ -119,18 +118,18 @@ class PageLinkResolverOptionsTests {
 
   @Test
   void resolver_is_not_consulted_for_external_links() {
-    var options = resolving(link -> "SHOULD_NOT_APPEAR");
+    var converter = resolving(link -> "SHOULD_NOT_APPEAR");
 
-    var markdown = AdfToMarkdown.with(options).convert(EXTERNAL_LINK).body().strip();
+    var markdown = converter.convert(EXTERNAL_LINK).body().strip();
 
     assertThat(markdown).isEqualTo("[docs](https://example.com/docs)");
   }
 
   @Test
   void resolver_returning_null_leaves_the_original_href() {
-    var options = resolving(link -> null);
+    var converter = resolving(link -> null);
 
-    var markdown = AdfToMarkdown.with(options).convert(PAGE_TEXT_LINK).body().strip();
+    var markdown = converter.convert(PAGE_TEXT_LINK).body().strip();
 
     assertThat(markdown)
         .isEqualTo("[See the spec](https://example.atlassian.net/wiki/spaces/OF/pages/12345)");
@@ -138,13 +137,13 @@ class PageLinkResolverOptionsTests {
 
   @Test
   void resolver_that_throws_is_contained_and_leaves_the_original_href() {
-    var options =
+    var converter =
         resolving(
             link -> {
               throw new RuntimeException("boom");
             });
 
-    var markdown = AdfToMarkdown.with(options).convert(PAGE_TEXT_LINK).body().strip();
+    var markdown = converter.convert(PAGE_TEXT_LINK).body().strip();
 
     assertThat(markdown)
         .isEqualTo("[See the spec](https://example.atlassian.net/wiki/spaces/OF/pages/12345)");
@@ -152,9 +151,9 @@ class PageLinkResolverOptionsTests {
 
   @Test
   void a_rewritten_destination_is_still_scheme_sanitized() {
-    var options = resolving(link -> "javascript:alert(1)");
+    var converter = resolving(link -> "javascript:alert(1)");
 
-    var markdown = AdfToMarkdown.with(options).convert(PAGE_TEXT_LINK).body().strip();
+    var markdown = converter.convert(PAGE_TEXT_LINK).body().strip();
 
     assertThat(markdown).isEqualTo("[See the spec](javascript%3Aalert(1))");
   }
@@ -170,14 +169,14 @@ class PageLinkResolverOptionsTests {
   void request_carries_the_original_url_and_its_fragment(String suffix, String fragment) {
     var href = "https://example.atlassian.net/wiki/spaces/OF/pages/12345" + suffix;
     var requests = new ArrayList<PageLinkRequest>();
-    var options =
+    var converter =
         resolving(
             link -> {
               requests.add(link);
               return "pages/" + link.pageId() + ".md" + link.fragment();
             });
 
-    var body = AdfToMarkdown.with(options).convert(doc(paragraph(text("a", link(href))))).body();
+    var body = converter.convert(doc(paragraph(text("a", link(href))))).body();
 
     assertThat(body).isEqualTo("[a](pages/12345.md" + fragment + ")");
     var request = requests.getFirst();
@@ -190,9 +189,9 @@ class PageLinkResolverOptionsTests {
   @Test
   void resolver_owns_the_whole_destination_so_an_unused_fragment_is_dropped() {
     var href = "https://example.atlassian.net/wiki/spaces/OF/pages/12345#Rollout-plan";
-    var options = resolving(link -> "pages/" + link.pageId() + ".md");
+    var converter = resolving(link -> "pages/" + link.pageId() + ".md");
 
-    var body = AdfToMarkdown.with(options).convert(doc(paragraph(text("a", link(href))))).body();
+    var body = converter.convert(doc(paragraph(text("a", link(href))))).body();
 
     assertThat(body).isEqualTo("[a](pages/12345.md)");
   }
@@ -200,18 +199,19 @@ class PageLinkResolverOptionsTests {
   @Test
   void a_page_tree_entry_has_no_original_url_or_fragment() {
     var requests = new ArrayList<PageLinkRequest>();
-    var options =
+    var converter =
         resolving(
                 link -> {
                   requests.add(link);
                   return "pages/" + link.pageId() + ".md" + link.fragment();
                 })
-            .withPageTreeResolver(tree -> List.of(PageTreeEntry.of(0, "Child").withPageId("7")));
+            .toBuilder()
+            .resolvers(
+                r -> r.pageTrees(tree -> List.of(PageTreeEntry.of(0, "Child").withPageId("7"))))
+            .build();
 
     var body =
-        AdfToMarkdown.with(options)
-            .convert(doc(extension("com.atlassian.confluence.macro.core", "pagetree")))
-            .body();
+        converter.convert(doc(extension("com.atlassian.confluence.macro.core", "pagetree"))).body();
 
     assertThat(body).isEqualTo("- [Child](pages/7.md)");
     assertThat(requests.getFirst().href()).isNull();

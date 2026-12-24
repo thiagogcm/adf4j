@@ -46,7 +46,18 @@ import dev.nthings.adf4j.markdown.AdfToMarkdown;
 String markdown = AdfToMarkdown.create().convert(adfJson).requireSuccess().body();
 ```
 
-A converter is immutable, thread-safe, and cheap to create, so bind one per document when options differ: `AdfToMarkdown.with(options)`.
+A converter is immutable and thread-safe, so configure it once and pass what differs by document with each call:
+
+```java
+import dev.nthings.adf4j.options.DocumentContext;
+
+var converter =
+    AdfToMarkdown.builder()
+        .markdown(m -> m.htmlVisualMarks(true))
+        .resolvers(r -> r.pageLinks(link -> "pages/" + link.pageId() + ".md"))
+        .build();
+var result = converter.convert(adfJson, DocumentContext.of(title, attachments));
+```
 
 ## Build ADF
 

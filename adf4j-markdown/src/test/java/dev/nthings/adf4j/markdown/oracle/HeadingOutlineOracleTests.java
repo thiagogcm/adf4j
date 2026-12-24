@@ -18,7 +18,6 @@ import dev.nthings.adf4j.ast.BulletList;
 import dev.nthings.adf4j.ast.Extension;
 import dev.nthings.adf4j.ast.ListItem;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.List;
 import org.jsoup.Jsoup;
@@ -114,15 +113,14 @@ class HeadingOutlineOracleTests {
         .containsExactly("[Unsupported inline: futureInline]");
 
     var raw =
-        AdfToMarkdown.with(
-                ConversionOptions.defaults().withUnknownNodePolicy(UnknownNodePolicy.PRESERVE_RAW))
+        AdfToMarkdown.builder()
+            .unknownNodes(UnknownNodePolicy.PRESERVE_RAW)
+            .build()
             .convert(document);
     assertThat(raw.metadata().headings()).hasSize(1);
 
     var skip =
-        AdfToMarkdown.with(
-                ConversionOptions.defaults().withUnknownNodePolicy(UnknownNodePolicy.SKIP))
-            .convert(document);
+        AdfToMarkdown.builder().unknownNodes(UnknownNodePolicy.SKIP).build().convert(document);
     assertThat(skip.body()).isEmpty();
     assertThat(skip.metadata().headings()).isEmpty();
   }
@@ -148,11 +146,12 @@ class HeadingOutlineOracleTests {
   @Test
   void a_custom_rendered_heading_keeps_its_explicit_anchor_and_a_toc_entry() {
     var converter =
-        AdfToMarkdown.with(
-            ConversionOptions.defaults()
-                .withExtensionRenderers(
-                    List.of(
-                        (extension, _) -> "y".equals(extension.extensionKey()) ? "Custom" : null)));
+        AdfToMarkdown.builder()
+            .resolvers(
+                r ->
+                    r.extensions(
+                        (extension, _) -> "y".equals(extension.extensionKey()) ? "Custom" : null))
+            .build();
     var extension = atom("inlineExtension", "{\"extensionType\":\"x\",\"extensionKey\":\"y\"}");
 
     var result = converter.convert(doc(toc(), heading(2, anchor("here"), extension)));

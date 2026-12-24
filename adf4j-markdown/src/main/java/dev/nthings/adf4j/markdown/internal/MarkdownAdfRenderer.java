@@ -3,8 +3,9 @@ package dev.nthings.adf4j.markdown.internal;
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.render.AdfDocumentRenderer;
-import dev.nthings.adf4j.internal.render.RenderEnvironment;
-import dev.nthings.adf4j.markdown.ConversionOptions;
+import dev.nthings.adf4j.markdown.ExtensionRenderer;
+import dev.nthings.adf4j.markdown.MarkdownOptions;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /// Turns a document into a Markdown body; diagnostics and unresolved lookups go to the events.
@@ -22,16 +23,16 @@ public final class MarkdownAdfRenderer {
     return new MarkdownAdfRenderer(new BlockRenderer(CommonMarkSupport.cellHtmlRenderer()));
   }
 
-  /// Returns an {@link AdfDocumentRenderer} bound to `options`.
-  public AdfDocumentRenderer forOptions(ConversionOptions options) {
-    return (document, environment) -> render(document, environment, options);
+  /// Returns an {@link AdfDocumentRenderer} bound to these options.
+  public AdfDocumentRenderer forOptions(
+      MarkdownOptions markdown, List<ExtensionRenderer> extensionRenderers) {
+    return (document, environment) ->
+        render(document, RenderSession.from(environment, markdown, extensionRenderers));
   }
 
-  private String render(
-      AdfDocument document, RenderEnvironment environment, ConversionOptions options) {
-    var session = RenderSession.from(environment, options);
+  private String render(AdfDocument document, RenderSession session) {
     var body = blockRenderer.renderBlocks(document, new RenderContext(session, InlineSite.BODY));
-    return prependTitle(body, environment.context().title(), session.writer());
+    return prependTitle(body, session.environment().context().title(), session.writer());
   }
 
   private static String prependTitle(

@@ -3,7 +3,6 @@ package dev.nthings.adf4j.markdown.options;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.TableFallback;
 import org.junit.jupiter.api.Test;
 
@@ -70,8 +69,9 @@ class TableFallbackOptionsTests {
 
   @Test
   void html_fallback_keeps_a_headerless_table_as_raw_html() {
-    var options = ConversionOptions.defaults().withTableFallback(TableFallback.HTML);
-    var markdown = AdfToMarkdown.with(options).convert(HEADERLESS_TABLE).body().strip();
+    var converter =
+        AdfToMarkdown.builder().markdown(m -> m.tableFallback(TableFallback.HTML)).build();
+    var markdown = converter.convert(HEADERLESS_TABLE).body().strip();
 
     assertThat(markdown)
         .isEqualTo(
@@ -80,8 +80,8 @@ class TableFallbackOptionsTests {
 
   @Test
   void default_keeps_every_original_row_as_data() {
-    var options = ConversionOptions.defaults();
-    var markdown = AdfToMarkdown.with(options).convert(HEADERLESS_TABLE).body().strip();
+
+    var markdown = AdfToMarkdown.create().convert(HEADERLESS_TABLE).body().strip();
 
     assertThat(markdown)
         .isEqualTo(
@@ -94,9 +94,11 @@ class TableFallbackOptionsTests {
 
   @Test
   void gfm_promote_first_row_treats_the_first_row_as_the_header() {
-    var options =
-        ConversionOptions.defaults().withTableFallback(TableFallback.GFM_PROMOTE_FIRST_ROW);
-    var markdown = AdfToMarkdown.with(options).convert(HEADERLESS_TABLE).body().strip();
+    var converter =
+        AdfToMarkdown.builder()
+            .markdown(m -> m.tableFallback(TableFallback.GFM_PROMOTE_FIRST_ROW))
+            .build();
+    var markdown = converter.convert(HEADERLESS_TABLE).body().strip();
 
     assertThat(markdown)
         .isEqualTo(
@@ -108,9 +110,11 @@ class TableFallbackOptionsTests {
 
   @Test
   void inexpressible_table_stays_html_even_under_a_gfm_policy() {
-    var options =
-        ConversionOptions.defaults().withTableFallback(TableFallback.GFM_PROMOTE_FIRST_ROW);
-    var markdown = AdfToMarkdown.with(options).convert(COLSPAN_TABLE).body().strip();
+    var converter =
+        AdfToMarkdown.builder()
+            .markdown(m -> m.tableFallback(TableFallback.GFM_PROMOTE_FIRST_ROW))
+            .build();
+    var markdown = converter.convert(COLSPAN_TABLE).body().strip();
 
     assertThat(markdown)
         .isEqualTo(

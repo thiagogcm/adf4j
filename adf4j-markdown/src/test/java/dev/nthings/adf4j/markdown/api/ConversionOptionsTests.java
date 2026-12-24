@@ -1,154 +1,97 @@
 package dev.nthings.adf4j.markdown.api;
 
+import static dev.nthings.adf4j.ast.Adf.doc;
+import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.options.AttachmentEntry;
-import dev.nthings.adf4j.options.ExcerptResolver;
-import dev.nthings.adf4j.options.FileResolver;
-import dev.nthings.adf4j.options.PageLinkResolver;
-import dev.nthings.adf4j.options.PageTreeResolver;
-import dev.nthings.adf4j.options.ResourceResolvers;
+import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;
-import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
+/// The portable JSON configuration becomes a converter and a document context.
 class ConversionOptionsTests {
 
   @Test
-  void attachments_distinguish_unknown_from_empty_and_are_copied_in_order() {
-    var attachments =
-        new ArrayList<>(
-            List.of(AttachmentEntry.of("b").withTitle("b.pdf"), AttachmentEntry.of("a")));
-    var options = ConversionOptions.defaults().withAttachments(attachments);
-    var expected = List.copyOf(attachments);
+  void blank_configuration_is_the_defaults() {
+    for (var json : new String[] {null, "  ", "{}"}) {
+      var options = ConversionOptions.fromJson(json);
 
-    attachments.clear();
-
-    assertThat(options.attachments()).containsExactlyElementsOf(expected);
-    assertThat(options.withAttachments(List.of()).attachments()).isEmpty();
-    assertThat(options.withAttachments(null).attachments()).isNull();
+      assertThat(options.unknownNodes()).isEqualTo(UnknownNodePolicy.PLACEHOLDER);
+      assertThat(options.markdown().tableFallback()).isEqualTo(TableFallback.GFM_EMPTY_HEADER);
+      assertThat(options.markdown().imageSizeAttributes()).isFalse();
+      assertThat(options.markdown().htmlVisualMarks()).isFalse();
+      assertThat(options.markdown().collapseHardBreaks()).isFalse();
+      assertThat(options.markdown().escapeParentheses()).isFalse();
+      assertThat(options.context()).isEqualTo(DocumentContext.empty());
+    }
   }
 
   @Test
-  void passing_null_to_a_resolver_setter_clears_it() {
-    var options =
-        ConversionOptions.defaults()
-            .withFileResolver(request -> "x")
-            .withPageLinkResolver(request -> "y");
-
-    assertThat(options.withFileResolver(null).fileResolver()).isNull();
-    assertThat(options.withPageLinkResolver(null).pageLinkResolver()).isNull();
-  }
-
-  @Test
-  void every_wither_sets_its_field_and_keeps_the_others() {
-    FileResolver file = request -> "f";
-    PageLinkResolver pageLink = request -> "p";
-    PageTreeResolver pageTree = request -> List.of();
-    ExcerptResolver excerpt = request -> null;
-    ExtensionRenderer extension = (_, _) -> "x";
-    var attachments = List.of(AttachmentEntry.of("a").withTitle("a.pdf"));
-
-    var options =
-        ConversionOptions.defaults()
-            .withUnknownNodePolicy(UnknownNodePolicy.SKIP)
-            .withAttachments(attachments)
-            .withImageSizeAttributes(true)
-            .withTableFallback(TableFallback.HTML)
-            .withFileResolver(file)
-            .withHtmlVisualMarks(true)
-            .withExtensionRenderers(List.of(extension))
-            .withPageLinkResolver(pageLink)
-            .withPageTreeResolver(pageTree)
-            .withExcerptResolver(excerpt)
-            .withCollapseHardBreaks(true)
-            .withDocumentTitle("My Page")
-            .withEscapeParentheses(true);
-
-    assertThat(options.unknownNodePolicy()).isEqualTo(UnknownNodePolicy.SKIP);
-    assertThat(options.attachments()).isEqualTo(attachments);
-    assertThat(options.imageSizeAttributes()).isTrue();
-    assertThat(options.tableFallback()).isEqualTo(TableFallback.HTML);
-    assertThat(options.fileResolver()).isSameAs(file);
-    assertThat(options.htmlVisualMarks()).isTrue();
-    assertThat(options.extensionRenderers()).containsExactly(extension);
-    assertThat(options.pageLinkResolver()).isSameAs(pageLink);
-    assertThat(options.pageTreeResolver()).isSameAs(pageTree);
-    assertThat(options.excerptResolver()).isSameAs(excerpt);
-    assertThat(options.collapseHardBreaks()).isTrue();
-    assertThat(options.documentTitle()).isEqualTo("My Page");
-    assertThat(options.escapeParentheses()).isTrue();
-
-    var neutral =
-        ResourceResolvers.defaults()
-            .withFileResolver(file)
-            .withPageLinkResolver(pageLink)
-            .withPageTreeResolver(pageTree)
-            .withExcerptResolver(excerpt);
-    assertThat(options.resourceResolvers()).isEqualTo(neutral);
-    assertThat(ConversionOptions.defaults().withResourceResolvers(neutral).resourceResolvers())
-        .isEqualTo(neutral);
-  }
-
-  @Test
-  void image_size_attributes_suffix_is_opt_in() {
-    var json =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {
-              "type": "mediaSingle",
-              "attrs": { "layout": "center", "width": 50, "widthType": "percentage" },
-              "content": [
-                {
-                  "type": "media",
-                  "attrs": {
-                    "type": "external",
-                    "url": "https://example.com/diagram.png",
-                    "alt": "Sized",
-                    "width": 800,
-                    "height": 400
-                  }
-                }
-              ]
-            }
-          ]
-        }
-        """;
-
-    assertThat(AdfToMarkdown.create().convert(json).body().stripTrailing())
-        .isEqualTo("![Sized](https://example.com/diagram.png)");
-
-    var withSuffix = ConversionOptions.defaults().withImageSizeAttributes(true);
-    assertThat(AdfToMarkdown.with(withSuffix).convert(json).body().stripTrailing())
-        .isEqualTo("![Sized](https://example.com/diagram.png){width=800 height=400}");
-  }
-
-  @Test
-  void blank_portable_configuration_is_the_defaults() {
-    assertThat(ConversionOptions.fromJson("  ")).isEqualTo(ConversionOptions.defaults());
-    assertThat(ConversionOptions.fromJson(null)).isEqualTo(ConversionOptions.defaults());
-  }
-
-  @Test
-  void portable_configuration_reads_top_level_unknown_node_policy() {
+  void every_key_of_the_configuration_is_read() {
     var options =
         ConversionOptions.fromJson(
             """
-            {"unknownNodePolicy":"skip","markdown":{"escapeParentheses":true}}
+            {
+              "unknownNodePolicy": "skip",
+              "markdown": {
+                "imageSizeAttributes": true,
+                "tableFallback": "html",
+                "htmlVisualMarks": true,
+                "collapseHardBreaks": true,
+                "escapeParentheses": true
+              },
+              "context": {
+                "title": "Guide",
+                "attachments": [
+                  {
+                    "fileId": "a",
+                    "title": "a.pdf",
+                    "mediaType": "application/pdf",
+                    "downloadUrl": "files/a.pdf"
+                  }
+                ]
+              }
+            }
             """);
-    assertThat(options.unknownNodePolicy()).isEqualTo(UnknownNodePolicy.SKIP);
-    assertThat(options.escapeParentheses()).isTrue();
+
+    assertThat(options.unknownNodes()).isEqualTo(UnknownNodePolicy.SKIP);
+    assertThat(options.markdown().imageSizeAttributes()).isTrue();
+    assertThat(options.markdown().tableFallback()).isEqualTo(TableFallback.HTML);
+    assertThat(options.markdown().htmlVisualMarks()).isTrue();
+    assertThat(options.markdown().collapseHardBreaks()).isTrue();
+    assertThat(options.markdown().escapeParentheses()).isTrue();
+    assertThat(options.context())
+        .isEqualTo(
+            DocumentContext.of(
+                "Guide",
+                List.of(
+                    AttachmentEntry.of("a")
+                        .withTitle("a.pdf")
+                        .withMediaType("application/pdf")
+                        .withDownloadUrl("files/a.pdf"))));
+  }
+
+  @Test
+  void the_configured_converter_takes_the_configured_context() {
+    var options =
+        ConversionOptions.fromJson(
+            """
+            {"markdown":{"escapeParentheses":true},"context":{"title":"Guide"}}
+            """);
+    var document = doc(paragraph("f(x)"));
+
+    var converter = options.toBuilder().build();
+
+    assertThat(converter.convert(document, options.context()).body())
+        .isEqualTo("# Guide\n\nf\\(x\\)");
+    assertThat(converter.convert(document).body()).isEqualTo("f\\(x\\)");
   }
 
   @Test
@@ -158,7 +101,9 @@ class ConversionOptionsTests {
             "{",
             "{\"markdown\":{\"bogus\":true}}",
             "{\"markdown\":{\"unknownNodePolicy\":\"skip\"}}",
-            "{\"markdown\":{\"tableFallback\":\"nope\"}}")) {
+            "{\"markdown\":{\"tableFallback\":\"nope\"}}",
+            "{\"context\":{\"attachments\":{}}}",
+            "{\"context\":{\"attachments\":[{\"fileId\":\" \"}]}}")) {
       assertThatExceptionOfType(AdfException.class)
           .isThrownBy(() -> ConversionOptions.fromJson(json))
           .satisfies(

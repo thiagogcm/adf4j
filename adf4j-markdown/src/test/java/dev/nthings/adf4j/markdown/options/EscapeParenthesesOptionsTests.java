@@ -3,7 +3,6 @@ package dev.nthings.adf4j.markdown.options;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import org.junit.jupiter.api.Test;
 
 class EscapeParenthesesOptionsTests {
@@ -85,9 +84,9 @@ class EscapeParenthesesOptionsTests {
 
   @Test
   void parentheses_are_escaped_when_opted_in() {
-    var options = ConversionOptions.defaults().withEscapeParentheses(true);
+    var converter = AdfToMarkdown.builder().markdown(m -> m.escapeParentheses(true)).build();
 
-    var markdown = AdfToMarkdown.with(options).convert(PARAGRAPH_WITH_PARENS).body().strip();
+    var markdown = converter.convert(PARAGRAPH_WITH_PARENS).body().strip();
 
     assertThat(markdown).isEqualTo("See \\(a\\) and \\(b\\).");
   }
@@ -105,7 +104,9 @@ class EscapeParenthesesOptionsTests {
     // "1)" at column 0 would open an ordered list, so it is escaped whatever this option is.
     var defaultOutput = AdfToMarkdown.create().convert(LEADING_ORDERED_PAREN).body().strip();
     var escapedOutput =
-        AdfToMarkdown.with(ConversionOptions.defaults().withEscapeParentheses(true))
+        AdfToMarkdown.builder()
+            .markdown(m -> m.escapeParentheses(true))
+            .build()
             .convert(LEADING_ORDERED_PAREN)
             .body()
             .strip();
@@ -118,7 +119,9 @@ class EscapeParenthesesOptionsTests {
   void image_alt_text_parentheses_follow_the_same_toggle() {
     var defaultOutput = AdfToMarkdown.create().convert(IMAGE_WITH_PARENS_ALT).body().strip();
     var escapedOutput =
-        AdfToMarkdown.with(ConversionOptions.defaults().withEscapeParentheses(true))
+        AdfToMarkdown.builder()
+            .markdown(m -> m.escapeParentheses(true))
+            .build()
             .convert(IMAGE_WITH_PARENS_ALT)
             .body()
             .strip();

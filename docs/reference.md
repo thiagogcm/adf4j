@@ -2,31 +2,49 @@
 
 Lookup tables for options, ADF to Markdown rendering, diagnostics, URL safety, CLI flags, and exit codes. For task recipes, see the [guide](./guide.md). For internals, see the [architecture](./architecture.md).
 
-## Options (ConversionOptions)
+## Options
 
-`ConversionOptions` groups immutable `UnknownNodePolicy`, `MarkdownOptions`, `DocumentContext`, and `ResolverHooks` (which composes renderer-neutral `ResourceResolvers`). Start from `ConversionOptions.defaults()` and chain `withX(...)`, each of which returns a new instance. `ConversionOptions.fromJson(json)` reads the portable `{ unknownNodePolicy, markdown, context }` configuration; blank input is the defaults, and invalid input throws `AdfException` with one `INVALID_OPTIONS` diagnostic. Bind options with `AdfToMarkdown.with(options)`; there are no per-call overloads, and a converter is cheap to create.
+[Configuring a conversion](./guide.md#configuring-a-conversion) shows how to set each group.
+
+### Converter options
+
+Set `unknownNodes` on `AdfToMarkdown.builder()`, and the others in its `markdown` section. The portable JSON has the same `markdown` object, and its top-level `unknownNodePolicy` stands for `unknownNodes`.
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `unknownNodePolicy` | `PLACEHOLDER` | Renders unknown nodes as a placeholder, skips them, preserves raw JSON, or fails. Unknown marks always drop. |
-| `attachments` | `null` | The page's attachment inventory, for attachment macros, media file nodes, and the `attachments` macro. `null` means unknown; a list, even an empty one, is authoritative. Entries are keyed by `fileId`: a blank one is ignored and the first per id wins. Ids and titles match trimmed and case-insensitively. A `downloadUrl` becomes the default link destination. |
-| `imageSizeAttributes` | `false` | Emits non-GFM `{width= height=}` image attributes. |
+| `unknownNodes` | `PLACEHOLDER` | Renders unknown nodes as a placeholder, skips them, preserves raw JSON, or fails. Unknown marks always drop. |
 | `tableFallback` | `GFM_EMPTY_HEADER` | Controls headerless GFM tables: promote first row, synthesize an empty header (`GFM_EMPTY_HEADER`), or force `HTML`. Complex tables always use HTML. |
-| `fileResolver` | `null` | Turns the files behind media nodes and attachment macros into URLs. Not consulted for a media node with its own `url` or without an `id`. `null` or blank falls back to the inventory `downloadUrl`, then the `media:<collection>/<id>` or `attachment:<fileId>` placeholder. |
 | `htmlVisualMarks` | `false` | Preserves visual marks as inline HTML. CSS values are allowlisted; see [URL handling and safety](#url-handling-and-safety). |
-| `extensionRenderers` | empty | Custom renderers consulted before built-ins. The first answer other than `null` replaces the whole extension, and an empty string suppresses it. Output is inserted verbatim. |
-| `pageLinkResolver` | `null` | Turns Confluence pages into URLs. The answer replaces the whole URL, including its query and fragment. `null` or blank keeps the original URL or plain page-tree text. |
-| `pageTreeResolver` | `null` | Expands `pagetree` and `children` macros. An empty list means no descendants. `null` keeps the token. |
-| `excerptResolver` | `null` | Expands `excerpt-include` macros into the blocks of an `ExcerptDefinition`. Empty content suppresses output. `null` keeps the placeholder. Called at most once per distinct reference per conversion. An excerpt that includes itself, directly or through others, expands once, and the inner include keeps its placeholder. |
+| `imageSizeAttributes` | `false` | Emits non-GFM `{width= height=}` image attributes. |
 | `collapseHardBreaks` | `false` | Renders hard breaks as plain newlines instead of two-space GFM hard breaks. |
-| `documentTitle` | `null` | Prepends a level-1 heading to a successful conversion, including an empty document. Newlines collapse to spaces and Markdown punctuation is escaped. Blank emits nothing. Not reflected in metadata. |
 | `escapeParentheses` | `false` | Backslash-escapes literal `(` and `)` in text and image alt text. |
+
+### Resolvers
+
+Set these in the `resolvers` section of the builder. They exist only in Java. Pass `null` to remove one, or no renderers to `extensions`.
+
+| Method | Default | Effect |
+| --- | --- | --- |
+| `files` | `null` | Turns the files behind media nodes and attachment macros into URLs. Not consulted for a media node with its own `url` or without an `id`. `null` or blank falls back to the inventory `downloadUrl`, then the `media:<collection>/<id>` or `attachment:<fileId>` placeholder. |
+| `pageLinks` | `null` | Turns Confluence pages into URLs. The answer replaces the whole URL, including its query and fragment. `null` or blank keeps the original URL or plain page-tree text. |
+| `pageTrees` | `null` | Expands `pagetree` and `children` macros. An empty list means no descendants. `null` keeps the token. |
+| `excerpts` | `null` | Expands `excerpt-include` macros into the blocks of an `ExcerptDefinition`. Empty content suppresses output. `null` keeps the placeholder. Called at most once per distinct reference per conversion. An excerpt that includes itself, directly or through others, expands once, and the inner include keeps its placeholder. |
+| `extensions` | empty | Custom renderers consulted before built-ins. The first answer other than `null` replaces the whole extension, and an empty string suppresses it. Output is inserted verbatim. |
 
 A `RuntimeException` from a resolver or renderer records `CALLBACK_FAILED` and uses the fallback.
 
-Additional conversion flags: `--config FILE` supplies portable configuration, `--fail-on-changes` gates diagnostics whose impact is not `NONE`, and `--fail-on-unresolved` gates missing output dependencies. See [migration](migration-2.md).
+### Document context
 
-Java results expose `isSuccess()`, `hasErrors()`, and `hasWarnings()`. A result succeeds exactly when it has no `ERROR` diagnostic.
+Pass a `DocumentContext` with each document. The portable JSON has the same fields in its `context` object.
+
+| Field | Default | Effect |
+| --- | --- | --- |
+| `title` | `null` | Prepends a level-1 heading to a successful conversion, including an empty document. Newlines collapse to spaces and Markdown punctuation is escaped. Blank emits nothing. Not reflected in metadata. |
+| `attachments` | `null` | The page's attachment inventory, for attachment macros, media file nodes, and the `attachments` macro. `null` means unknown; a list, even an empty one, is authoritative. Entries are keyed by `fileId`: a blank one is ignored and the first per id wins. Ids and titles match trimmed and case-insensitively. A `downloadUrl` becomes the default link destination. |
+
+### Portable configuration
+
+`ConversionOptions.fromJson(json)` reads the `{ unknownNodePolicy, markdown, context }` configuration that the CLI and WASM share. Null or blank input is the defaults, and invalid input throws `AdfException` with one `INVALID_OPTIONS` diagnostic. Its [schema](schemas/conversion-options.schema.json) lists every key.
 
 ## ADF to Markdown mapping
 
@@ -48,7 +66,7 @@ Default rendering behavior. Markdown escaping, anchors, autolinks, and URL sanit
 | `table` | GFM pipe table or HTML fallback. |
 | `expand` / `nestedExpand` | `<details><summary>...</summary>...</details>`. |
 | `layoutSection` / `layoutColumn` | Columns flattened into sequential blocks. |
-| `mediaSingle` / `mediaGroup` / `media` | Image or file link. The destination is the node's `url`, else `fileResolver`, else the inventory `downloadUrl`, else a `media:` placeholder. |
+| `mediaSingle` / `mediaGroup` / `media` | Image or file link. The destination is the node's `url`, else the `FileResolver` answer, else the inventory `downloadUrl`, else a `media:` placeholder. |
 
 A media node is an image when its `__fileMimeType` or `mediaType` attribute says so, else the inventory entry's `mediaType`, else a file-name extension. Otherwise it renders as a link. The media `type` attribute (`file`, `link`, `external`) plays no part.
 
@@ -80,7 +98,7 @@ A media node is an image when its `__fileMimeType` or `mediaType` attribute says
 | `anchor` | `<a id="..."></a>`. |
 | `pagetree` / `children` | Resolver-supplied page list, else `{{pagetree}}`, `{{pagetree:<root>}}`, `{{children}}`, or `{{children:<depth>}}`. |
 | `excerpt` | Its body, also exposed as `ContentMetadata.excerpts()`. |
-| `excerpt-include` | The excerpt from `excerptResolver`, else an escaped placeholder. |
+| `excerpt-include` | The excerpt from the `ExcerptResolver`, else an escaped placeholder. |
 | `attachments` | Links from the supplied attachment inventory, else extension placeholder when no inventory was supplied. |
 | `viewpdf` | `[PDF: <name>](url)` once it carries a file id or its name matches the attachment inventory, else `\[PDF: <name>\]`. |
 | `iframe` | `[Embedded content](url)`, or `\[Embedded content\]` without a `src`. |
@@ -92,7 +110,7 @@ A media node is an image when its `__fileMimeType` or `mediaType` attribute says
 | Custom extension | `ExtensionRenderer` output, else the node's `text`, else extension placeholder plus `WARNING`. |
 | Other macro with a body | Same header fallback, then the body blocks. This includes a bodied `pagetree` or `attachments`, which never expands. |
 | `multiBodiedExtension` | Same header fallback, then every frame's body blocks. |
-| Unknown node | Controlled by `unknownNodePolicy`. |
+| Unknown node | Controlled by [`unknownNodes`](#converter-options). |
 
 ## Diagnostics
 
@@ -116,7 +134,7 @@ A `Diagnostic` reports one occurrence of an issue. `MarkdownResult.diagnostics()
 | `WARNING` | Content was dropped or replaced, a dependency is missing, or the input is off-spec. | Unsupported macro replaced with a placeholder. |
 | `ERROR` | The operation failed. Empty output can also be a successful result. | Invalid JSON. |
 
-`hasWarnings()` is true when any diagnostic is a `WARNING`.
+A result succeeds exactly when it has no `ERROR` diagnostic, so `isSuccess()` is the opposite of `hasErrors()`. `hasWarnings()` is true when any diagnostic is a `WARNING`.
 
 ### Impact
 
@@ -182,7 +200,7 @@ These outcomes are expected for the selected options or for GFM limits. The [con
 | Media and attachment placeholders | Without an attachment inventory carrying `downloadUrl`s or resolvers, media and attachments render to inert `media:` or `attachment:` destinations. A media node with no `id` renders to a bare `media` destination. |
 | Unsupported macros | No built-in or custom renderer means the node's `text` when it has one, with no diagnostic. Otherwise a placeholder. A body still renders below the placeholder. |
 | Dynamic page-list macros | `pagetree` and `children` need caller-supplied hierarchy. Without it they emit tokens and are recorded in `unresolved()`. |
-| Excerpts | `excerpt` renders its body. `excerpt-include` needs `excerptResolver`; without it, the placeholder is recorded in `unresolved()`. |
+| Excerpts | `excerpt` renders its body. `excerpt-include` needs an `ExcerptResolver`; without one, the placeholder is recorded in `unresolved()`. |
 | Charts | Bodied charts keep caption and body data. Modern charts keep caption only because their data table is a separate node. Legacy bodyless charts keep a label or a placeholder. |
 | Migration macros | `inline-media-image` follows normal media rendering and contributes its file ID to metadata. |
 | Adjacent lists | Two lists of the same Markdown kind that would merge are separated by an invisible `<!-- -->` comment, however they were produced. |
@@ -237,7 +255,10 @@ The CLI is built on [aesh](https://aeshell.github.io/), which also provides shel
 | --- | --- |
 | `--to md` | Target output format (`md` is the default). |
 | `-f, --format body\|json` | `body`, the default, prints the rendered output. `json` prints body, `hasWarnings`, diagnostics, metadata, and unresolved references. |
+| `--config FILE` | Read the [portable configuration](#portable-configuration) from `FILE`. The other flags override it. |
 | `--fail-on-warning` | Exit 4 when warnings are present. |
+| `--fail-on-changes` | Exit 4 when a diagnostic has an [impact](#impact) other than `NONE`. |
+| `--fail-on-unresolved` | Exit 4 when the output has unresolved dependencies. |
 | `--attachments FILE` | Supplies the attachment inventory. |
 | `-t, --title TITLE` | Prepend a level-1 heading. |
 | `-c, --collapse-hard-breaks` | Render hard breaks as soft breaks. |
@@ -281,7 +302,7 @@ Resolver flags are accepted by `convert`; `--attachments` is accepted by `conver
 | `--page-map FILE` | `PageLinkResolver` | `{ "<pageNodeId>": "https://example.com/page" }` |
 | `--page-tree-map FILE` | `PageTreeResolver` | See below. |
 | `--excerpt-map FILE` | `ExtensionRenderer`, for `excerpt-include` macros | See below; values are verbatim. |
-| `--attachments FILE` | `ConversionOptions.withAttachments(...)` | `[ { "fileId": "...", "title": "...", "mediaType": "...", "downloadUrl": "..." } ]` |
+| `--attachments FILE` | `DocumentContext.attachments()` | `[ { "fileId": "...", "title": "...", "mediaType": "...", "downloadUrl": "..." } ]` |
 | `--extension-map FILE` | `ExtensionRenderer` | See below; values are verbatim. |
 
 Absent entries decline the lookup. Present entries are answers, including empty page-tree arrays and empty excerpt Markdown. Blank values in URL maps decline and fall through to the template or placeholder. A page link keeps its fragment, such as `#Rollout-plan`, unless the destination has its own. A supplied `--attachments` file, even `[]`, is authoritative, and only `fileId` is required in an entry. Unknown keys in `--attachments`, `--page-tree-map`, `--excerpt-map`, and `--extension-map` are usage errors.

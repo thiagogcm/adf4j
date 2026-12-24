@@ -1,44 +1,61 @@
 package dev.nthings.adf4j.markdown;
 
-import java.util.Objects;
+import dev.nthings.adf4j.markdown.internal.MarkdownOptionsRecord;
 
-/// Serializable Markdown rendering policy. Headerless tables keep every original data row.
-public record MarkdownOptions(
-    boolean imageSizeAttributes,
-    TableFallback tableFallback,
-    boolean htmlVisualMarks,
-    boolean collapseHardBreaks,
-    boolean escapeParentheses) {
-  public MarkdownOptions {
-    Objects.requireNonNull(tableFallback, "tableFallback");
-  }
+/// How Markdown is written. Set these options with {@link AdfToMarkdown.Builder#markdown}.
+public sealed interface MarkdownOptions permits MarkdownOptionsRecord {
 
-  public static MarkdownOptions defaults() {
-    return new MarkdownOptions(false, TableFallback.GFM_EMPTY_HEADER, false, false, false);
-  }
+  /// Whether images carry their size as `{width=W height=H}`. Off by default.
+  boolean imageSizeAttributes();
 
-  public MarkdownOptions withImageSizeAttributes(boolean value) {
-    return new MarkdownOptions(
-        value, tableFallback, htmlVisualMarks, collapseHardBreaks, escapeParentheses);
-  }
+  /// How a table without a header row renders. Defaults to {@link TableFallback#GFM_EMPTY_HEADER}.
+  TableFallback tableFallback();
 
-  public MarkdownOptions withTableFallback(TableFallback value) {
-    return new MarkdownOptions(
-        imageSizeAttributes, value, htmlVisualMarks, collapseHardBreaks, escapeParentheses);
-  }
+  /// Whether marks that Markdown lacks, such as colors and underline, render as inline HTML. Off
+  /// by default.
+  boolean htmlVisualMarks();
 
-  public MarkdownOptions withHtmlVisualMarks(boolean value) {
-    return new MarkdownOptions(
-        imageSizeAttributes, tableFallback, value, collapseHardBreaks, escapeParentheses);
-  }
+  /// Whether hard breaks render as plain newlines instead of GFM hard breaks. Off by default.
+  boolean collapseHardBreaks();
 
-  public MarkdownOptions withCollapseHardBreaks(boolean value) {
-    return new MarkdownOptions(
-        imageSizeAttributes, tableFallback, htmlVisualMarks, value, escapeParentheses);
-  }
+  /// Whether parentheses in text are escaped. Off by default.
+  boolean escapeParentheses();
 
-  public MarkdownOptions withEscapeParentheses(boolean value) {
-    return new MarkdownOptions(
-        imageSizeAttributes, tableFallback, htmlVisualMarks, collapseHardBreaks, value);
+  /// The Markdown section of an {@link AdfToMarkdown.Builder}.
+  final class Builder {
+    private MarkdownOptionsRecord options;
+
+    Builder(MarkdownOptionsRecord options) {
+      this.options = options;
+    }
+
+    MarkdownOptionsRecord options() {
+      return options;
+    }
+
+    public Builder imageSizeAttributes(boolean value) {
+      options = options.withImageSizeAttributes(value);
+      return this;
+    }
+
+    public Builder tableFallback(TableFallback value) {
+      options = options.withTableFallback(value);
+      return this;
+    }
+
+    public Builder htmlVisualMarks(boolean value) {
+      options = options.withHtmlVisualMarks(value);
+      return this;
+    }
+
+    public Builder collapseHardBreaks(boolean value) {
+      options = options.withCollapseHardBreaks(value);
+      return this;
+    }
+
+    public Builder escapeParentheses(boolean value) {
+      options = options.withEscapeParentheses(value);
+      return this;
+    }
   }
 }

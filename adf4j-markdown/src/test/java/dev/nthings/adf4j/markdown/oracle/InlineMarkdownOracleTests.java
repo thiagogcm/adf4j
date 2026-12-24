@@ -13,7 +13,6 @@ import static dev.nthings.adf4j.markdown.testing.AdfSnippets.text;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
-import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.ArrayList;
@@ -35,7 +34,7 @@ class InlineMarkdownOracleTests {
 
   private static final AdfToMarkdown CONVERTER = AdfToMarkdown.create();
   private static final AdfToMarkdown VISUAL =
-      AdfToMarkdown.with(ConversionOptions.defaults().withHtmlVisualMarks(true));
+      AdfToMarkdown.builder().markdown(m -> m.htmlVisualMarks(true)).build();
 
   private static String render(String... inlines) {
     return CONVERTER.convert(doc(paragraph(inlines))).body();
@@ -225,13 +224,15 @@ class InlineMarkdownOracleTests {
     var document = doc(paragraph(text("a", linkWith(one)), text("b", linkWith(two))));
     var calls = new ArrayList<String>();
     var resolving =
-        AdfToMarkdown.with(
-            ConversionOptions.defaults()
-                .withPageLinkResolver(
-                    request -> {
-                      calls.add(request.pageId());
-                      return "https://page/" + request.pageId();
-                    }));
+        AdfToMarkdown.builder()
+            .resolvers(
+                r ->
+                    r.pageLinks(
+                        request -> {
+                          calls.add(request.pageId());
+                          return "https://page/" + request.pageId();
+                        }))
+            .build();
 
     assertThat(CONVERTER.convert(document).body()).isEqualTo("[ab](/x)");
     assertThat(resolving.convert(document).body())
@@ -243,13 +244,15 @@ class InlineMarkdownOracleTests {
   void merged_link_runs_look_their_page_up_once() {
     var calls = new ArrayList<String>();
     var resolving =
-        AdfToMarkdown.with(
-            ConversionOptions.defaults()
-                .withPageLinkResolver(
-                    request -> {
-                      calls.add(request.pageId());
-                      return "https://page/" + request.pageId();
-                    }));
+        AdfToMarkdown.builder()
+            .resolvers(
+                r ->
+                    r.pageLinks(
+                        request -> {
+                          calls.add(request.pageId());
+                          return "https://page/" + request.pageId();
+                        }))
+            .build();
     var page = "https://x.atlassian.net/wiki/spaces/S/pages/123/T";
 
     var markdown =
@@ -414,7 +417,9 @@ class InlineMarkdownOracleTests {
   @Test
   void an_html_cell_still_neutralizes_markers_because_it_is_reparsed_as_a_block_document() {
     var html =
-        AdfToMarkdown.with(ConversionOptions.defaults().withTableFallback(TableFallback.HTML))
+        AdfToMarkdown.builder()
+            .markdown(m -> m.tableFallback(TableFallback.HTML))
+            .build()
             .convert(
                 doc(
                     node(
