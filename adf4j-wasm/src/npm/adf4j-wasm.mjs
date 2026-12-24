@@ -35,6 +35,7 @@ export function loadAdf4j(opts = {}) {
       clearTimeout(timer);
       const api = globalThis.adf4j;
       if (!api || typeof api.convert !== 'function') {
+        cached = undefined;
         rej(new Error('adf4j wasm reported ready but exposed no convert()'));
         return;
       }
@@ -94,7 +95,8 @@ function runtimeWasmPath(wasm) {
   try {
     const url = wasm instanceof URL ? wasm : new URL(String(wasm));
     if (url.protocol === 'file:') {
-      return decodeURIComponent(url.pathname);
+      // On Windows the pathname is /C:/..., which is not a valid path until the slash goes.
+      return decodeURIComponent(url.pathname).replace(/^\/(?=[A-Za-z]:\/)/, '');
     }
   } catch {
     // Not a URL: already a plain filesystem path.
