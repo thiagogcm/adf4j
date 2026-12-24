@@ -13,6 +13,11 @@ final class MarkdownText {
 
   private static final Pattern LINE_BREAK_PATTERN = Pattern.compile("\\R");
 
+  private static final Pattern ENTITY_START = Pattern.compile("&(?=#?\\w+;)");
+
+  // At the end it would escape what closes the destination.
+  private static final Pattern ESCAPING_BACKSLASH = Pattern.compile("\\\\(?=\\p{Punct}|$)");
+
   // Markdown permits web destinations and the library's inert resource placeholders.
   static final Set<String> URL_SCHEMES =
       Set.of("http", "https", "mailto", "tel", "ftp", "ftps", "media", "attachment");
@@ -47,7 +52,13 @@ final class MarkdownText {
 
   // A newline in the title breaks the link parse.
   private static String escapeLinkTitle(String title) {
-    return Strings.collapseLineBreaks(title).replace("\\", "\\\\").replace("\"", "\\\"");
+    return escapeEntities(
+        Strings.collapseLineBreaks(title).replace("\\", "\\\\").replace("\"", "\\\""));
+  }
+
+  // GitHub decodes entities in destinations and titles even after a backslash.
+  private static String escapeEntities(String value) {
+    return ENTITY_START.matcher(value).replaceAll("&amp;");
   }
 
   /// Fenced code block; the fence outlasts any backtick run in `content` (minimum three).
@@ -88,13 +99,15 @@ final class MarkdownText {
 
   /// Makes a URL safe in a `(...)` destination. An unsafe scheme (`javascript:`, `data:`, …) is
   /// defused first. A clean URL is kept; a space, control char, or unbalanced parens wrap it as
-  /// `<url>`; `<`, `>`, or a newline percent-encodes it instead. Blank is unchanged.
+  /// `<url>`; `<`, `>`, or a newline percent-encodes it instead. An entity or a
+  /// backslash escape in it is escaped. Blank is unchanged.
   static String escapeUrlDestination(String url) {
     if (url.isBlank()) {
       return url;
     }
 
     url = UrlSafety.sanitizeScheme(url, URL_SCHEMES);
+    url = escapeEntities(ESCAPING_BACKSLASH.matcher(url).replaceAll("\\\\\\\\"));
 
     var hasAngleOrNewline =
         url.indexOf('<') >= 0

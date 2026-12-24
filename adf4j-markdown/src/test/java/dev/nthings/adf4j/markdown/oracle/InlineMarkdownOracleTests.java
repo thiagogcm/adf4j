@@ -161,6 +161,27 @@ class InlineMarkdownOracleTests {
     assertThat(render(text("a", STRONG), text("b", STRONG, EM))).isEqualTo("**a*****b***");
   }
 
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "https://e.com/?a=1&copy;=2",
+        "https://e.com/?a=1&amp;b=2&c=3",
+        "https://e.com/#&#8203;x",
+        "https://e.com/a\\_b",
+        "https://e.com/a\\",
+        "https://e.com/a b\\",
+        "https://e.com/\\&amp;"
+      })
+  void a_link_destination_and_title_survive_commonmark(String value) {
+    var markdown =
+        render(
+            text("x", linkWith("{\"href\":" + quote(value) + ",\"title\":" + quote(value) + "}")));
+
+    var link = parsed(markdown).expectFirst("a");
+    assertThat(link.attr("href")).as(markdown).isEqualTo(value);
+    assertThat(link.attr("title")).as(markdown).isEqualTo(value);
+  }
+
   @Test
   void colors_split_a_run_only_when_they_render() {
     var red = text("a", color("#ff0000"));
