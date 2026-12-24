@@ -22,6 +22,7 @@ import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -164,6 +165,19 @@ class AdfValidationTests {
     assertThat(validation.diagnostics())
         .extracting(Diagnostic::path, Diagnostic::message)
         .containsExactly(tuple("/content/0", "required property 'type' not found"));
+  }
+
+  @Test
+  void messages_are_in_english_whatever_the_default_locale() {
+    var before = Locale.getDefault();
+    Locale.setDefault(Locale.GERMAN);
+    try {
+      assertThat(AdfValidation.validate(documentOf("7")).diagnostics())
+          .extracting(Diagnostic::message)
+          .containsExactly("integer found, object expected");
+    } finally {
+      Locale.setDefault(before);
+    }
   }
 
   private static String documentOf(String content) {
