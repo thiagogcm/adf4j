@@ -160,11 +160,15 @@ class HeadingOutlineOracleTests {
   }
 
   @Test
-  void a_link_over_blank_text_is_in_the_outline_with_the_href_it_shows() {
-    var result = CONVERTER.convert(doc(heading(2, text(" ", link("https://e.com")))));
+  void a_link_over_blank_text_adds_nothing_to_the_outline() {
+    var result =
+        CONVERTER.convert(
+            doc(
+                heading(2, text("a"), text(" ", link("https://e.com")), text("b")),
+                heading(2, text(" ", link("https://e.com")))));
 
-    assertThat(result.body()).isEqualTo("## [https://e.com](https://e.com)");
-    assertThat(result.metadata().headings()).extracting("text").containsExactly("https://e.com");
+    assertThat(result.body()).isEqualTo("## a[ ](https://e.com)b\n\n## [ ](https://e.com)");
+    assertThat(result.metadata().headings()).extracting("text").containsExactly("a b");
   }
 
   @Test

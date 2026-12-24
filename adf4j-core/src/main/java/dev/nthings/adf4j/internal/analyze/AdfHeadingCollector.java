@@ -112,7 +112,7 @@ final class AdfHeadingCollector {
   // Macros count with their fallback label; a custom renderer's answer is unknown here.
   private String plainText(AdfInline node) {
     return switch (node) {
-      case Text text -> textLabel(text);
+      case Text text -> text.text();
       case HardBreak _ -> " ";
       case Emoji emoji -> AdfText.emojiLabel(emoji);
       case Mention mention -> AdfText.mentionLabel(mention);
@@ -132,13 +132,6 @@ final class AdfHeadingCollector {
             case SKIP, FAIL -> "";
           };
     };
-  }
-
-  // A link over blank text shows its href.
-  private static String textLabel(Text text) {
-    var link = text.text().isBlank() ? AdfText.effectiveLink(text.marks()) : null;
-    var href = link == null ? null : Strings.firstNonBlank(link.href());
-    return href == null ? text.text() : href;
   }
 
   private static String extensionText(InlineExtension extension) {

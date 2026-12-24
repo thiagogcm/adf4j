@@ -131,7 +131,7 @@ A media node is an image when its `__fileMimeType` or `mediaType` attribute says
 | `text` | Escaped Markdown text. Parentheses escape only when `escapeParentheses` is enabled. |
 | `strong` / `em` / `strike` / `code` | `**bold**`, `*italic*`, `~~strike~~`, or backtick code. Where CommonMark would leave the delimiters literal, as in `**Note:**text`, the HTML `<strong>`, `<em>`, or `<del>`. |
 | `underline` / `subsup` | HTML `<u>`, `<sub>`, or `<sup>`. |
-| `link` | `[text](url)` with URL scheme sanitization. |
+| `link` | `[text](url)` with URL scheme sanitization. A link over blank text keeps a blank label. |
 | Visual marks | Dropped by default. With `htmlVisualMarks`, one combined `<span style>`, or `<div align>` for `alignment`. |
 | `indentation` | Non-breaking spaces before a paragraph or heading, 4 per level up to level 6. |
 | `annotation` / `breakout` / `fragment` / `dataConsumer` | No effect on the output. |
