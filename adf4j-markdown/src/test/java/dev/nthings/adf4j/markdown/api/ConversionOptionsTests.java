@@ -14,6 +14,8 @@ import com.networknt.schema.SpecificationVersion;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.MarkdownResult;
 import dev.nthings.adf4j.markdown.TableFallback;
+import dev.nthings.adf4j.markdown.internal.ConversionOptionsRecord;
+import dev.nthings.adf4j.markdown.internal.MarkdownOptions;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
@@ -40,15 +42,13 @@ class ConversionOptionsTests {
   @Test
   void blank_configuration_is_the_defaults() {
     for (var json : new String[] {null, "  ", "{}"}) {
-      var options = ConversionOptions.fromJson(json);
-
-      assertThat(options.unknownNodes()).isEqualTo(UnknownNodePolicy.PLACEHOLDER);
-      assertThat(options.markdown().tableFallback()).isEqualTo(TableFallback.GFM_EMPTY_HEADER);
-      assertThat(options.markdown().imageSizeAttributes()).isFalse();
-      assertThat(options.markdown().htmlVisualMarks()).isFalse();
-      assertThat(options.markdown().collapseHardBreaks()).isFalse();
-      assertThat(options.markdown().escapeParentheses()).isFalse();
-      assertThat(options.context()).isEqualTo(DocumentContext.empty());
+      assertThat(ConversionOptions.fromJson(json))
+          .isEqualTo(
+              new ConversionOptionsRecord(
+                  UnknownNodePolicy.PLACEHOLDER,
+                  new MarkdownOptions(false, TableFallback.GFM_EMPTY_HEADER, false, false, false),
+                  ConversionOptionsRecord.DEFAULTS.resolvers(),
+                  DocumentContext.empty()));
     }
   }
 
@@ -85,21 +85,19 @@ class ConversionOptionsTests {
 
     assertThat(SCHEMA.validate(JsonMapper.shared().readTree(json))).isEmpty();
     assertThat(SCHEMA.getSchemaNode().path("$id").asString()).isEqualTo(ConversionOptions.SCHEMA);
-    assertThat(options.unknownNodes()).isEqualTo(UnknownNodePolicy.SKIP);
-    assertThat(options.markdown().imageSizeAttributes()).isTrue();
-    assertThat(options.markdown().tableFallback()).isEqualTo(TableFallback.HTML);
-    assertThat(options.markdown().htmlVisualMarks()).isTrue();
-    assertThat(options.markdown().collapseHardBreaks()).isTrue();
-    assertThat(options.markdown().escapeParentheses()).isTrue();
-    assertThat(options.context())
+    assertThat(options)
         .isEqualTo(
-            DocumentContext.of(
-                "Guide",
-                List.of(
-                    AttachmentEntry.of("a")
-                        .withTitle("a.pdf")
-                        .withMediaType("application/pdf")
-                        .withDownloadUrl("files/a.pdf"))));
+            new ConversionOptionsRecord(
+                UnknownNodePolicy.SKIP,
+                new MarkdownOptions(true, TableFallback.HTML, true, true, true),
+                ConversionOptionsRecord.DEFAULTS.resolvers(),
+                DocumentContext.of(
+                    "Guide",
+                    List.of(
+                        AttachmentEntry.of("a")
+                            .withTitle("a.pdf")
+                            .withMediaType("application/pdf")
+                            .withDownloadUrl("files/a.pdf")))));
   }
 
   @Test

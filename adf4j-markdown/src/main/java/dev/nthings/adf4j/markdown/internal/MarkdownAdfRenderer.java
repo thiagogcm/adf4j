@@ -3,7 +3,6 @@ package dev.nthings.adf4j.markdown.internal;
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.render.AdfDocumentRenderer;
-import dev.nthings.adf4j.markdown.MarkdownOptions;
 import org.jspecify.annotations.Nullable;
 
 /// Turns a document into a Markdown body; diagnostics and unresolved lookups go to the events.

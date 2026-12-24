@@ -55,8 +55,8 @@ public final class OptionsReader {
         object.read("context", defaults.context(), OptionsReader::context));
   }
 
-  private static MarkdownOptionsRecord markdown(OptionValue value) {
-    var defaults = MarkdownOptionsRecord.DEFAULTS;
+  private static MarkdownOptions markdown(OptionValue value) {
+    var defaults = MarkdownOptions.DEFAULTS;
     var object =
         value.object(
             "tableFallback",
@@ -64,7 +64,7 @@ public final class OptionsReader {
             "htmlVisualMarks",
             "collapseHardBreaks",
             "escapeParentheses");
-    return new MarkdownOptionsRecord(
+    return new MarkdownOptions(
         object.read("imageSizeAttributes", defaults.imageSizeAttributes(), OptionValue::bool),
         object.read(
             "tableFallback",

@@ -7,7 +7,7 @@ import dev.nthings.adf4j.options.UnknownNodePolicy;
 /// The only {@link ConversionOptions}.
 public record ConversionOptionsRecord(
     UnknownNodePolicy unknownNodes,
-    MarkdownOptionsRecord markdown,
+    MarkdownOptions markdown,
     ConfiguredResolvers resolvers,
     DocumentContext context)
     implements ConversionOptions {
@@ -15,7 +15,7 @@ public record ConversionOptionsRecord(
   public static final ConversionOptionsRecord DEFAULTS =
       new ConversionOptionsRecord(
           UnknownNodePolicy.PLACEHOLDER,
-          MarkdownOptionsRecord.DEFAULTS,
+          MarkdownOptions.DEFAULTS,
           ConfiguredResolvers.NONE,
           DocumentContext.empty());
 }

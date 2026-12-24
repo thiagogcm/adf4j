@@ -9,7 +9,7 @@ import dev.nthings.adf4j.internal.resource.ResourceResolvers;
 import dev.nthings.adf4j.markdown.internal.ConversionOptionsRecord;
 import dev.nthings.adf4j.markdown.internal.ExtensionRenderers;
 import dev.nthings.adf4j.markdown.internal.MarkdownAdfRenderer;
-import dev.nthings.adf4j.markdown.internal.MarkdownOptionsRecord;
+import dev.nthings.adf4j.markdown.internal.MarkdownOptions;
 import dev.nthings.adf4j.markdown.internal.MarkdownOutput;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.options.DocumentContext;
@@ -42,7 +42,7 @@ public final class AdfToMarkdown {
   private static final MarkdownAdfRenderer RENDERER = MarkdownAdfRenderer.createDefault();
 
   private final UnknownNodePolicy unknownNodes;
-  private final MarkdownOptionsRecord markdown;
+  private final MarkdownOptions markdown;
   private final ResourceResolvers resolvers;
   private final ExtensionRenderers extensions;
   private final AdfDocumentRenderer renderer;
@@ -120,13 +120,13 @@ public final class AdfToMarkdown {
   /// be configured in several calls.
   public static final class Builder {
     private UnknownNodePolicy unknownNodes;
-    private MarkdownOptionsRecord markdown;
+    private MarkdownOptions markdown;
     private ResourceResolvers resolvers;
     private ExtensionRenderers extensions;
 
     Builder(
         UnknownNodePolicy unknownNodes,
-        MarkdownOptionsRecord markdown,
+        MarkdownOptions markdown,
         ResourceResolvers resolvers,
         ExtensionRenderers extensions) {
       this.unknownNodes = unknownNodes;
@@ -142,10 +142,10 @@ public final class AdfToMarkdown {
     }
 
     /// Changes how Markdown is written.
-    public Builder markdown(Consumer<MarkdownOptions.Builder> section) {
-      var options = new MarkdownOptions.Builder(markdown);
+    public Builder markdown(Consumer<Markdown> section) {
+      var options = new Markdown(markdown);
       section.accept(options);
-      this.markdown = options.options();
+      this.markdown = options.toOptions();
       return this;
     }
 
@@ -160,6 +160,63 @@ public final class AdfToMarkdown {
 
     public AdfToMarkdown build() {
       return new AdfToMarkdown(this);
+    }
+  }
+
+  /// The Markdown section of a {@link Builder}: how Markdown is written.
+  public static final class Markdown {
+    private boolean imageSizeAttributes;
+    private TableFallback tableFallback;
+    private boolean htmlVisualMarks;
+    private boolean collapseHardBreaks;
+    private boolean escapeParentheses;
+
+    private Markdown(MarkdownOptions options) {
+      this.imageSizeAttributes = options.imageSizeAttributes();
+      this.tableFallback = options.tableFallback();
+      this.htmlVisualMarks = options.htmlVisualMarks();
+      this.collapseHardBreaks = options.collapseHardBreaks();
+      this.escapeParentheses = options.escapeParentheses();
+    }
+
+    private MarkdownOptions toOptions() {
+      return new MarkdownOptions(
+          imageSizeAttributes,
+          tableFallback,
+          htmlVisualMarks,
+          collapseHardBreaks,
+          escapeParentheses);
+    }
+
+    /// Whether images carry their size as `{width=W height=H}`. Off by default.
+    public Markdown imageSizeAttributes(boolean value) {
+      this.imageSizeAttributes = value;
+      return this;
+    }
+
+    /// How a table without a header row renders. {@link TableFallback#GFM_EMPTY_HEADER} by default.
+    public Markdown tableFallback(TableFallback value) {
+      this.tableFallback = Objects.requireNonNull(value, "value");
+      return this;
+    }
+
+    /// Whether marks that Markdown lacks, such as colors and underline, render as inline HTML. Off
+    /// by default.
+    public Markdown htmlVisualMarks(boolean value) {
+      this.htmlVisualMarks = value;
+      return this;
+    }
+
+    /// Whether hard breaks render as plain newlines instead of GFM hard breaks. Off by default.
+    public Markdown collapseHardBreaks(boolean value) {
+      this.collapseHardBreaks = value;
+      return this;
+    }
+
+    /// Whether parentheses in text are escaped. Off by default.
+    public Markdown escapeParentheses(boolean value) {
+      this.escapeParentheses = value;
+      return this;
     }
   }
 

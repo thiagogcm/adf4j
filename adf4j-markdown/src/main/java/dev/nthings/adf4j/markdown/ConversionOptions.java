@@ -3,7 +3,6 @@ package dev.nthings.adf4j.markdown;
 import dev.nthings.adf4j.markdown.internal.ConversionOptionsRecord;
 import dev.nthings.adf4j.markdown.internal.OptionsReader;
 import dev.nthings.adf4j.options.DocumentContext;
-import dev.nthings.adf4j.options.UnknownNodePolicy;
 import org.jspecify.annotations.Nullable;
 
 /// The portable JSON configuration that the CLI and WASM also read. It holds converter options,
@@ -27,10 +26,6 @@ public sealed interface ConversionOptions permits ConversionOptionsRecord {
   static ConversionOptions fromJson(@Nullable String json) {
     return OptionsReader.read(json);
   }
-
-  UnknownNodePolicy unknownNodes();
-
-  MarkdownOptions markdown();
 
   /// The document that `context` describes, to pass with its ADF.
   DocumentContext context();

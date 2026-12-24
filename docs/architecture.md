@@ -60,7 +60,7 @@ Its `documentation` module checks the examples in `README.md` and `docs`. It com
 | --- | --- |
 | `dev.nthings.adf4j` | `AdfJson` and `AdfAnalysis`. |
 | `dev.nthings.adf4j.ast` | Public AST records. |
-| `dev.nthings.adf4j.markdown` | `AdfToMarkdown` and its builder, `MarkdownOptions`, `MarkdownResult`, `TableFallback`, the portable `ConversionOptions`, and the Markdown-valued hook `ExtensionRenderer` with its `ExtensionContext`. |
+| `dev.nthings.adf4j.markdown` | `AdfToMarkdown` and its builder, `MarkdownResult`, `TableFallback`, the portable `ConversionOptions`, and the Markdown-valued hook `ExtensionRenderer` with its `ExtensionContext`. |
 | `dev.nthings.adf4j.options` | Renderer-neutral `UnknownNodePolicy`, `DocumentContext`, and the resolver hooks. |
 | `dev.nthings.adf4j.result` | `ResultJson`, `ConversionResult`, `ParseResult`, `Diagnostic`, `UnresolvedResource`, `AnalysisResult`, `ValidationResult`, `AdfException`. |
 | `dev.nthings.adf4j.metadata` | `ContentMetadata` and the values it lists, such as `AttachmentReference` and `OutlineHeading`. |

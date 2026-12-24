@@ -6,7 +6,6 @@ import dev.nthings.adf4j.internal.render.RenderEnvironment;
 import dev.nthings.adf4j.internal.render.RenderEvents;
 import dev.nthings.adf4j.internal.resource.ResourceResolver;
 import dev.nthings.adf4j.markdown.ExtensionRenderer;
-import dev.nthings.adf4j.markdown.MarkdownOptions;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.List;
 

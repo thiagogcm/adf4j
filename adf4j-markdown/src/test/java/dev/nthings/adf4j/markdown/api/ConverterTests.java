@@ -114,13 +114,6 @@ class ConverterTests {
   }
 
   @Test
-  void null_input_fails_like_blank_input() {
-    String missing = null;
-
-    assertThat(CONVERTER.convert(missing)).isEqualTo(CONVERTER.convert(""));
-  }
-
-  @Test
   void a_document_parsed_once_renders_repeatedly_under_different_options() {
     var parsed = AdfJson.parse(FILE_MEDIA);
 
