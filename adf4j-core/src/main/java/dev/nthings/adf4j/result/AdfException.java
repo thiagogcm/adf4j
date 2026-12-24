@@ -2,8 +2,12 @@ package dev.nthings.adf4j.result;
 
 import java.util.List;
 
-/// Thrown by the throwing convenience methods when an operation fails.
-public final class AdfException extends IllegalArgumentException {
+/// A failed operation, thrown by the methods that return a value instead of a result. It carries
+/// the diagnostics that the result would hold.
+///
+/// It reports bad data. A misused API, such as a heading level out of range, throws
+/// `IllegalArgumentException` instead.
+public final class AdfException extends RuntimeException {
   private final List<Diagnostic> diagnostics;
 
   public AdfException(List<Diagnostic> diagnostics) {

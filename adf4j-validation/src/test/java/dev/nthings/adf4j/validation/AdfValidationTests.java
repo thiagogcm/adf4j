@@ -11,10 +11,15 @@ import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static dev.nthings.adf4j.ast.Adf.text;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import dev.nthings.adf4j.AdfJson;
+import dev.nthings.adf4j.ast.AdfDocument;
+import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /// Documents validate before submission, and unreadable input reports the parser's errors.
@@ -45,6 +50,25 @@ class AdfValidationTests {
 
     assertThat(AdfValidation.validate(document).isSuccess()).isTrue();
     assertThat(AdfValidation.requireValid(document)).isSameAs(document);
+  }
+
+  @Test
+  void an_unknown_node_that_is_not_json_is_a_validation_failure() {
+    var document = new AdfDocument(1, List.of(new UnknownBlock("mystery", "{ not json")));
+
+    var validation = AdfValidation.validate(document);
+
+    assertThat(validation.isSuccess()).isFalse();
+    assertThat(validation.diagnostics())
+        .extracting(Diagnostic::code, Diagnostic::details)
+        .containsExactly(tuple(Diagnostic.Code.INVALID_JSON, Map.of("type", "mystery")));
+    assertThatThrownBy(() -> AdfJson.write(document))
+        .isInstanceOfSatisfying(
+            AdfException.class,
+            failure ->
+                assertThat(failure.diagnostics())
+                    .extracting(Diagnostic::code)
+                    .containsExactly(Diagnostic.Code.INVALID_JSON));
   }
 
   @Test

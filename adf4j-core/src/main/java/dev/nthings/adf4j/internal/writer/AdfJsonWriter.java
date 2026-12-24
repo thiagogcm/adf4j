@@ -49,6 +49,10 @@ import dev.nthings.adf4j.ast.TaskList;
 import dev.nthings.adf4j.ast.Text;
 import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.ast.UnknownInline;
+import dev.nthings.adf4j.internal.DiagnosticRecord;
+import dev.nthings.adf4j.result.AdfException;
+import dev.nthings.adf4j.result.Diagnostic;
+import java.util.List;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
@@ -79,7 +83,7 @@ public final class AdfJsonWriter {
   }
 
   private JsonNode node(AdfNode node) {
-    return node instanceof AdfUnknown unknown ? raw(unknown.rawJson()) : element(node);
+    return node instanceof AdfUnknown unknown ? raw(unknown) : element(node);
   }
 
   private ObjectNode element(AdfNode node) {
@@ -106,7 +110,7 @@ public final class AdfJsonWriter {
 
   private JsonNode mark(AdfMark mark) {
     if (mark instanceof AdfUnknown unknown) {
-      return raw(unknown.rawJson());
+      return raw(unknown);
     }
     var json = mapper.createObjectNode();
     json.put("type", mark.type());
@@ -170,11 +174,18 @@ public final class AdfJsonWriter {
     };
   }
 
-  private JsonNode raw(String rawJson) {
+  private JsonNode raw(AdfUnknown unknown) {
     try {
-      return mapper.readTree(rawJson);
+      return mapper.readTree(unknown.rawJson());
     } catch (JacksonException exception) {
-      throw new IllegalArgumentException("Unknown node holds invalid JSON: " + rawJson, exception);
+      throw new AdfException(
+          List.of(
+              DiagnosticRecord.of(
+                      Diagnostic.Code.INVALID_JSON,
+                      "",
+                      "Unknown '" + unknown.type() + "' holds text that is not JSON.")
+                  .withDetail("type", unknown.type())
+                  .withCause(exception)));
     }
   }
 }

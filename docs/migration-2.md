@@ -18,6 +18,7 @@
 | Blank input silently returning empty Markdown | `EMPTY_INPUT` error. Failed conversion has an empty body, even with a configured title. |
 | `toMarkdown(...)` returning a string on invalid input | Throws `AdfException`. `convert(...)` returns failure as data; `convertOrThrow(...)` is explicit. |
 | `UnknownNodePolicy.FAIL` throwing `UnknownNodeException` | Failed conversion with `UNKNOWN_NODE_REJECTED` and a JSON Pointer. |
+| `AdfJson.write(...)` throwing `IllegalArgumentException` for an unknown node that is not JSON | Throws `AdfException`, which extends `RuntimeException`. `IllegalArgumentException` now only means a misused API. |
 | Resolver exceptions visible only in logs | `CALLBACK_FAILED` diagnostic; conversion can still succeed using a fallback. |
 | Separate media and attachment lookup functions required | `withFileResolver(id -> url)` handles both. Specialized hooks take precedence. |
 | Unresolved lookups grouped into page-only collections | One `List<UnresolvedResource>` holds every missing output dependency, with its reason, source pointer, and emitted fallback. Its [kinds](guide.md#unresolved-resources) carry the value that the matching resolver receives. |

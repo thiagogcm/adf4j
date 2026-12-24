@@ -137,7 +137,7 @@ These describe the input, so their impact is always `NONE`.
 | Code | Severity | Raised when | Details |
 | --- | --- | --- | --- |
 | `EMPTY_INPUT` | `ERROR` | Input is blank. | |
-| `INVALID_JSON` | `ERROR` | Payload is not valid JSON, exceeds the depth-100 nesting cap, or holds a number too large to read. | `line`, `column` when known |
+| `INVALID_JSON` | `ERROR` | Payload is not valid JSON, exceeds the depth-100 nesting cap, or holds a number too large to read. Writing or validating a document also raises it for an unknown node whose raw text is not JSON. | `line`, `column` when known; `type` of the unknown node |
 | `INVALID_ROOT_TYPE` | `ERROR` | Root is not a JSON object. | |
 | `INVALID_ROOT_NODE` | `ERROR` | Root `type` is not `"doc"`. | `type` when present |
 | `INVALID_VERSION` | `ERROR` | Root `version` is missing, fractional, or neither a number nor a numeric string. | |
@@ -170,7 +170,7 @@ Any parse `ERROR` means no document: `ParseResult.isSuccess()` is false and the 
 | `TABLE_RESTRUCTURED` | `INFO` | `STRUCTURE_CHANGED` | A headerless table gets a header row. | `header`: `synthesized` or `promoted` |
 | `LAYOUT_FLATTENED` | `INFO` | `STRUCTURE_CHANGED` | Layout columns render one after another. | `columns` |
 
-`id` appears only when the document names one. `toMarkdown()` and the other throwing conveniences raise `AdfException` on failure.
+`id` appears only when the document names one. Methods that return a value instead of a result, such as `toMarkdown()` and `AdfJson.write(...)`, throw `AdfException` with these diagnostics.
 
 ## Lossy and by-design behaviours
 
