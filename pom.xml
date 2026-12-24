@@ -69,10 +69,9 @@
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-javadoc-plugin</artifactId>
                         <configuration>
-                            <doclint>none</doclint>
                             <!-- Exported to sibling modules only, so Javadoc would list them as API. -->
                             <excludePackageNames>*.internal:*.internal.*</excludePackageNames>
-                            <failOnError>false</failOnError>
+                            <doclint>all,-missing</doclint>
                             <quiet>true</quiet>
                         </configuration>
                         <executions>
@@ -392,6 +391,8 @@
                                 <arg>-XDcompilePolicy=simple</arg>
                                 <arg>--should-stop=ifError=FLOW</arg>
                                 <arg>-Xlint:dangling-doc-comments</arg>
+                                <!-- Broken links and markup in Javadoc fail every build, not just a release. -->
+                                <arg>-Xdoclint:all,-missing</arg>
                                 <arg>-Werror</arg>
                                 <arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:ERROR
                                     -XepOpt:NullAway:OnlyNullMarked=true
