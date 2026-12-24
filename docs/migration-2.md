@@ -110,6 +110,7 @@ Java exceptions remain available through `cause()` but never enter JSON output. 
 | `analyze` returning bare metadata | `{ ok, hasWarnings, diagnostics, metadata, error? }`; `--select` filters inside `metadata`. |
 | `validate -f json` returning `valid` | `ok`, `hasWarnings`, `diagnostics`, and `error` on failure. |
 | `macro` in JSON output as `pagetree` or `children` | `PAGETREE` or `CHILDREN`, like every other enum value. |
+| `depth` left out of a page tree in JSON output | `null`, like every other missing value. |
 | `--media-url` and `--attachment-url` leaving out a value that the document lacks, such as `https://cdn//id` | The template does not apply. The resource renders as it would without a template. |
 | `--page-url` and `--page-map` dropping the fragment of a link | The fragment is kept, unless the destination has its own. |
 | `--page-tree-map` with `{ "pagetree": { "<root>": [{ "depth", "title", "pageNodeId" }] } }` | `[{ "macro": "PAGETREE", "root": "<root>", "entries": [{ "depth", "title", "pageId" }] }]`. Leave `root` out where it was `""`. |
