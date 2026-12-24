@@ -123,7 +123,7 @@ set-version version:
 stage:
     {{mvn}} -Ppublication -pl adf4j-core,adf4j-markdown,adf4j-validation -DskipTests clean deploy
 
-# Trigger the GitHub Release workflow (publishes to Maven Central + npm; blank next = minor bump; `--yes` skips the prompt).
+# Trigger the GitHub Release workflow (publishes to Maven Central + npm; blank next = minor bump, or same version after a pre-release; `--yes` skips the prompt).
 [confirm("Trigger the Release workflow? This publishes to Maven Central (immutable) and npm.")]
 [group('release')]
 release version next="" dry="false":

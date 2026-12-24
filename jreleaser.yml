@@ -2,7 +2,7 @@ project:
   name: adf4j
   description: Atlassian Document Format processing library for Java
   longDescription: |
-    adf4j converts between Atlassian Document Format (ADF) JSON and Markdown.
+    adf4j converts Atlassian Document Format (ADF) JSON to Markdown, and builds, validates and analyzes ADF.
     It ships as:
       - Java library
       - Standalone CLI (GraalVM native executables for Linux, macOS, and Windows)

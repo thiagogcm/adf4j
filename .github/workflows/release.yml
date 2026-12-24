@@ -12,7 +12,7 @@ on:
         required: true
         type: string
       nextVersion:
-        description: "Next development version, must end with -SNAPSHOT (e.g. 1.1.0-SNAPSHOT). Blank = bump the minor."
+        description: "Next development version, must end with -SNAPSHOT (e.g. 1.1.0-SNAPSHOT). Blank = bump the minor, or keep the version after a pre-release."
         required: false
         type: string
       dryRun:
@@ -68,8 +68,12 @@ jobs:
           NEXT="${{ inputs.nextVersion }}"
           if [ -z "$NEXT" ]; then
             BASE="${REL%%-*}"            # drop any pre-release qualifier (e.g. 1.0.0-rc.1 -> 1.0.0)
-            IFS=. read -r MA MI _ <<< "$BASE"
-            NEXT="${MA}.$((MI + 1)).0-SNAPSHOT"
+            if [ "$BASE" != "$REL" ]; then
+              NEXT="${BASE}-SNAPSHOT"    # the version that a pre-release leads to is still ahead
+            else
+              IFS=. read -r MA MI _ <<< "$BASE"
+              NEXT="${MA}.$((MI + 1)).0-SNAPSHOT"
+            fi
           fi
           case "$NEXT" in *-SNAPSHOT) : ;; *) echo "::error::nextVersion must end with -SNAPSHOT ($NEXT)."; exit 1 ;; esac
           echo "release=$REL" >> "$GITHUB_OUTPUT"

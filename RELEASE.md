@@ -100,13 +100,12 @@ Inputs:
 - `nextVersion`: next development version, for example `1.2.0-SNAPSHOT`.
 - `dryRun`: build and validate without committing, tagging, publishing, or creating a release.
 
-If `nextVersion` is blank, the workflow bumps the minor version:
+If `nextVersion` is blank, the workflow bumps the minor version after a release, and stays on the same version after a pre-release:
 
 ```text
-1.1.0 -> 1.2.0-SNAPSHOT
+1.1.0      -> 1.2.0-SNAPSHOT
+1.1.0-rc.1 -> 1.1.0-SNAPSHOT
 ```
-
-For pre-releases, always pass `nextVersion` explicitly. Otherwise `1.1.0-rc.1` auto-bumps to `1.2.0-SNAPSHOT`, not `1.1.0-SNAPSHOT`.
 
 The workflow runs:
 
