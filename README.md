@@ -97,7 +97,7 @@ if (!result.ok) {
 console.log(result.body);
 ```
 
-`convert` returns an outcome with `ok`, `body`, `hasWarnings`, diagnostics, source metadata, effects, and unresolved resources. Failures include `error` and an empty body. The optional configuration is `{ markdown, context: { attachments, title } }`; `analyze` extracts metadata without rendering. See the [2.0 migration guide](docs/migration-2.md).
+`convert` returns an outcome with `ok`, `body`, `hasWarnings`, diagnostics, source metadata, and unresolved resources. Failures include `error` and an empty body. The optional configuration is `{ markdown, context: { attachments, title } }`; `analyze` extracts metadata without rendering. See the [2.0 migration guide](docs/migration-2.md).
 
 One entry point runs in Node.js, Bun, Deno, and the browser. The npm package bundles the GraalVM Web Image loader and the compiled `.wasm`. In Vite, add the shipped plugin (`import adf4jWasm from '@nthings.dev/adf4j-wasm/vite'`) or set `optimizeDeps.exclude: ['@nthings.dev/adf4j-wasm']`. See the [package README](adf4j-wasm/src/npm/README.md) for bundler, runtime, and self-hosting details.
 

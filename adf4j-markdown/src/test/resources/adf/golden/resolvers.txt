@@ -13,9 +13,9 @@ outline: []
 ### deduplicate-references.json
 schema: conforms
 body: [Draft link](https://page.example/12345)[ Metadata link](https://page.example/67890)[ Duplicate draft](https://page.example/12345)[ External link](https://external.example.com/docs)\n\n<https://external.example.com/docs>\n\n![diagram.png](https://media.example/asset-22)\n\n![diagram.png](https://media.example/asset-22)\n\n![Diagram](https://cdn.example.com/diagram.png)\n\n\\[PDF: guide.pdf\\]\n\n\\[PDF: guide.pdf\\]
-warnings: false
-effect: PLACEHOLDER|/content/5|Attachment unavailable
-effect: PLACEHOLDER|/content/6|Attachment unavailable
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/5|Attachment 'guide.pdf' not resolved.|{id=guide.pdf, reason=NO_ANSWER}
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/6|Attachment 'guide.pdf' not resolved.|{id=guide.pdf, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=guide.pdf, path=/content/5, reason=NO_ANSWER, fallback=\\[PDF: guide.pdf\\]}, UnresolvedResource{kind=ATTACHMENT, id=guide.pdf, path=/content/6, reason=NO_ANSWER, fallback=\\[PDF: guide.pdf\\]}]
 pageIds: [12345, 67890]
 externalUrls: [https://external.example.com/docs, https://cdn.example.com/diagram.png]
@@ -28,7 +28,7 @@ outline: []
 schema: conforms
 body: # [Reporting icon](https://media.example/children-reporting-icon) **Reporting Specifications**\n\n- [Child](https://page.example/1)
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/1/marks/0|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/1/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -76,8 +76,8 @@ outline: []
 ### lista-participantes-viewpdf.json
 schema: conforms
 body: Participants can be consulted through the directory export.\n\n[Directory file](https://data.directory.openbankingbrasil.org.br/participants)[ and registration schema ](https://github.com/OpenBanking-Brasil/specs-directory/blob/main/swagger_participants.yaml)remain available for discovery.\n\n## **Participant registration guide**\n\nOpen the PDF instructions using the [attachment link](https://openfinancebrasil.atlassian.net/wiki/download/attachments/7996604/Open_Finance_cadastro_diretorio_passo_a_passo.pdf?api=v2).\n\n\\[PDF: Open_Finance_cadastro_diretorio_passo_a_passo.pdf\\]
-warnings: false
-effect: PLACEHOLDER|/content/4|Attachment unavailable
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/4|Attachment 'Open_Finance_cadastro_diretorio_passo_a_passo.pdf' not resolved.|{id=Open_Finance_cadastro_diretorio_passo_a_passo.pdf, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=Open_Finance_cadastro_diretorio_passo_a_passo.pdf, path=/content/4, reason=NO_ANSWER, fallback=\\[PDF: Open_Finance_cadastro_diretorio_passo_a_passo.pdf\\]}]
 pageIds: []
 externalUrls: [https://data.directory.openbankingbrasil.org.br/participants, https://github.com/OpenBanking-Brasil/specs-directory/blob/main/swagger_participants.yaml, https://openfinancebrasil.atlassian.net/wiki/download/attachments/7996604/Open_Finance_cadastro_diretorio_passo_a_passo.pdf?api=v2]
@@ -89,8 +89,8 @@ outline: [HeadingReference{level=2, text=Participant registration guide, anchor=
 ### macro-param-array
 schema: conforms
 body: \\[PDF\\]
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment unavailable
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment not resolved.|{reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=, path=/content/0, reason=NO_ANSWER, fallback=\\[PDF\\]}]
 pageIds: []
 externalUrls: []
@@ -114,8 +114,8 @@ outline: []
 ### macro-param-blank
 schema: conforms
 body: \\[PDF\\]
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment unavailable
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment not resolved.|{reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=, path=/content/0, reason=NO_ANSWER, fallback=\\[PDF\\]}]
 pageIds: []
 externalUrls: []
@@ -187,8 +187,8 @@ outline: []
 ### macro-param-null
 schema: conforms
 body: \\[PDF\\]
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment unavailable
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment not resolved.|{reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=, path=/content/0, reason=NO_ANSWER, fallback=\\[PDF\\]}]
 pageIds: []
 externalUrls: []
@@ -200,8 +200,8 @@ outline: []
 ### macro-param-object
 schema: conforms
 body: \\[PDF\\]
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment unavailable
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment not resolved.|{reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=, path=/content/0, reason=NO_ANSWER, fallback=\\[PDF\\]}]
 pageIds: []
 externalUrls: []
@@ -286,8 +286,8 @@ outline: []
 schema: off-schema
 body: Boxed ![Bordered](https://media.example/media-bordered)\n\nOut of range ![Clamped](https://media.example/media-clamped)
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/1/marks/0|Visual formatting omitted
-effect: STYLE_OMITTED|/content/1/content/1/marks/0|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/1/marks/0|Visual mark 'border' omitted from the output.|{type=border}
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/1/content/1/marks/0|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -647,8 +647,8 @@ outline: []
 ### viewpdf-macros.json
 schema: conforms
 body: \\[PDF: guide.pdf\\]
-warnings: false
-effect: PLACEHOLDER|/content/0|Attachment unavailable
+warnings: true
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment 'guide.pdf' not resolved.|{id=guide.pdf, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=ATTACHMENT, id=guide.pdf, path=/content/0, reason=NO_ANSWER, fallback=\\[PDF: guide.pdf\\]}]
 pageIds: []
 externalUrls: []

@@ -91,7 +91,7 @@ In Node.js, pass file URLs for custom assets. `ADF4J_WASM_JS` and `ADF4J_WASM` e
 
 | Call | Result |
 | --- | --- |
-| `convert(json, config?)` | Conversion outcome with Markdown, source metadata, effects, and unresolved resources. |
+| `convert(json, config?)` | Conversion outcome with Markdown, source metadata, diagnostics, and unresolved resources. |
 | `analyze(json, config?)` | Source metadata and diagnostics without rendering. |
 | `version()` | Package version. |
 
@@ -127,9 +127,8 @@ Conversion results also contain:
 | Field | Meaning |
 | --- | --- |
 | `metadata` | Source references and outline, including attachment file IDs. |
-| `effects` | Supported content, presentation, and structure changes, independently of severity. |
 | `unresolved` | Array of `{ kind, id, path, reason, fallback }` for missing output dependencies. |
-| `hasWarnings` | At least one `WARNING`; this does not indicate success or losslessness. |
-| `diagnostics` | Issues with stable codes, severity, messages, JSON Pointer paths, and structured details. |
+| `hasWarnings` | At least one `WARNING`: content was lost or replaced, or a dependency is missing. This does not indicate success. |
+| `diagnostics` | One entry per occurrence: `{ code, severity, impact, path, message, details }`. `code` is stable, `path` is a JSON Pointer, and `impact` says what the occurrence did to the output. |
 
 The package exports `conversion-options.schema.json` and `operation-result.schema.json` for editors and automated consumers. Java exception causes never appear in portable output.

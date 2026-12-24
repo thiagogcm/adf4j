@@ -8,7 +8,6 @@ import dev.nthings.adf4j.internal.AttachmentInventory;
 import dev.nthings.adf4j.metadata.HeadingReference;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.Diagnostic;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class AdfDocumentAnalyzerTests {
@@ -48,16 +47,16 @@ class AdfDocumentAnalyzerTests {
     var analysis = ANALYZER.analyze(document, UnknownNodePolicy.SKIP, NO_ATTACHMENTS);
 
     assertThat(analysis.diagnostics())
-        .extracting(Diagnostic::code, Diagnostic::message, Diagnostic::paths)
+        .extracting(Diagnostic::code, Diagnostic::message, Diagnostic::path)
         .containsExactly(
             tuple(
                 Diagnostic.Code.UNKNOWN_NODE_SKIPPED,
-                "1 unsupported node(s) dropped from the output.",
-                List.of("/content/0")),
+                "Unknown node 'mysteryBlock' dropped from the output.",
+                "/content/0"),
             tuple(
                 Diagnostic.Code.UNKNOWN_MARK_DROPPED,
-                "1 unsupported mark(s) dropped from the output.",
-                List.of("/content/2/content/0/marks/0")));
+                "Unknown mark 'futureMark' dropped from the output.",
+                "/content/2/content/0/marks/0"));
   }
 
   @Test

@@ -5,6 +5,8 @@ import static dev.nthings.adf4j.ast.Adf.doc;
 import static dev.nthings.adf4j.ast.Adf.listItem;
 import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
+import static org.assertj.core.api.Assertions.tuple;
 
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.ast.Attributes;
@@ -14,7 +16,6 @@ import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.ast.UnknownMark;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.result.ConversionEffect;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.List;
 import java.util.Map;
@@ -35,17 +36,12 @@ class SourcePathTests {
     var result = AdfToMarkdown.create().convert(document);
 
     assertThat(result.diagnostics())
-        .singleElement()
-        .satisfies(
-            diagnostic -> {
-              assertThat(diagnostic.code()).isEqualTo(Diagnostic.Code.UNKNOWN_NODE_PLACEHOLDER);
-              assertThat(diagnostic.paths()).containsExactly("/content/0", "/content/1");
-            });
-    assertThat(result.effects())
-        .extracting(ConversionEffect::path)
-        .containsExactly("/content/0", "/content/1");
-    assertThat(AdfToMarkdown.create().analyze(document).diagnostics().getFirst().paths())
-        .containsExactly("/content/0", "/content/1");
+        .extracting(Diagnostic::code, Diagnostic::path)
+        .containsExactly(
+            tuple(Diagnostic.Code.UNKNOWN_NODE_PLACEHOLDER, "/content/0"),
+            tuple(Diagnostic.Code.UNKNOWN_NODE_PLACEHOLDER, "/content/1"));
+    assertThat(AdfToMarkdown.create().analyze(document).diagnostics())
+        .isEqualTo(result.diagnostics());
   }
 
   @Test
@@ -56,13 +52,10 @@ class SourcePathTests {
     var result = AdfToMarkdown.create().convert(document);
 
     assertThat(result.diagnostics())
-        .singleElement()
-        .satisfies(
-            diagnostic ->
-                assertThat(diagnostic.paths())
-                    .containsExactly(
-                        "/content/0/content/0/content/0/content/0/marks/0",
-                        "/content/0/content/1/content/0/content/0/marks/0"));
+        .extracting(Diagnostic::path)
+        .containsExactly(
+            "/content/0/content/0/content/0/content/0/marks/0",
+            "/content/0/content/1/content/0/content/0/marks/0");
   }
 
   @Test
@@ -75,12 +68,15 @@ class SourcePathTests {
             .convert(document);
 
     assertThat(result.body()).isEqualTo("hi");
-    assertThat(result.effects())
+    assertThat(result.hasWarnings()).isFalse();
+    assertThat(result.diagnostics())
         .singleElement()
         .satisfies(
-            effect -> {
-              assertThat(effect.kind()).isEqualTo(ConversionEffect.Kind.STYLE_OMITTED);
-              assertThat(effect.path()).isEqualTo("/content/0/content/0/marks/0");
+            omitted -> {
+              assertThat(omitted.code()).isEqualTo(Diagnostic.Code.VISUAL_MARK_OMITTED);
+              assertThat(omitted.impact()).isEqualTo(Diagnostic.Impact.STYLE_OMITTED);
+              assertThat(omitted.path()).isEqualTo("/content/0/content/0/marks/0");
+              assertThat(omitted.details()).containsExactly(entry("type", "textColor"));
             });
   }
 }

@@ -13,9 +13,8 @@ public non-sealed interface ConversionResult extends OperationResult {
 
   ContentMetadata metadata();
 
+  /// Dependencies missing from the output. Each one also has a warning in {@link #diagnostics}.
   List<UnresolvedResource> unresolved();
-
-  List<ConversionEffect> effects();
 
   default String requireBody() {
     requireSuccess();

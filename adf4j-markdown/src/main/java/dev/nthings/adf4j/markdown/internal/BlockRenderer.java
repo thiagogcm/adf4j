@@ -41,7 +41,6 @@ import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.Located;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.analyze.HeadingContent;
-import dev.nthings.adf4j.result.ConversionEffect;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
@@ -220,17 +219,10 @@ final class BlockRenderer {
   }
 
   private String renderLayoutSection(LayoutSection layout, RenderContext context) {
-    context
-        .session()
-        .events()
-        .effect(
-            ConversionEffect.Kind.STRUCTURE_CHANGED,
-            context.path(),
-            "Columns flattened into sequential blocks");
+    var columns = context.children(layout, LayoutColumn.class);
+    context.session().events().layoutFlattened(context.path(), columns.size());
     return MarkdownBlocks.join(
-        context.children(layout, LayoutColumn.class).stream()
-            .map(column -> renderBlocks(column.node(), context.at(column)))
-            .toList());
+        columns.stream().map(column -> renderBlocks(column.node(), context.at(column))).toList());
   }
 
   private String renderExpand(String title, AdfBlock expand, RenderContext context) {

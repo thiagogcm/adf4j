@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.internal.parser;
 
+import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.Diagnostic.Code;
 import java.util.ArrayList;
@@ -15,33 +16,37 @@ final class RootValidator {
 
   static List<Diagnostic> validate(JsonNode document) {
     if (!document.isObject()) {
-      return List.of(new Diagnostic(Code.INVALID_ROOT_TYPE, "ADF root must be an object.").at(""));
+      return List.of(
+          DiagnosticRecord.of(Code.INVALID_ROOT_TYPE, "", "ADF root must be an object."));
     }
 
     var issues = new ArrayList<Diagnostic>();
     var type = document.path("type").asString(null);
     if (!Objects.equals("doc", type)) {
       issues.add(
-          new Diagnostic(Code.INVALID_ROOT_NODE, "ADF root node must have type 'doc'.")
-              .at("/type"));
+          DiagnosticRecord.of(
+                  Code.INVALID_ROOT_NODE, "/type", "ADF root node must have type 'doc'.")
+              .withDetail("type", type));
     }
 
     var versionNode = document.get("version");
     var version = versionNode == null ? null : versionOf(versionNode);
     if (version == null) {
       issues.add(
-          new Diagnostic(Code.INVALID_VERSION, "ADF root must contain integer version.")
-              .at("/version"));
+          DiagnosticRecord.of(
+              Code.INVALID_VERSION, "/version", "ADF root must contain integer version."));
     } else if (version != 1) {
       // Non-fatal: the document still renders best-effort, so a warning.
-      issues.add(new Diagnostic(Code.UNSUPPORTED_VERSION, "ADF version must be 1.").at("/version"));
+      issues.add(
+          DiagnosticRecord.of(Code.UNSUPPORTED_VERSION, "/version", "ADF version must be 1.")
+              .withDetail("version", version.toString()));
     }
 
     var contentNode = document.get("content");
     if (contentNode == null || !contentNode.isArray()) {
       issues.add(
-          new Diagnostic(Code.INVALID_CONTENT, "ADF root must contain array field 'content'.")
-              .at("/content"));
+          DiagnosticRecord.of(
+              Code.INVALID_CONTENT, "/content", "ADF root must contain array field 'content'."));
     }
     return List.copyOf(issues);
   }

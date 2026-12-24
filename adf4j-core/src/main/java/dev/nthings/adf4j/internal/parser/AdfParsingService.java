@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.internal.parser;
 
+import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.Diagnostic.Severity;
 import dev.nthings.adf4j.result.ParseResult;
@@ -50,7 +51,8 @@ public final class AdfParsingService {
   public Tree readTree(@Nullable String rawAdf) {
     if (rawAdf == null || rawAdf.isBlank()) {
       return new Tree(
-          null, List.of(new Diagnostic(Diagnostic.Code.EMPTY_INPUT, "ADF input is blank.")));
+          null,
+          List.of(DiagnosticRecord.of(Diagnostic.Code.EMPTY_INPUT, "", "ADF input is blank.")));
     }
 
     try {
@@ -81,8 +83,18 @@ public final class AdfParsingService {
 
   // A number beyond what the reader can hold surfaces as NumberFormatException.
   private static List<Diagnostic> invalidJson(RuntimeException exception) {
-    return List.of(
-        new Diagnostic(
-            Diagnostic.Code.INVALID_JSON, "Failed to parse ADF JSON payload.", exception));
+    var diagnostic =
+        DiagnosticRecord.of(Diagnostic.Code.INVALID_JSON, "", "Failed to parse ADF JSON payload.")
+            .withCause(exception);
+    if (exception instanceof JacksonException unreadable) {
+      var location = unreadable.getLocation();
+      if (location != null && location.getLineNr() > 0) {
+        diagnostic =
+            diagnostic
+                .withDetail("line", String.valueOf(location.getLineNr()))
+                .withDetail("column", String.valueOf(location.getColumnNr()));
+      }
+    }
+    return List.of(diagnostic);
   }
 }

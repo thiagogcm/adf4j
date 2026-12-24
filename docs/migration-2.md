@@ -1,6 +1,6 @@
 # Migrating to 2.0
 
-2.0 separates operation success, warnings, conversion effects, and unresolved resources. Check success before publishing output. Parsing preserves imported ADF; schema validation is a separate operation.
+2.0 separates operation success, lost content, cosmetic changes, and unresolved resources. Check success before publishing output. Parsing preserves imported ADF; schema validation is a separate operation.
 
 ## Java
 
@@ -11,7 +11,8 @@
 | `AdfToMarkdown` in `dev.nthings.adf4j`, with its options, hooks, and result in `.options` and `.result` | Package `dev.nthings.adf4j.markdown` holds all of them. Renderer-neutral types stay in `.options` and `.result`. |
 | `ParseResult.isValid()` | `isSuccess()` means parsing produced a document; `requireDocument()` returns it or throws `AdfException`. |
 | `MarkdownOptions` containing every conversion setting | `ConversionOptions` groups `MarkdownOptions`, `DocumentContext`, and `ResolverHooks`; set any option with its `ConversionOptions.withX(...)`. |
-| `wasLossy()` | `isSuccess()`, `hasWarnings()`, `effects()`, and `unresolved()` answer separate questions. |
+| `wasLossy()` | `isSuccess()`, `hasWarnings()`, `Diagnostic.impact()`, and `unresolved()` answer [separate questions](#quality-and-diagnostics). |
+| One `Diagnostic` for all occurrences of a cause, with a `String` code | One `Diagnostic` per occurrence, with a `Diagnostic.Code`, an `impact()`, one `path()`, and `details()`. Only the library creates them. |
 | `analyze(...)` returning metadata alone | `AnalysisResult` retains diagnostics; read `metadata()` after checking `isSuccess()`. JSON input is also accepted. |
 | Blank input silently returning empty Markdown | `EMPTY_INPUT` error. Failed conversion has an empty body, even with a configured title. |
 | `toMarkdown(...)` returning a string on invalid input | Throws `AdfException`. `convert(...)` returns failure as data; `convertOrThrow(...)` is explicit. |
@@ -48,11 +49,11 @@ Authoring factories reject out-of-range heading/indentation levels, border sizes
 ## Quality and diagnostics
 
 - `isSuccess()` reports whether the operation completed. Failure diagnostics have `ERROR` severity.
-- `hasWarnings()` reports `WARNING` diagnostics only. It is not a success or losslessness check.
-- `effects()` records supported changes such as omitted visual styling, dropped unknown content, placeholders, flattened columns, and synthesized/promoted table headers. It is not a proof of visual equivalence.
-- `unresolved()` reports missing output dependencies, including files, attachment inventories, page-tree entries, and excerpts. A declined rewrite of an existing usable page URL is not an unresolved dependency.
+- `hasWarnings()` reports lost or replaced content, missing dependencies, and failed callbacks. An unresolved image is a warning. It is not a success check.
+- `Diagnostic.impact()` says what one occurrence did to the output. Cosmetic loss, such as an omitted text color or a synthesized table header, is `INFO` with an impact other than `NONE`. No impact is not a proof of visual equivalence.
+- `unresolved()` lists missing output dependencies, including files, attachment inventories, page-tree entries, and excerpts. Each entry also has a warning. A declined rewrite of an existing usable page URL is not an unresolved dependency.
 
-Diagnostics expose `paths` as JSON Pointers and `details` for structured context. Java exceptions remain available through `cause()` but never enter JSON output. Metadata describes source content; arbitrary replacement Markdown from extension renderers is not analyzed. Source locations follow position in the document, so a node or mark instance reused in several places is reported at each of them.
+Java exceptions remain available through `cause()` but never enter JSON output. Metadata describes source content; arbitrary replacement Markdown from extension renderers is not analyzed. Paths follow position in the document, so a node or mark instance reused in several places is reported at each of them. The [reference](reference.md#diagnostics) lists every code.
 
 ## CLI
 
@@ -64,7 +65,7 @@ Diagnostics expose `paths` as JSON Pointers and `details` for structured context
 | `validate -f json` returning `valid` | `ok`, `hasWarnings`, `diagnostics`, and `error` on failure. |
 | Conversion JSON rendering excerpts a second time | Source excerpt names are included in metadata. The body contains the rendered document. |
 
-`convert -f json` returns `ok`, `body`, `hasWarnings`, `diagnostics`, `metadata`, `effects`, `unresolved`, and `error` on failure. Content failures still produce JSON and exit 3. Quality gates exit 4 and retain the output for inspection.
+`convert -f json` returns `ok`, `body`, `hasWarnings`, `diagnostics`, `metadata`, `unresolved`, and `error` on failure. Content failures still produce JSON and exit 3. Quality gates exit 4 and retain the output for inspection.
 
 Use `--config config.json` for portable rendering policy and document context. Explicit flags override supplied values; positive boolean flags enable their feature. Set booleans to false in the configuration when needed.
 

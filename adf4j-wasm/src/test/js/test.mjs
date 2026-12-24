@@ -122,6 +122,8 @@ check('unknown content produces a warning and a usable placeholder', () => {
   assert.equal(r.hasWarnings, true);
   assert.equal(r.diagnostics[0].code, 'UNKNOWN_NODE_PLACEHOLDER');
   assert.equal(r.diagnostics[0].severity, 'WARNING');
+  assert.equal(r.diagnostics[0].impact, 'PLACEHOLDER');
+  assert.equal(r.diagnostics[0].path, '/content/0');
 });
 
 check('attachment context turns media file nodes into real links', () => {

@@ -16,6 +16,7 @@ import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.ResourceResolvers;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.UnresolvedResource;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +26,8 @@ class ResourceResolverTests {
 
   private static final String PAGE_URL = "https://example.atlassian.net/wiki/spaces/OF/pages/12345";
 
-  private final CallbackTracker callbacks = new CallbackTracker();
+  private final List<Diagnostic> failures = new ArrayList<>();
+  private final CallbackTracker callbacks = new CallbackTracker(failures::add);
 
   private ResourceResolver resolver(ResourceResolvers hooks, AttachmentReference... attachments) {
     return new ResourceResolver(
@@ -110,17 +112,17 @@ class ResourceResolverTests {
         .isEqualTo("inventory/abc.png");
     assertThat(callbacks.failureCount()).isEqualTo(2);
     assertThat(callbacks.reasonSince(0)).isEqualTo(UnresolvedResource.Reason.CALLBACK_FAILED);
-    assertThat(callbacks.diagnostics())
+    assertThat(failures)
         .extracting(Diagnostic::message)
         .containsExactly(
             "MediaResolver failed: media offline", "FileResolver failed: file offline");
-    assertThat(callbacks.diagnostics())
+    assertThat(failures)
         .allSatisfy(
             diagnostic -> {
               assertThat(diagnostic.code()).isEqualTo(Diagnostic.Code.CALLBACK_FAILED);
-              assertThat(diagnostic.paths()).containsExactly("/content/0");
+              assertThat(diagnostic.path()).isEqualTo("/content/0");
             });
-    assertThat(callbacks.diagnostics())
+    assertThat(failures)
         .extracting(diagnostic -> diagnostic.details().get("callback"))
         .containsExactly("MediaResolver", "FileResolver");
   }
@@ -205,7 +207,7 @@ class ResourceResolverTests {
     assertThat(resolver.attachmentSource(reference, "/content/0")).isEqualTo("inventory/guide.pdf");
     assertThat(callbacks.failureCount()).isEqualTo(2);
     assertThat(callbacks.reasonSince(0)).isEqualTo(UnresolvedResource.Reason.CALLBACK_FAILED);
-    assertThat(callbacks.diagnostics())
+    assertThat(failures)
         .extracting(Diagnostic::message)
         .containsExactly(
             "AttachmentResolver failed: attachment offline", "FileResolver failed: file offline");
@@ -280,13 +282,13 @@ class ResourceResolverTests {
     assertThat(resolver.pageHref(PAGE_URL, Attributes.empty(), "/content/0")).isEqualTo(PAGE_URL);
     assertThat(callbacks.failureCount()).isOne();
     assertThat(callbacks.reasonSince(0)).isEqualTo(UnresolvedResource.Reason.CALLBACK_FAILED);
-    assertThat(callbacks.diagnostics())
+    assertThat(failures)
         .singleElement()
         .satisfies(
             diagnostic -> {
               assertThat(diagnostic.code()).isEqualTo(Diagnostic.Code.CALLBACK_FAILED);
               assertThat(diagnostic.message()).isEqualTo("PageLinkResolver failed: page offline");
-              assertThat(diagnostic.paths()).containsExactly("/content/0");
+              assertThat(diagnostic.path()).isEqualTo("/content/0");
               assertThat(diagnostic.details()).containsEntry("callback", "PageLinkResolver");
             });
   }
@@ -313,7 +315,7 @@ class ResourceResolverTests {
                     }));
 
     assertThat(resolver.pageTree(reference, "/content/0")).containsExactlyElementsOf(entries);
-    assertThat(callbacks.diagnostics()).isEmpty();
+    assertThat(failures).isEmpty();
   }
 
   @Test
@@ -329,7 +331,7 @@ class ResourceResolverTests {
             resolver(ResourceResolvers.defaults().withPageTreeResolver(request -> List.of()))
                 .pageTree(reference, "/content/0"))
         .isEmpty();
-    assertThat(callbacks.diagnostics()).isEmpty();
+    assertThat(failures).isEmpty();
   }
 
   @Test
@@ -345,13 +347,13 @@ class ResourceResolverTests {
 
     assertThat(resolver.pageTree(reference, "/content/3")).isNull();
     assertThat(callbacks.reasonSince(0)).isEqualTo(UnresolvedResource.Reason.CALLBACK_FAILED);
-    assertThat(callbacks.diagnostics())
+    assertThat(failures)
         .singleElement()
         .satisfies(
             diagnostic -> {
               assertThat(diagnostic.message())
                   .isEqualTo("PageTreeResolver failed: hierarchy offline");
-              assertThat(diagnostic.paths()).containsExactly("/content/3");
+              assertThat(diagnostic.path()).isEqualTo("/content/3");
               assertThat(diagnostic.details()).containsEntry("callback", "PageTreeResolver");
             });
   }
@@ -377,13 +379,13 @@ class ResourceResolverTests {
                     }));
     assertThat(failing.excerptContent(reference, "/content/2")).isNull();
     assertThat(callbacks.reasonSince(0)).isEqualTo(UnresolvedResource.Reason.CALLBACK_FAILED);
-    assertThat(callbacks.diagnostics())
+    assertThat(failures)
         .singleElement()
         .satisfies(
             diagnostic -> {
               assertThat(diagnostic.message())
                   .isEqualTo("ExcerptContentResolver failed: store down");
-              assertThat(diagnostic.paths()).containsExactly("/content/2");
+              assertThat(diagnostic.path()).isEqualTo("/content/2");
               assertThat(diagnostic.details()).containsEntry("callback", "ExcerptContentResolver");
             });
   }

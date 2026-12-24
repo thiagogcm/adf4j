@@ -45,7 +45,13 @@ class AttachmentsMacroOptionsTests {
 
     assertThat(result.body())
         .contains("\\[Extension: com.atlassian.confluence.macro.core/attachments\\]");
-    assertThat(result.diagnostics()).anyMatch(d -> d.code() == Diagnostic.Code.UNSUPPORTED_MACRO);
+    assertThat(result.diagnostics())
+        .singleElement()
+        .satisfies(
+            d -> {
+              assertThat(d.code()).isEqualTo(Diagnostic.Code.ATTACHMENT_INVENTORY_MISSING);
+              assertThat(d.impact()).isEqualTo(Diagnostic.Impact.PLACEHOLDER);
+            });
   }
 
   @Test
@@ -57,7 +63,9 @@ class AttachmentsMacroOptionsTests {
             """
         - [spec.pdf](attachment:file-1)
         - [diagram.png](attachment:file-2)""");
-    assertThat(result.diagnostics()).noneMatch(d -> d.code() == Diagnostic.Code.UNSUPPORTED_MACRO);
+    assertThat(result.diagnostics())
+        .extracting(Diagnostic::code)
+        .containsOnly(Diagnostic.Code.ATTACHMENT_UNRESOLVED);
   }
 
   @Test
@@ -79,7 +87,7 @@ class AttachmentsMacroOptionsTests {
     var result = AdfToMarkdown.with(withInventory(List.of())).convert(ATTACHMENTS_MACRO);
 
     assertThat(result.body()).isEmpty();
-    assertThat(result.diagnostics()).noneMatch(d -> d.code() == Diagnostic.Code.UNSUPPORTED_MACRO);
+    assertThat(result.diagnostics()).isEmpty();
   }
 
   @Test

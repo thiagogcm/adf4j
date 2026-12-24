@@ -1,36 +1,45 @@
 package dev.nthings.adf4j.result;
 
-import dev.nthings.adf4j.internal.OrderedMaps;
-import java.util.List;
+import dev.nthings.adf4j.internal.DiagnosticRecord;
 import java.util.Map;
-import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/// A machine-readable issue. `paths` are JSON Pointers. `cause` is Java-only and omitted from
-/// portable JSON.
-public record Diagnostic(
-    Code code,
-    String message,
-    @Nullable Throwable cause,
-    List<String> paths,
-    Map<String, String> details) {
+/// One occurrence of a machine-readable issue. A cause met in three places yields three
+/// diagnostics. Only the library creates them.
+public sealed interface Diagnostic permits DiagnosticRecord {
 
-  /// `ERROR` fails the operation. `WARNING` flags an issue in a completed operation. `INFO` is
-  /// context only.
-  public enum Severity {
+  /// `ERROR` fails the operation. `WARNING` means the result lost or could not resolve something.
+  /// `INFO` is context, including cosmetic loss.
+  enum Severity {
     INFO,
     WARNING,
     ERROR
   }
 
-  /// Diagnostic kinds, each with one fixed {@link Severity}.
-  public enum Code {
+  /// What one occurrence did to the rendered output. The same code can have a different impact in
+  /// a different place. Parsing and validation render nothing, so their diagnostics have `NONE`.
+  enum Impact {
+    /// The output shows everything this occurrence stands for, or nothing was rendered.
+    NONE,
+    /// The content is there without its visual style.
+    STYLE_OMITTED,
+    /// The content is there in a different structure.
+    STRUCTURE_CHANGED,
+    /// A label, token or synthetic reference stands in for the content.
+    PLACEHOLDER,
+    /// The output has no trace of the content.
+    CONTENT_DROPPED
+  }
+
+  /// Causes, each with one fixed {@link Severity}.
+  enum Code {
     /// The payload is not valid JSON, is nested too deeply, or holds a number too large to read.
     INVALID_JSON(Severity.ERROR),
     EMPTY_INPUT(Severity.ERROR),
     INVALID_OPTIONS(Severity.ERROR),
     SCHEMA_VIOLATION(Severity.ERROR),
     UNKNOWN_NODE_REJECTED(Severity.ERROR),
+    /// A caller's resolver or renderer threw. The library continued with its next source.
     CALLBACK_FAILED(Severity.WARNING),
     /// The root is not a JSON object.
     INVALID_ROOT_TYPE(Severity.ERROR),
@@ -48,7 +57,23 @@ public record Diagnostic(
     UNKNOWN_NODE_SKIPPED(Severity.WARNING),
     UNKNOWN_NODE_PRESERVED(Severity.INFO),
     UNKNOWN_MARK_DROPPED(Severity.WARNING),
-    UNSUPPORTED_MACRO(Severity.WARNING);
+    UNSUPPORTED_MACRO(Severity.WARNING),
+    /// A media node has no destination.
+    MEDIA_UNRESOLVED(Severity.WARNING),
+    /// An attachment is not in the inventory, or has no destination.
+    ATTACHMENT_UNRESOLVED(Severity.WARNING),
+    /// A page listed by a page tree has no destination.
+    PAGE_UNRESOLVED(Severity.WARNING),
+    PAGE_TREE_UNRESOLVED(Severity.WARNING),
+    EXCERPT_UNRESOLVED(Severity.WARNING),
+    /// An `attachments` macro lists files, and the caller supplied no inventory.
+    ATTACHMENT_INVENTORY_MISSING(Severity.WARNING),
+    /// A known mark, such as `textColor`, has no form in the output.
+    VISUAL_MARK_OMITTED(Severity.INFO),
+    /// A table gained or promoted a header row that the source does not have.
+    TABLE_RESTRUCTURED(Severity.INFO),
+    /// Layout columns became sequential blocks.
+    LAYOUT_FLATTENED(Severity.INFO);
 
     private final Severity severity;
 
@@ -61,30 +86,24 @@ public record Diagnostic(
     }
   }
 
-  public Diagnostic {
-    Objects.requireNonNull(code, "code");
-    paths = List.copyOf(paths);
-    details = OrderedMaps.copy(details);
+  Code code();
+
+  /// Fixed by {@link #code}.
+  default Severity severity() {
+    return code().severity();
   }
 
-  public Diagnostic(Code code, String message, @Nullable Throwable cause) {
-    this(code, message, cause, List.of(), Map.of());
-  }
+  Impact impact();
 
-  public Diagnostic at(String path) {
-    return at(List.of(path));
-  }
+  /// JSON Pointer to the occurrence in the source. The empty pointer is the whole input.
+  String path();
 
-  /// A copy located at the JSON Pointers in `paths`, one pointer per occurrence.
-  public Diagnostic at(List<String> paths) {
-    return new Diagnostic(code, message, cause, paths, details);
-  }
+  /// English text for people. Match on {@link #code} and {@link #details} instead.
+  String message();
 
-  public Diagnostic(Code code, String message) {
-    this(code, message, null);
-  }
+  /// Facts about this occurrence, such as the `type` of an unknown node, in a stable order.
+  Map<String, String> details();
 
-  public Severity severity() {
-    return code.severity();
-  }
+  /// The exception behind the issue. Java-only: portable JSON omits it.
+  @Nullable Throwable cause();
 }

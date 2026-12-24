@@ -5,6 +5,7 @@ import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
 import com.networknt.schema.path.NodePath;
 import dev.nthings.adf4j.ast.AdfDocument;
+import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.parser.AdfParsingService;
 import dev.nthings.adf4j.internal.writer.AdfJsonWriter;
@@ -39,10 +40,13 @@ public final class AdfValidation {
   private static ValidationResult schemaViolations(JsonNode root) {
     var diagnostics =
         SCHEMA.validate(root).stream()
-            .map(
+            .<Diagnostic>map(
                 error ->
-                    new Diagnostic(Diagnostic.Code.SCHEMA_VIOLATION, error.getMessage())
-                        .at(pointer(error.getInstanceLocation())))
+                    DiagnosticRecord.of(
+                            Diagnostic.Code.SCHEMA_VIOLATION,
+                            pointer(error.getInstanceLocation()),
+                            error.getMessage())
+                        .withDetail("keyword", error.getKeyword()))
             .distinct()
             .toList();
     return new ValidationResult(diagnostics);

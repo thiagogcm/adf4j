@@ -4,17 +4,16 @@ import dev.nthings.adf4j.markdown.MarkdownResult;
 import java.util.ArrayList;
 import java.util.List;
 
-/// The full conversion report as one block. An extra diagnostic, effect, or unresolved dependency
-/// fails the test. Messages stay in the goldens; this pins codes, severities, kinds, and paths.
+/// The full conversion report as one block. An extra diagnostic or unresolved dependency fails the
+/// test. Messages and details stay in the goldens; this pins codes, severities, impacts, and paths.
 ///
 /// ```
 /// <body>
 /// == diagnostics
-/// WARNING UNKNOWN_NODE_PLACEHOLDER [/content/0]
-/// == effects
-/// PLACEHOLDER /content/0
+/// WARNING UNKNOWN_NODE_PLACEHOLDER PLACEHOLDER /content/0
+/// WARNING PAGE_TREE_UNRESOLVED PLACEHOLDER /content/1
 /// == unresolved
-/// PAGE_TREE NO_ANSWER /content/0 id= fallback={{pagetree}}
+/// PAGE_TREE NO_ANSWER /content/1 id= fallback={{pagetree}}
 /// ```
 public final class Outcome {
 
@@ -27,10 +26,8 @@ public final class Outcome {
         lines,
         "diagnostics",
         result.diagnostics().stream()
-            .map(d -> d.severity() + " " + d.code() + " " + d.paths())
+            .map(d -> (d.severity() + " " + d.code() + " " + d.impact() + " " + d.path()).strip())
             .toList());
-    section(
-        lines, "effects", result.effects().stream().map(e -> e.kind() + " " + e.path()).toList());
     section(
         lines,
         "unresolved",

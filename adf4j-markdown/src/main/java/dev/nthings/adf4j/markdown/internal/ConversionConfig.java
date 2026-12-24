@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.markdown.internal;
 
+import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.TableFallback;
@@ -41,8 +42,9 @@ public final class ConversionConfig {
   private static AdfException invalid(@Nullable String detail, Exception cause) {
     return new AdfException(
         List.of(
-            new Diagnostic(
-                Diagnostic.Code.INVALID_OPTIONS, "Invalid configuration: " + detail, cause)));
+            DiagnosticRecord.of(
+                    Diagnostic.Code.INVALID_OPTIONS, "", "Invalid configuration: " + detail)
+                .withCause(cause)));
   }
 
   private static ConversionOptions parse(JsonNode root) {

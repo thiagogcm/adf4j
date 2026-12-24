@@ -145,11 +145,11 @@ outline: []
 ### deduplicate-references.json
 schema: conforms
 body: [Draft link](https://example.atlassian.net/wiki/spaces/OF/pages/edit-v2/12345?draftShareId=abc)[ Metadata link](https://example.atlassian.net/wiki/spaces/OF/pages/67890)[ Duplicate draft](https://example.atlassian.net/wiki/spaces/OF/pages/12345)[ External link](https://external.example.com/docs)\n\n<https://external.example.com/docs>\n\n![diagram.png](media:contentId-asset/asset-22){width=200 height=100}\n\n![diagram.png](media:contentId-asset/asset-22)\n\n![Diagram](https://cdn.example.com/diagram.png)\n\n\\[PDF: guide.pdf\\]\n\n\\[PDF: guide.pdf\\]
-warnings: false
-effect: PLACEHOLDER|/content/2/content/0|Media URL unresolved
-effect: PLACEHOLDER|/content/3/content/0|Media URL unresolved
-effect: PLACEHOLDER|/content/5|Attachment unavailable
-effect: PLACEHOLDER|/content/6|Attachment unavailable
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/2/content/0|Media 'asset-22' not resolved.|{id=asset-22, reason=NO_ANSWER}
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/3/content/0|Media 'asset-22' not resolved.|{id=asset-22, reason=NO_ANSWER}
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/5|Attachment 'guide.pdf' not resolved.|{id=guide.pdf, reason=MISSING_INVENTORY}
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/6|Attachment 'guide.pdf' not resolved.|{id=guide.pdf, reason=MISSING_INVENTORY}
 unresolved: [UnresolvedResource{kind=MEDIA, id=asset-22, path=/content/2/content/0, reason=NO_ANSWER, fallback=media:contentId-asset/asset-22}, UnresolvedResource{kind=MEDIA, id=asset-22, path=/content/3/content/0, reason=NO_ANSWER, fallback=media:contentId-asset/asset-22}, UnresolvedResource{kind=ATTACHMENT, id=guide.pdf, path=/content/5, reason=MISSING_INVENTORY, fallback=\\[PDF: guide.pdf\\]}, UnresolvedResource{kind=ATTACHMENT, id=guide.pdf, path=/content/6, reason=MISSING_INVENTORY, fallback=\\[PDF: guide.pdf\\]}]
 pageIds: [12345, 67890]
 externalUrls: [https://external.example.com/docs, https://cdn.example.com/diagram.png]
@@ -161,9 +161,9 @@ outline: []
 ### especificacoes-reporte-children.json
 schema: conforms
 body: # [Reporting icon](media:contentId-reporting/children-reporting-icon) <span style="color:#0747a6">**Reporting Specifications**</span>\n\n{{children}}
-warnings: false
-effect: PLACEHOLDER|/content/0/content/0|Media URL unresolved
-effect: PLACEHOLDER|/content/1|Page tree unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'children-reporting-icon' not resolved.|{id=children-reporting-icon, reason=NO_ANSWER}
+diagnostic: PAGE_TREE_UNRESOLVED|WARNING|PLACEHOLDER|/content/1|Page tree not resolved.|{reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=children-reporting-icon, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:contentId-reporting/children-reporting-icon}, UnresolvedResource{kind=PAGE_TREE, id=, path=/content/1, reason=NO_ANSWER, fallback={{children}}}]
 pageIds: []
 externalUrls: []
@@ -188,8 +188,7 @@ outline: []
 schema: off-schema
 body: <details><summary>t</summary>\n\nx\n\n</details>\n\n<table><tr><td>x</td></tr></table>\n\n\\[Extension: k\\]
 warnings: true
-diagnostic: UNSUPPORTED_MACRO|WARNING|1 unsupported macro(s) rendered as placeholders; original content not represented: k.|[/content/2]|{}
-effect: PLACEHOLDER|/content/2|Unsupported extension: k
+diagnostic: UNSUPPORTED_MACRO|WARNING|PLACEHOLDER|/content/2|Unsupported macro 'k' rendered as a placeholder.|{extensionKey=k}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -225,9 +224,9 @@ outline: []
 ### marks/border-omitted.json
 schema: off-schema
 body: Boxed <span style="border:2px solid #000000">![Bordered](media:contentId-1/media-bordered)</span>\n\nOut of range <span style="border:3px solid #0000ff">![Clamped](media:contentId-1/media-clamped)</span>
-warnings: false
-effect: PLACEHOLDER|/content/0/content/1|Media URL unresolved
-effect: PLACEHOLDER|/content/1/content/1|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/1|Media 'media-bordered' not resolved.|{id=media-bordered, reason=NO_ANSWER}
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/1/content/1|Media 'media-clamped' not resolved.|{id=media-clamped, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=media-bordered, path=/content/0/content/1, reason=NO_ANSWER, fallback=media:contentId-1/media-bordered}, UnresolvedResource{kind=MEDIA, id=media-clamped, path=/content/1/content/1, reason=NO_ANSWER, fallback=media:contentId-1/media-clamped}]
 pageIds: []
 externalUrls: []
@@ -563,8 +562,8 @@ outline: []
 ### params-inline-media-image
 schema: conforms
 body: ![media](media:c/123){width=100 height=51}
-warnings: false
-effect: PLACEHOLDER|/content/0|Media URL unresolved
+warnings: true
+diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Media '123' not resolved.|{id=123, reason=NO_ANSWER}
 unresolved: [UnresolvedResource{kind=MEDIA, id=123, path=/content/0, reason=NO_ANSWER, fallback=media:c/123}]
 pageIds: []
 externalUrls: []
@@ -745,7 +744,7 @@ outline: []
 schema: off-schema
 body: <span style="font-size:true; color:true; background-color:true">x</span>
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -782,7 +781,7 @@ outline: []
 schema: off-schema
 body: <span style="font-size:abc; color:abc; background-color:abc">x</span>
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -819,7 +818,7 @@ outline: []
 schema: off-schema
 body: <span style="font-size:false; color:false; background-color:false">x</span>
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -832,7 +831,7 @@ outline: []
 schema: off-schema
 body: <span style="font-size:true; color:true; background-color:true">x</span>
 warnings: false
-effect: STYLE_OMITTED|/content/0/content/0/marks/3|Visual formatting omitted
+diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/0/marks/3|Visual mark 'border' omitted from the output.|{type=border}
 unresolved: []
 pageIds: []
 externalUrls: []

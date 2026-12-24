@@ -151,7 +151,7 @@ if (result.hasWarnings()) {
 }
 ```
 
-`hasWarnings()` reports warnings only. Check `isSuccess()` before consuming output. Inspect `effects()` for supported conversion changes and `unresolved()` for missing dependencies.
+Check `isSuccess()` before consuming output. `hasWarnings()` reports lost content and missing dependencies; cosmetic loss, such as an omitted text color, is an `INFO` diagnostic. See [Results and diagnostics](./guide.md#results-and-diagnostics).
 
 `result.metadata()` exposes references, attachments, excerpts, and the heading outline. `result.unresolved()` lists resolver lookups that stayed unresolved during this render.
 

@@ -12,13 +12,13 @@ import static dev.nthings.adf4j.ast.Adf.table;
 import static dev.nthings.adf4j.ast.Adf.tableCell;
 import static dev.nthings.adf4j.ast.Adf.tableRow;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.metadata.AttachmentReference;
 import dev.nthings.adf4j.options.PageTreeEntry;
-import dev.nthings.adf4j.result.ConversionEffect;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.List;
@@ -63,12 +63,10 @@ class WorkflowTests {
     var result = AdfToMarkdown.with(options).convert(doc);
     assertThat(result.isSuccess()).isTrue();
     assertThat(result.diagnostics())
-        .singleElement()
-        .satisfies(
-            d -> {
-              assertThat(d.code()).isEqualTo(Diagnostic.Code.CALLBACK_FAILED);
-              assertThat(d.paths()).containsExactly("/content/0/content/0");
-            });
+        .extracting(Diagnostic::code, Diagnostic::path)
+        .containsExactly(
+            tuple(Diagnostic.Code.CALLBACK_FAILED, "/content/0/content/0"),
+            tuple(Diagnostic.Code.MEDIA_UNRESOLVED, "/content/0/content/0"));
     assertThat(result.unresolved())
         .singleElement()
         .satisfies(
@@ -99,7 +97,7 @@ class WorkflowTests {
     var result = converter.convert(doc);
     assertThat(result.body()).isEqualTo("Report unavailable");
     assertThat(result.unresolved().isEmpty()).isTrue();
-    assertThat(result.effects()).isEmpty();
+    assertThat(result.diagnostics()).isEmpty();
     assertThat(converter.analyze(doc).metadata().referencedFileIds()).containsExactly("file-1");
   }
 
@@ -123,12 +121,13 @@ class WorkflowTests {
             | ------ |
             | first  |
             | second |""");
-    assertThat(result.effects())
+    assertThat(result.diagnostics())
         .singleElement()
         .satisfies(
-            e -> {
-              assertThat(e.kind()).isEqualTo(ConversionEffect.Kind.STRUCTURE_CHANGED);
-              assertThat(e.path()).isEqualTo("/content/0");
+            d -> {
+              assertThat(d.code()).isEqualTo(Diagnostic.Code.TABLE_RESTRUCTURED);
+              assertThat(d.impact()).isEqualTo(Diagnostic.Impact.STRUCTURE_CHANGED);
+              assertThat(d.path()).isEqualTo("/content/0");
             });
   }
 
@@ -162,8 +161,12 @@ class WorkflowTests {
         .extracting(UnresolvedResource::reason)
         .containsExactly(
             UnresolvedResource.Reason.CALLBACK_FAILED, UnresolvedResource.Reason.NO_ANSWER);
+    // The titles still render, so an unresolved page leaves no gap in the output.
     assertThat(result.diagnostics())
-        .singleElement()
-        .satisfies(d -> assertThat(d.paths()).containsExactly("/content/0"));
+        .extracting(Diagnostic::code, Diagnostic::impact, Diagnostic::path)
+        .containsExactly(
+            tuple(Diagnostic.Code.CALLBACK_FAILED, Diagnostic.Impact.NONE, "/content/0"),
+            tuple(Diagnostic.Code.PAGE_UNRESOLVED, Diagnostic.Impact.NONE, "/content/0"),
+            tuple(Diagnostic.Code.PAGE_UNRESOLVED, Diagnostic.Impact.NONE, "/content/0"));
   }
 }

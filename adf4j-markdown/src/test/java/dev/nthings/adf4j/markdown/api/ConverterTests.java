@@ -96,7 +96,7 @@ class ConverterTests {
         .satisfies(
             issue -> {
               assertThat(issue.code()).isEqualTo(Diagnostic.Code.INVALID_ROOT_NODE);
-              assertThat(issue.paths()).containsExactly("/type");
+              assertThat(issue.path()).isEqualTo("/type");
             });
   }
 

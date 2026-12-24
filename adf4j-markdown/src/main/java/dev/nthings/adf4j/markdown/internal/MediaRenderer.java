@@ -9,6 +9,7 @@ import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.AttachmentReferences;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.result.Diagnostic.Impact;
 import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.ArrayList;
 import org.jspecify.annotations.Nullable;
@@ -66,7 +67,7 @@ final class MediaRenderer {
                 media.id(),
                 context.path(),
                 placeholder,
-                "Media URL unresolved");
+                Impact.PLACEHOLDER);
     var destination = resolvedSource != null ? resolvedSource : placeholder;
 
     // Non-images (PDF, video, archive, …) become links; an image embed breaks.

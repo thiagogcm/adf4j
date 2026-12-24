@@ -36,7 +36,7 @@ import { loadAdf4j } from "@nthings.dev/adf4j-wasm";
 const adf4j = await loadAdf4j();
 adf4j.version(); // adf4j version string
 adf4j.convert(adfJsonString, { context: { title: "Page title" } });
-// -> { ok, body, hasWarnings, diagnostics, metadata, effects, unresolved, error? }
+// -> { ok, body, hasWarnings, diagnostics, metadata, unresolved, error? }
 ```
 
 In Vite, add the shipped plugin (or set `optimizeDeps.exclude: ['@nthings.dev/adf4j-wasm']`) so the `.wasm` survives dependency pre-bundling:

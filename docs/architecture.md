@@ -5,7 +5,7 @@ This document describes adf4j internals for contributors and advanced integrator
 ## Design goals
 
 1. **Correct GFM output:** Prefer valid GitHub-Flavored Markdown. Use HTML, placeholders, or diagnostics when GFM cannot express the ADF construct.
-2. **Visible loss:** Separate diagnostics, conversion effects, and missing output dependencies.
+2. **Visible loss:** Report each occurrence once, with its cause, its position, and what it did to the output.
 3. **Safe defaults:** Treat ADF as untrusted input. Bound parser depth, sanitize URL schemes, and isolate callback failures.
 4. **Small public API:** Export a focused JPMS surface and keep implementation packages internal.
 5. **Cheap converters:** A converter is immutable and holds only its options, so binding one per document costs nothing. The pipeline behind it is process-wide and stateless.
@@ -57,7 +57,7 @@ Only the three library artifacts are published to Maven Central. `adf4j-markdown
 | `dev.nthings.adf4j.ast` | Public AST records. |
 | `dev.nthings.adf4j.markdown` | `AdfToMarkdown`, `ConversionOptions`, `MarkdownOptions`, `MarkdownResult`, `TableFallback`, and the Markdown-valued hooks `ExcerptResolver` and `ExtensionRenderer`. |
 | `dev.nthings.adf4j.options` | Renderer-neutral `UnknownNodePolicy`, `DocumentContext`, `ResourceResolvers`, and the resolver hooks. |
-| `dev.nthings.adf4j.result` | `ConversionResult`, `ParseResult`, `Diagnostic`, `UnresolvedResource`, `AnalysisResult`, `ValidationResult`, `ConversionEffect`, `AdfException`. |
+| `dev.nthings.adf4j.result` | `ConversionResult`, `ParseResult`, `Diagnostic`, `UnresolvedResource`, `AnalysisResult`, `ValidationResult`, `AdfException`. |
 | `dev.nthings.adf4j.metadata` | `ContentMetadata` and reference records, including `AttachmentReference`. |
 | `dev.nthings.adf4j.validation` | `AdfValidation` and the bundled ADF schema. |
 
@@ -93,7 +93,7 @@ Phases:
 | --- | --- | --- |
 | Parse | `AdfParsingService` | `AdfDocument` plus parse diagnostics. |
 | Analyze | `AdfDocumentAnalyzer` | Heading outline, `ContentMetadata`, lossiness diagnostics. |
-| Render | `AdfRenderer` | Markdown body, unresolved resources, effects, and render diagnostics. |
+| Render | `AdfRenderer` | Markdown body, unresolved resources, and render diagnostics. |
 
 Analysis precedes rendering because rendering can depend on global document facts. A table-of-contents macro needs all headings, and heading anchors must be unique before the first rendered line.
 
@@ -194,14 +194,14 @@ The AST stays product-neutral. Page links are decided in one place, `ConfluenceS
 
 ## Phase 3: Rendering
 
-Shared rendering contracts live in `internal.render` (`AdfDocumentRenderer`, `RenderEnvironment`, `RenderEvents`, `MacroDiagnostics`); a backend returns only its body, and the pipeline reads diagnostics, unresolved lookups, and effects from `RenderEvents`, while the Markdown backend lives in `markdown.internal`. `MarkdownAdfRenderer` walks the AST with the precomputed heading outline and active `ConversionOptions`. It is stateless, and each call gets a fresh `RenderSession`.
+Shared rendering contracts live in `internal.render` (`AdfDocumentRenderer`, `RenderEnvironment`, `RenderEvents`); a backend returns only its body, and the pipeline reads diagnostics and unresolved lookups from `RenderEvents`, while the Markdown backend lives in `markdown.internal`. `MarkdownAdfRenderer` walks the AST with the precomputed heading outline and active `ConversionOptions`. It is stateless, and each call gets a fresh `RenderSession`.
 
 Key state:
 
 - `RenderEnvironment` is the renderer-neutral bundle built by `AdfPipeline`: heading outline, `DocumentContext`, `UnknownNodePolicy`, `AttachmentInventory`, `ResourceResolver`, and `RenderEvents`.
 - `RenderSession` wraps `RenderEnvironment` with Markdown-specific state: `MarkdownOptions`, `MarkdownHooks`, and `MarkdownWriter`.
 - `RenderContext(session, site, path)` is the immutable cursor. It holds the session, the `InlineSite` (`BODY`, `GFM_CELL`, `HTML_CELL`, or `HEADING`) that changes on descent and decides escaping and hard-break form, and the JSON Pointer of the node being rendered. The per-render `ResourceResolver` memoizes excerpt answers and cuts excerpt cycles. Renderers descend through `children` and `at`, which take each pointer from the child's index in its parent's `content`, so every report locates content by position, never by object identity.
-- `RenderEvents` collects what the render reports: callback failures, effects in document order, unresolved dependencies, and the lossiness of each position it observes, counted once however often the renderers reach it.
+- `RenderEvents` collects what the render reports: one diagnostic per occurrence, in rendering order, and the unresolved dependencies among them.
 - `MarkdownHooks` wraps the Markdown-valued caller hooks (`ExcerptResolver`, `ExtensionRenderer`); renderer-neutral lookups live in `ResourceResolver`. Renderers record what stays unresolved after every fallback.
 - `MarkdownWriter` binds the `MarkdownText` operations to the render's `escapeParentheses` value.
 
@@ -251,16 +251,12 @@ adf4j reports most problems as data:
 | Type | Carries |
 | --- | --- |
 | `ParseResult` | Parsed document or `null`, parse diagnostics, `isSuccess()`. |
-| `MarkdownResult` | Body, metadata, diagnostics, effects, and unresolved resources. |
-| `Diagnostic` | Code, message, optional cause. The code fixes the severity. |
+| `MarkdownResult` | Body, metadata, diagnostics, and unresolved resources. |
+| `Diagnostic` | Code, impact, one path, message, details, optional cause. The code fixes the severity. |
 
-Severity meanings:
+The [reference](./reference.md#diagnostics) defines every code, severity, and impact.
 
-- `INFO`: non-lossy note.
-- `WARNING`: content changed or dropped.
-- `ERROR`: conversion failed or produced an empty body.
-
-`MarkdownResult.hasWarnings()` reports warnings independently of success. Render events collect conversion effects and unresolved dependencies. `UnknownNodePolicy.FAIL` returns a failed result; the internal abort is caught at the pipeline boundary.
+`Diagnostic` is an interface whose only implementation, `internal.DiagnosticRecord`, belongs to the library, so new facts can join it without breaking callers. `CallbackTracker` reports failures into the same list as the renderers, so a failure precedes the unresolved dependency it caused. `UnknownNodePolicy.FAIL` returns a failed result; the internal abort is caught at the pipeline boundary.
 
 ## Concurrency and lifecycle
 

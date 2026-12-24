@@ -2,8 +2,7 @@
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -16,8 +15,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -30,8 +28,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -44,8 +41,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -58,8 +54,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -72,8 +67,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -86,8 +80,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -100,8 +93,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -114,8 +106,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -128,8 +119,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mystery' dropped from the output.|{type=mystery}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -142,8 +132,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0/content/0]|{}
-effect: CONTENT_DROPPED|/content/0/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Unknown node 'extension' dropped from the output.|{type=extension}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -156,8 +145,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'inlineCard' dropped from the output.|{type=inlineCard}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -170,8 +158,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'inlineExtension' dropped from the output.|{type=inlineExtension}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -184,8 +171,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0/content/0]|{}
-effect: CONTENT_DROPPED|/content/0/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Unknown node 'media' dropped from the output.|{type=media}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -198,8 +184,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0/content/0]|{}
-effect: CONTENT_DROPPED|/content/0/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0/content/0|Unknown node 'paragraph' dropped from the output.|{type=paragraph}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -212,8 +197,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'text' dropped from the output.|{type=text}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -226,8 +210,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'text' dropped from the output.|{type=text}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -240,8 +223,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node '1.0E8' dropped from the output.|{type=1.0E8}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -254,8 +236,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Untyped node dropped from the output.|{type=}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -268,8 +249,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node '5' dropped from the output.|{type=5}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -282,8 +262,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Untyped node dropped from the output.|{type=}
 unresolved: []
 pageIds: []
 externalUrls: []
@@ -296,8 +275,7 @@ outline: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|1 unsupported node(s) dropped from the output.|[/content/0]|{}
-effect: CONTENT_DROPPED|/content/0|Unknown node dropped
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node 'mysteryBlock' dropped from the output.|{type=mysteryBlock}
 unresolved: []
 pageIds: []
 externalUrls: []

@@ -33,6 +33,7 @@ import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.HeadingReference;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.PageTreeEntry;
+import dev.nthings.adf4j.result.Diagnostic.Impact;
 import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.ArrayList;
 import java.util.List;
@@ -118,12 +119,25 @@ final class MacroRenderer {
   }
 
   private String extensionFallback(AdfExtension node, RenderContext context, boolean atLineStart) {
-    var text = node.text();
-    if (text != null && !text.isBlank()) {
-      // Attribute text escapes like literal text.
-      return context.session().writer().text(text, atLineStart);
+    var text = authoredText(node, context, atLineStart);
+    if (text != null) {
+      return text;
     }
     context.session().events().unsupportedExtension(node, context.path());
+    return extensionPlaceholder(node, context);
+  }
+
+  // The fallback text the document carries for this extension, or null.
+  private @Nullable String authoredText(
+      AdfExtension node, RenderContext context, boolean atLineStart) {
+    var text = node.text();
+    // Attribute text escapes like literal text.
+    return text == null || text.isBlank()
+        ? null
+        : context.session().writer().text(text, atLineStart);
+  }
+
+  private String extensionPlaceholder(AdfExtension node, RenderContext context) {
     return context.session().writer().label(AdfText.extensionPlaceholder(node));
   }
 
@@ -167,7 +181,7 @@ final class MacroRenderer {
                 reference.root(),
                 context.path(),
                 fallback,
-                "Page tree unresolved");
+                Impact.PLACEHOLDER);
     return expanded != null ? expanded : fallback;
   }
 
@@ -207,7 +221,8 @@ final class MacroRenderer {
                     pageNodeId,
                     context.path(),
                     label,
-                    null);
+                    // The title still names the page; an untitled entry disappears.
+                    label.isEmpty() ? Impact.CONTENT_DROPPED : Impact.NONE);
     if (href != null) {
       return context.session().writer().link(label.isEmpty() ? href : label, href);
     }
@@ -244,7 +259,7 @@ final class MacroRenderer {
                 reference.page(),
                 context.path(),
                 fallback,
-                "Excerpt unresolved");
+                Impact.PLACEHOLDER);
     return resolved != null ? resolved : fallback;
   }
 
@@ -275,7 +290,8 @@ final class MacroRenderer {
       AdfExtension node, RenderContext context, boolean atLineStart) {
     var attachments = context.session().attachments();
     if (!attachments.isKnown()) {
-      var fallback = extensionFallback(node, context, atLineStart);
+      var text = authoredText(node, context, atLineStart);
+      var fallback = text != null ? text : extensionPlaceholder(node, context);
       context
           .session()
           .events()
@@ -285,7 +301,7 @@ final class MacroRenderer {
               context.path(),
               UnresolvedResource.Reason.MISSING_INVENTORY,
               fallback,
-              null);
+              text != null ? Impact.NONE : Impact.PLACEHOLDER);
       return fallback;
     }
     var writer = context.session().writer();
@@ -341,7 +357,7 @@ final class MacroRenderer {
                   ? UnresolvedResource.Reason.NO_ANSWER
                   : UnresolvedResource.Reason.MISSING_INVENTORY,
               fallback,
-              "Attachment unavailable");
+              Impact.PLACEHOLDER);
       return fallback;
     }
     return writer.link(label, resolveAttachment(attachmentReference, context));
@@ -361,7 +377,7 @@ final class MacroRenderer {
                 reference.fileId(),
                 context.path(),
                 fallback,
-                "Attachment URL unresolved");
+                Impact.PLACEHOLDER);
     return resolved != null ? resolved : fallback;
   }
 
