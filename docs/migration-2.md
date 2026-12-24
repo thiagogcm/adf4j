@@ -108,11 +108,15 @@ Java exceptions remain available through `cause()` but never enter JSON output. 
 | `validate -f json` returning `valid` | `ok`, `hasWarnings`, `diagnostics`, and `error` on failure. |
 | `macro` in JSON output as `pagetree` or `children` | `PAGETREE` or `CHILDREN`, like every other enum value. |
 | `--page-url` and `--page-map` dropping the fragment of a link | The fragment is kept, unless the destination has its own. |
+| `--page-tree-map` with `{ "pagetree": { "<root>": [{ "depth", "title", "pageNodeId" }] } }` | `[{ "macro": "PAGETREE", "root": "<root>", "entries": [{ "depth", "title", "pageId" }] }]`. Leave `root` out where it was `""`. |
+| `--excerpt-map` with `[{ "page", "name", "markdown" }]` | `[{ "page", "excerptName", "markdown" }]` |
+| `--extension-map` with `[{ "type", "key", "template" }]` | `[{ "extensionType", "extensionKey", "template" }]` |
+| Numbers as text in map files, such as `"title": 7` | Strings, such as `"title": "7"`. `depth` is a number. |
 | Conversion JSON rendering excerpts a second time | Source excerpt names are included in metadata. The body contains the rendered document. |
 
-`convert -f json` returns `ok`, `body`, `hasWarnings`, `diagnostics`, `metadata`, `unresolved`, and `error` on failure. Content failures still produce JSON and exit 3. Quality gates exit 4 and retain the output for inspection.
+`convert -f json` returns `$schema`, `ok`, `body`, `hasWarnings`, `diagnostics`, `metadata`, `unresolved`, and `error` on failure. Content failures still produce JSON and exit 3. Quality gates exit 4 and retain the output for inspection.
 
-Use `--config config.json` for portable rendering policy and document context. Explicit flags override supplied values; positive boolean flags enable their feature. Set booleans to false in the configuration when needed.
+Use `--config config.json` for everything that the flags of `convert` say about rendering, resolvers, and the document. Each flag [replaces one key](reference.md#resolver-flags) of the configuration. A flag without a value only turns its feature on, so set a boolean to `false` in the configuration.
 
 ```json
 {
@@ -137,7 +141,7 @@ The reference describes the [configuration](reference.md#portable-configuration)
 
 ## JavaScript and TypeScript
 
-The second argument is now configuration with `markdown` and `context` sections. `analyze` is available for planning fetches before conversion. Result types discriminate on `ok`; a failure always has `error`, and a failed conversion has an empty body.
+The second argument is now the [portable configuration](reference.md#portable-configuration), with `markdown`, `resolvers`, and `context` sections. `analyze` is available for planning fetches before conversion. Result types discriminate on `ok`; a failure always has `error`, and a failed conversion has an empty body.
 
 ```js
 const config = {

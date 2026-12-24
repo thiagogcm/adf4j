@@ -6,9 +6,46 @@ export interface Adf4jAttachmentEntry {
   downloadUrl?: string | null;
 }
 
+/** URLs for one kind of resource. A URL in `urls` wins over the template, unless it is blank. */
+export interface Adf4jUrlLookup {
+  /** URL by resource id. */
+  urls?: Record<string, string | null> | null;
+  /** URL for the others. Its placeholders are filled with percent-encoded values. */
+  template?: string | null;
+}
+
 /**
- * Portable configuration: unknown-node policy, Markdown options, and document context. `null` counts
- * as an absent key.
+ * Answers for what the document only points to. In each list the first match answers. `excerpts` and
+ * `extensions` insert their Markdown as it is, without sanitization.
+ */
+export interface Adf4jResolvers {
+  files?: {
+    /** Media nodes. Placeholders: `{id}`, `{collection}`, `{localId}`. */
+    media?: Adf4jUrlLookup | null;
+    /** Attachment macros. Placeholders: `{fileId}`, `{title}`. */
+    attachments?: Adf4jUrlLookup | null;
+  } | null;
+  /** Links to other pages. Placeholder: `{pageId}`. */
+  pageLinks?: Adf4jUrlLookup | null;
+  /** The pages that a macro lists. Leave `root` out for a macro that names none. */
+  pageTrees?:
+    | {
+        macro: 'PAGETREE' | 'CHILDREN';
+        root?: string | null;
+        entries: { depth?: number | null; title: string; pageId?: string | null }[];
+      }[]
+    | null;
+  /** The content of `excerpt-include` macros. Leave `excerptName` out for the unnamed excerpt. */
+  excerpts?: { page: string; excerptName?: string | null; markdown: string }[] | null;
+  /** Markdown for extensions, where each `{name}` becomes the macro parameter of that name. */
+  extensions?:
+    | { extensionType?: string | null; extensionKey: string; template: string }[]
+    | null;
+}
+
+/**
+ * Portable configuration: unknown-node policy, Markdown options, resolvers, and document context.
+ * `null` counts as an absent key.
  */
 export interface Adf4jConfig {
   /** The URL or path of `conversion-options.schema.json`, for editors. */
@@ -21,6 +58,7 @@ export interface Adf4jConfig {
     collapseHardBreaks?: boolean | null;
     escapeParentheses?: boolean | null;
   } | null;
+  resolvers?: Adf4jResolvers | null;
   context?: {
     title?: string | null;
     /** Absent means unknown; an empty array is an authoritative empty inventory. */

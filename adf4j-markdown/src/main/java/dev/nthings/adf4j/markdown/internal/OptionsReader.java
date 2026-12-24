@@ -1,10 +1,14 @@
 package dev.nthings.adf4j.markdown.internal;
 
+import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.TableFallback;
+import dev.nthings.adf4j.metadata.PageTreeMacro;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.DocumentContext;
+import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -30,7 +34,7 @@ public final class OptionsReader {
 
   private static ConversionOptions options(OptionValue root) {
     var defaults = ConversionOptionsRecord.DEFAULTS;
-    var object = root.object("$schema", "unknownNodes", "markdown", "context");
+    var object = root.object("$schema", "unknownNodes", "markdown", "resolvers", "context");
     object.read("$schema", null, OptionValue::string);
     return new ConversionOptionsRecord(
         object.read(
@@ -38,6 +42,7 @@ public final class OptionsReader {
             defaults.unknownNodes(),
             value -> value.constant(UnknownNodePolicy.values())),
         object.read("markdown", defaults.markdown(), OptionsReader::markdown),
+        object.read("resolvers", defaults.resolvers(), OptionsReader::resolvers),
         object.read("context", defaults.context(), OptionsReader::context));
   }
 
@@ -59,6 +64,68 @@ public final class OptionsReader {
         object.read("htmlVisualMarks", defaults.htmlVisualMarks(), OptionValue::bool),
         object.read("collapseHardBreaks", defaults.collapseHardBreaks(), OptionValue::bool),
         object.read("escapeParentheses", defaults.escapeParentheses(), OptionValue::bool));
+  }
+
+  private static ConfiguredResolvers resolvers(OptionValue value) {
+    var defaults = ConfiguredResolvers.NONE;
+    var object = value.object("files", "pageLinks", "pageTrees", "excerpts", "extensions");
+    return new ConfiguredResolvers(
+        object.read("files", defaults.files(), OptionsReader::files),
+        object.read("pageLinks", defaults.pageLinks(), pages -> urls(pages, "pageId")),
+        object.read(
+            "pageTrees", defaults.pageTrees(), list -> list.elements(OptionsReader::pageTree)),
+        object.read("excerpts", defaults.excerpts(), list -> list.elements(OptionsReader::excerpt)),
+        object.read(
+            "extensions", defaults.extensions(), list -> list.elements(OptionsReader::extension)));
+  }
+
+  private static ConfiguredResolvers.Files files(OptionValue value) {
+    var defaults = ConfiguredResolvers.Files.NONE;
+    var object = value.object("media", "attachments");
+    return new ConfiguredResolvers.Files(
+        object.read("media", defaults.media(), media -> urls(media, "id", "collection", "localId")),
+        object.read(
+            "attachments",
+            defaults.attachments(),
+            attachments -> urls(attachments, "fileId", "title")));
+  }
+
+  private static UrlLookup urls(OptionValue value, String... placeholders) {
+    var object = value.object("urls", "template");
+    return new UrlLookup(
+        object.read("urls", Map.of(), urls -> urls.entries(OptionValue::string)),
+        object.read("template", null, template -> template.template(placeholders)));
+  }
+
+  private static ConfiguredResolvers.PageTree pageTree(OptionValue value) {
+    var object = value.object("macro", "root", "entries");
+    return new ConfiguredResolvers.PageTree(
+        object.required("macro").constant(PageTreeMacro.values()),
+        Strings.trimToNull(object.read("root", null, OptionValue::string)),
+        object.required("entries").elements(OptionsReader::pageTreeEntry));
+  }
+
+  private static PageTreeEntry pageTreeEntry(OptionValue value) {
+    var object = value.object("depth", "title", "pageId");
+    return PageTreeEntry.of(
+            object.read("depth", 0, OptionValue::count), object.required("title").string())
+        .withPageId(object.read("pageId", null, OptionValue::string));
+  }
+
+  private static ConfiguredResolvers.Excerpt excerpt(OptionValue value) {
+    var object = value.object("page", "excerptName", "markdown");
+    return new ConfiguredResolvers.Excerpt(
+        object.required("page").text().strip(),
+        Strings.trimToNull(object.read("excerptName", null, OptionValue::string)),
+        object.required("markdown").string());
+  }
+
+  private static ConfiguredResolvers.Extension extension(OptionValue value) {
+    var object = value.object("extensionType", "extensionKey", "template");
+    return new ConfiguredResolvers.Extension(
+        object.read("extensionType", null, OptionValue::string),
+        object.required("extensionKey").text(),
+        object.required("template").string());
   }
 
   private static DocumentContext context(OptionValue value) {

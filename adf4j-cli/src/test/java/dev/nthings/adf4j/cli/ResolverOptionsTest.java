@@ -48,7 +48,9 @@ class ResolverOptionsTest {
   void unknownPlaceholderForFlagIsAUsageError() {
     var result = convert(MEDIA_DOC, "--media-url", "https://cdn/{pageId}");
     assertThat(result.exitCode()).isEqualTo(ExitCodes.USAGE);
-    assertThat(result.err()).contains("unknown placeholder '{pageId}'");
+    assertThat(result.err())
+        .contains("--media-url: ")
+        .contains("resolvers.files.media.template has the unknown placeholder {pageId}");
   }
 
   @Test
@@ -134,90 +136,118 @@ class ResolverOptionsTest {
       delimiter = '|',
       quoteCharacter = '`',
       value = {
-        "--media-map      | {\"f1\":{\"a\":1}}                                  | 'f1'",
-        "--media-map      | {\"f1\":[1]}                                        | 'f1'",
-        "--media-map      | [1]                                                 | JSON object",
-        "--attachment-map | {\"f1\":{\"a\":1}}                                  | 'f1'",
-        "--page-map       | {\"p1\":{\"a\":1}}                                  | 'p1'",
-        "--excerpt-map    | [{\"page\":{\"a\":1}}]                                | 'page'",
-        "--excerpt-map    | [{\"page\":\"p\",\"name\":[]}]                        | 'name'",
-        "--excerpt-map    | [1]                                                 | JSON object",
-        "--excerpt-map    | {}                                                  | JSON array",
-        "--extension-map  | [{\"key\":\"k\",\"template\":{}}]                       | 'template'",
-        "--extension-map  | [{\"key\":\"k\",\"bogus\":1}]                           | 'bogus'",
-        "--attachments    | {}                                                  | must be an array",
-        "--attachments    | [\"x\"]                                               | must be an object",
-        "--attachments    | [{\"title\":\"no file id\"}]                            | fileId is required",
-        "--attachments    | [{\"fileId\":\"f\",\"title\":[]}]                       | attachments[0].title must be a string",
-        "--page-tree-map  | []                                                  | JSON object",
-        "--page-tree-map  | {\"bogus\":{}}                                        | 'bogus'",
-        "--page-tree-map  | {\"pagetree\":[]}                                     | JSON object",
-        "--page-tree-map  | {\"pagetree\":{\"r\":{}}}                               | JSON array",
-        "--page-tree-map  | {\"pagetree\":{\"r\":[1]}}                              | JSON object",
-        "--page-tree-map  | {\"pagetree\":{\"r\":[{\"bogus\":1}]}}                    | 'bogus'",
-        "--page-tree-map  | {\"pagetree\":{\"r\":[{\"depth\":\"x\"}]}}                  | 'depth'",
-        "--page-tree-map  | {\"children\":{\"r\":[{\"depth\":1.5}]}}                  | 'depth'",
-        "--page-tree-map  | {\"children\":{\"r\":[{\"depth\":{}}]}}                   | 'depth'",
-        "--page-tree-map  | {\"children\":{\"r\":[{\"title\":{\"a\":1}}]}}             | 'title'",
+        "--media-map      | {\"f1\":{\"a\":1}}             | files.media.urls.f1 must be a string",
+        "--media-map      | {\"f1\":1}                   | files.media.urls.f1 must be a string",
+        "--media-map      | [1]                          | files.media.urls must be an object",
+        "--attachment-map | {\"f1\":[]}                  | files.attachments.urls.f1 must be a string",
+        "--page-map       | {\"p1\":{}}                  | pageLinks.urls.p1 must be a string",
+        "--excerpt-map    | {}                           | excerpts must be an array",
+        "--excerpt-map    | [{\"markdown\":\"\"}]          | excerpts[0].page is required",
+        "--extension-map  | [{\"bogus\":1}]              | unknown key resolvers.extensions[0].bogus",
+        "--attachments    | {}                           | attachments must be an array",
+        "--attachments    | [{\"title\":\"no file id\"}]   | attachments[0].fileId is required",
+        "--page-tree-map  | {}                           | pageTrees must be an array",
+        "--page-tree-map  | [{\"macro\":\"pagetree\"}]     | pageTrees[0].macro must be one of PAGETREE, CHILDREN",
       })
   void badMapFilesAreUsageErrors(String flag, String content, String named, @TempDir Path dir) {
     var map = write(dir, "map.json", content);
     var result = convert(SIMPLE_DOC, flag, map.toString());
     assertThat(result.exitCode()).isEqualTo(ExitCodes.USAGE);
-    assertThat(result.err()).contains(flag).contains(named).doesNotContain("internal error");
+    assertThat(result.err())
+        .contains("error: " + flag + ": Invalid configuration: ")
+        .contains(named);
     assertThat(result.out()).isEmpty();
   }
 
   @Test
-  void numericScalarsStayAllowed(@TempDir Path dir) {
-    var media = write(dir, "media.json", "{\"FILE_ID\":12345}");
-    assertThat(convert(MEDIA_DOC, "--media-map", media.toString()).out())
-        .isEqualTo("[12345](12345)");
-
-    var tree =
-        write(
-            dir,
-            "tree.json",
-            "{\"pagetree\":{\"\":[{\"depth\":\"1\",\"title\":7},{\"depth\":2,\"title\":8}]}}");
-    var doc =
-        """
-        {"type":"doc","version":1,"content":[{"type":"extension","attrs":{
-          "extensionType":"com.atlassian.confluence.macro.core","extensionKey":"pagetree"}}]}
-        """;
-    assertThat(convert(doc, "--page-tree-map", tree.toString()).out())
-        .isEqualTo(
-            """
-            - 7
-              - 8""");
-  }
-
-  @Test
-  void excerptMapInsertsMarkdownForTheIncludesItLists(@TempDir Path dir) {
-    var include =
+  void eachMapFileHoldsTheValueOfItsKey(@TempDir Path dir) {
+    var macro =
         """
         {"type":"extension","attrs":{
-          "extensionType":"com.atlassian.confluence.macro.core","extensionKey":"excerpt-include",
-          "parameters":{"macroParams":{"":{"value":" Notices "}%s}}}}""";
+          "extensionType":"com.atlassian.confluence.macro.core","extensionKey":"%s",
+          "parameters":{"macroParams":{%s}}}}""";
     var doc =
         """
         {"type":"doc","version":1,"content":[%s,%s,%s]}
         """
             .formatted(
-                include.formatted(""),
-                include.formatted(",\"name\":{\"value\":\"summary\"}"),
-                include.formatted(",\"name\":{\"value\":\"missing\"}"));
-    var map =
+                macro.formatted("pagetree", ""),
+                macro.formatted("excerpt-include", "\"\":{\"value\":\"Notices\"}"),
+                macro.formatted("banner", "\"text\":{\"value\":\"Hi\"}"));
+    var pages = write(dir, "pages.json", "{\"1\":\"one.md\"}");
+    var trees =
         write(
             dir,
-            "ex.json",
+            "trees.json",
             """
-            [{"page":"Notices","name":null,"markdown":"**whole**"},
-             {"page":"Notices","name":"summary","markdown":"_short_"}]
+            [{"macro":"PAGETREE","entries":[{"title":"One","pageId":"1"}]}]
             """);
+    var excerpts =
+        write(dir, "excerpts.json", "[{\"page\":\"Notices\",\"markdown\":\"**whole**\"}]");
+    var extensions =
+        write(dir, "extensions.json", "[{\"extensionKey\":\"banner\",\"template\":\"> {text}\"}]");
 
-    assertThat(convert(doc, "--excerpt-map", map.toString()).out().lines())
-        .containsExactly(
-            "**whole**", "", "_short_", "", "\\[Excerpt include: Notices / missing\\]");
+    var result =
+        convert(
+            doc,
+            "--page-map",
+            pages.toString(),
+            "--page-tree-map",
+            trees.toString(),
+            "--excerpt-map",
+            excerpts.toString(),
+            "--extension-map",
+            extensions.toString());
+
+    assertThat(result.out().lines())
+        .containsExactly("- [One](one.md)", "", "**whole**", "", "> Hi");
+  }
+
+  @Test
+  void aFlagReplacesOneKeyOfTheConfigurationFile(@TempDir Path dir) {
+    var config =
+        write(
+            dir,
+            "config.json",
+            """
+            {"markdown":null,
+             "resolvers":{"files":{"media":{"urls":{"FILE_ID":"listed"},"template":"old/{id}"}}}}
+            """);
+    var empty = write(dir, "empty.json", "{}");
+
+    assertThat(convert(MEDIA_DOC, "--config", config.toString(), "--media-url", "new/{id}").out())
+        .isEqualTo("[listed](listed)");
+    assertThat(
+            convert(
+                    MEDIA_DOC,
+                    "--config",
+                    config.toString(),
+                    "--media-map",
+                    empty.toString(),
+                    "--image-size")
+                .out())
+        .isEqualTo("[FILE_ID](old/FILE_ID)");
+  }
+
+  @Test
+  void aMistakeInTheConfigurationFileIsReportedEvenWhereAFlagReplacesIt(@TempDir Path dir) {
+    var config =
+        write(dir, "config.json", "{\"resolvers\":{\"pageLinks\":{\"template\":\"{id}\"}}}");
+
+    var result = convert(SIMPLE_DOC, "--config", config.toString(), "--page-url", "{pageId}");
+
+    assertThat(result.exitCode()).isEqualTo(ExitCodes.USAGE);
+    assertThat(result.err()).contains("--config: ").contains("resolvers.pageLinks.template");
+  }
+
+  @Test
+  void anEmptyMapFileIsAUsageErrorAndAnEmptyConfigurationIsTheDefaults(@TempDir Path dir) {
+    var empty = write(dir, "empty.json", " ").toString();
+
+    var map = convert(SIMPLE_DOC, "--media-map", empty);
+    assertThat(map.exitCode()).isEqualTo(ExitCodes.USAGE);
+    assertThat(map.err()).contains("invalid JSON in --media-map file").contains("empty");
+    assertThat(convert(SIMPLE_DOC, "--config", empty, "--title", "T").out()).startsWith("# T");
   }
 
   @Test

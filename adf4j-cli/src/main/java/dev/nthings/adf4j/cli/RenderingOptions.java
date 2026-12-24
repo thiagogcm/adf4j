@@ -1,9 +1,10 @@
 package dev.nthings.adf4j.cli;
 
+import java.util.Locale;
 import org.aesh.command.option.Option;
 import org.jspecify.annotations.Nullable;
 
-/// Rendering options of `convert`, via `@Mixin`. A `null` keeps the library default.
+/// Rendering options of `convert`, via `@Mixin`.
 final class RenderingOptions {
 
   @Option(
@@ -51,4 +52,19 @@ final class RenderingOptions {
       description = "Table shape for non-GFM tables (default: gfm-empty-header)",
       allowedValues = {"gfm-promote-first-row", "gfm-empty-header", "html"})
   @Nullable String tableFallback;
+
+  void applyTo(CliConfig config) {
+    config.set("--title", "/context/title", title);
+    config.enable("--collapse-hard-breaks", "/markdown/collapseHardBreaks", collapseHardBreaks);
+    config.enable("--escape-parentheses", "/markdown/escapeParentheses", escapeParentheses);
+    config.enable("--image-size", "/markdown/imageSizeAttributes", imageSize);
+    config.enable("--html-visual-marks", "/markdown/htmlVisualMarks", htmlVisualMarks);
+    config.set("--unknown-nodes", "/unknownNodes", constantName(unknownNodes));
+    config.set("--table-fallback", "/markdown/tableFallback", constantName(tableFallback));
+  }
+
+  // `preserve-raw` stands for the constant `PRESERVE_RAW`.
+  private static @Nullable String constantName(@Nullable String value) {
+    return value == null ? null : value.toUpperCase(Locale.ROOT).replace('-', '_');
+  }
 }

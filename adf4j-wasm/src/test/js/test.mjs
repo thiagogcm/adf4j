@@ -207,6 +207,16 @@ for (const [config, message] of [
   });
 }
 
+check('configured resolvers answer for page links', () => {
+  const href = 'https://x.atlassian.net/wiki/spaces/S/pages/123/T#Plan';
+  const link = { type: 'text', text: 'plan', marks: [{ type: 'link', attrs: { href } }] };
+  const result = adf4j.convert(doc([{ type: 'paragraph', content: [link] }]), {
+    resolvers: { pageLinks: { template: 'pages/{pageId}.md' } },
+  });
+  assert.equal(result.body, '[plan](pages/123.md#Plan)');
+  assert.deepEqual(result.unresolved, []);
+});
+
 check('a result states the schema that describes it', () => {
   const { $schema } = adf4j.convert(doc([para('body')]));
   assert.match($schema, /\/v2\/operation-result\.schema\.json$/);

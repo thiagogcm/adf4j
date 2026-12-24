@@ -213,17 +213,21 @@ Resolvers belong to the converter. When their answers depend on the page being c
 
 ### Reading the configuration from JSON
 
-`ConversionOptions.fromJson(json)` reads the configuration that the CLI and WASM share. It holds options for both groups, but no resolvers:
+`ConversionOptions.fromJson(json)` reads the [portable configuration](reference.md#portable-configuration) that the CLI and WASM share. It holds settings of both groups, and its resolvers are data, such as a URL template:
 
 ```java
 import dev.nthings.adf4j.markdown.ConversionOptions;
 
-ConversionOptions options = ConversionOptions.fromJson(configJson);
+ConversionOptions options = ConversionOptions.fromJson("""
+    { "resolvers": { "pageLinks": { "template": "pages/{pageId}.md" } } }
+    """);
 AdfToMarkdown converter = options.toBuilder()
     .resolvers(r -> r.files(file -> "files/" + file.fileId()))
     .build();
 MarkdownResult result = converter.convert(adfJson, options.context());
 ```
+
+A callback that you add replaces the configured resolver of the same name. `extensions(...)` replaces the configured excerpts too, because they are Markdown and only an `ExtensionRenderer` can insert it.
 
 Invalid JSON throws `AdfException`. Its message names the full key, such as `context.attachments[0].fileId`, and the `path()` of its diagnostic points into the configuration. To report the failure like any other result, as the WASM build does, pass the exception to `MarkdownResult.failed(...)` or `AnalysisResult.failed(...)`.
 

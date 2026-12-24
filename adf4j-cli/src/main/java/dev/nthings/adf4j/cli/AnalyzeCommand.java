@@ -1,7 +1,6 @@
 package dev.nthings.adf4j.cli;
 
 import dev.nthings.adf4j.AdfAnalysis;
-import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.result.ResultJson;
 import java.util.List;
 import java.util.StringJoiner;
@@ -38,15 +37,15 @@ public class AnalyzeCommand extends Adf4jSubcommand {
   @Override
   int run() {
     var selected = selectedSections();
-    var json = new CliJson();
     var parsed = parseInput();
-    var context = DocumentContext.of(null, attachments.read(json));
-    var analysis = AdfAnalysis.analyze(parsed, context);
+    var config = CliConfig.empty();
+    attachments.applyTo(config);
+    var analysis = AdfAnalysis.analyze(parsed, config.options().context());
 
-    var result = json.result(analysis);
+    var result = CliJson.result(analysis);
     var sections = ((ObjectNode) result.get("metadata")).retain(selected);
     var output =
-        format.equals("text") ? text(sections) : json.write(result, !common.compact) + "\n";
+        format.equals("text") ? text(sections) : CliJson.write(result, !common.compact) + "\n";
     CliIo.writeOutput(common.output, output);
     printDiagnostics(analysis);
     return analysis.isSuccess() ? ExitCodes.OK : ExitCodes.CONTENT_FAILURE;

@@ -34,7 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
 /// The portable JSON configuration becomes a converter and a document context.
 class ConversionOptionsTests {
 
-  private static final Schema SCHEMA = schema();
+  static final Schema SCHEMA = schema();
 
   @Test
   void blank_configuration_is_the_defaults() {
@@ -119,15 +119,22 @@ class ConversionOptionsTests {
 
   @Test
   void a_null_value_is_an_absent_key() {
-    var options =
-        ConversionOptions.fromJson(
-            """
+    var json =
+        """
             {
               "$schema": null, "unknownNodes": null, "markdown": null,
+              "resolvers": {
+                "files": {"media": {"urls": null, "template": null}, "attachments": null},
+                "pageLinks": {"urls": {"1": null}},
+                "pageTrees": null, "excerpts": null, "extensions": null
+              },
               "context": {"title": null, "attachments": null}
             }
-            """);
+            """;
 
+    var options = ConversionOptions.fromJson(json);
+
+    assertThat(SCHEMA.validate(JsonMapper.shared().readTree(json))).isEmpty();
     assertThat(options).isEqualTo(ConversionOptions.fromJson("{}"));
     assertThat(ConversionOptions.fromJson("{\"markdown\":{\"tableFallback\":null}}"))
         .isEqualTo(options);
@@ -150,6 +157,23 @@ class ConversionOptionsTests {
           {"context":{"attachments":{}}}           | /context/attachments         | context.attachments must be an array
           {"context":{"attachments":[{}]}}         | /context/attachments/0/fileId | context.attachments[0].fileId is required
           {"context":{"attachments":[{"fileId":" "}]}} | /context/attachments/0/fileId | context.attachments[0].fileId must be a string that is not blank
+          {"resolvers":{"media":{}}}               | /resolvers/media             | unknown key resolvers.media
+          {"resolvers":{"files":{"media":"m/{id}"}}} | /resolvers/files/media     | resolvers.files.media must be an object
+          {"resolvers":{"files":{"media":{"template":"{fileId}"}}}} | /resolvers/files/media/template | resolvers.files.media.template has the unknown placeholder {fileId}; allowed: {id}, {collection}, {localId}
+          {"resolvers":{"files":{"attachments":{"template":"{id}"}}}} | /resolvers/files/attachments/template | resolvers.files.attachments.template has the unknown placeholder {id}; allowed: {fileId}, {title}
+          {"resolvers":{"pageLinks":{"template":"p/{}"}}} | /resolvers/pageLinks/template | resolvers.pageLinks.template has the unknown placeholder {}; allowed: {pageId}
+          {"resolvers":{"pageLinks":{"urls":[]}}}  | /resolvers/pageLinks/urls    | resolvers.pageLinks.urls must be an object
+          {"resolvers":{"pageLinks":{"urls":{"1":2}}}} | /resolvers/pageLinks/urls/1 | resolvers.pageLinks.urls.1 must be a string
+          {"resolvers":{"pageTrees":{}}}           | /resolvers/pageTrees         | resolvers.pageTrees must be an array
+          {"resolvers":{"pageTrees":[{"macro":"pagetree"}]}} | /resolvers/pageTrees/0/macro | resolvers.pageTrees[0].macro must be one of PAGETREE, CHILDREN
+          {"resolvers":{"pageTrees":[{"macro":"CHILDREN"}]}} | /resolvers/pageTrees/0/entries | resolvers.pageTrees[0].entries is required
+          {"resolvers":{"pageTrees":[{"macro":"CHILDREN","entries":[{"depth":1}]}]}} | /resolvers/pageTrees/0/entries/0/title | resolvers.pageTrees[0].entries[0].title is required
+          {"resolvers":{"pageTrees":[{"macro":"CHILDREN","entries":[{"title":"A","depth":1.5}]}]}} | /resolvers/pageTrees/0/entries/0/depth | resolvers.pageTrees[0].entries[0].depth must be an integer that is not negative
+          {"resolvers":{"pageTrees":[{"macro":"CHILDREN","entries":[{"title":"A","depth":-1}]}]}} | /resolvers/pageTrees/0/entries/0/depth | resolvers.pageTrees[0].entries[0].depth must be an integer that is not negative
+          {"resolvers":{"excerpts":[{"page":" ","markdown":""}]}} | /resolvers/excerpts/0/page | resolvers.excerpts[0].page must be a string that is not blank
+          {"resolvers":{"excerpts":[{"page":"A"}]}} | /resolvers/excerpts/0/markdown | resolvers.excerpts[0].markdown is required
+          {"resolvers":{"extensions":[{"template":""}]}} | /resolvers/extensions/0/extensionKey | resolvers.extensions[0].extensionKey is required
+          {"resolvers":{"extensions":[{"extensionKey":"a"}]}} | /resolvers/extensions/0/template | resolvers.extensions[0].template is required
           """)
   void invalid_configuration_says_what_to_fix_and_where(
       String json, @Nullable String path, String problem) {
