@@ -17,7 +17,7 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/// Reads and validates ADF JSON, then maps it to an {@link AdfDocument}. Owns the JSON
+/// Reads and validates ADF JSON, then maps it to an `AdfDocument`. Owns the JSON
 /// hardening behind {@link #createDefault()}.
 public final class AdfParsingService {
 
