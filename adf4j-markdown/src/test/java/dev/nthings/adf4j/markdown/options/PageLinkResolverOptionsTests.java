@@ -85,7 +85,7 @@ class PageLinkResolverOptionsTests {
 
   @Test
   void default_leaves_a_page_text_link_pointing_at_the_live_site() {
-    var markdown = AdfToMarkdown.create().toMarkdown(PAGE_TEXT_LINK).strip();
+    var markdown = AdfToMarkdown.create().convert(PAGE_TEXT_LINK).body().strip();
 
     assertThat(markdown)
         .isEqualTo("[See the spec](https://example.atlassian.net/wiki/spaces/OF/pages/12345)");
@@ -95,7 +95,7 @@ class PageLinkResolverOptionsTests {
   void resolver_rewrites_a_page_text_link_destination_keeping_the_label() {
     var options = resolving(link -> "pages/" + link.pageId() + ".md");
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(PAGE_TEXT_LINK).strip();
+    var markdown = AdfToMarkdown.with(options).convert(PAGE_TEXT_LINK).body().strip();
 
     assertThat(markdown).isEqualTo("[See the spec](pages/12345.md)");
   }
@@ -104,7 +104,7 @@ class PageLinkResolverOptionsTests {
   void resolver_rewrites_a_page_card_destination_keeping_the_url_as_label() {
     var options = resolving(link -> "pages/" + link.pageId() + ".md");
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(PAGE_BLOCK_CARD).strip();
+    var markdown = AdfToMarkdown.with(options).convert(PAGE_BLOCK_CARD).body().strip();
 
     assertThat(markdown)
         .isEqualTo("[https://example.atlassian.net/wiki/spaces/OF/pages/54321](pages/54321.md)");
@@ -112,7 +112,7 @@ class PageLinkResolverOptionsTests {
 
   @Test
   void default_renders_a_page_card_as_an_autolink() {
-    var markdown = AdfToMarkdown.create().toMarkdown(PAGE_BLOCK_CARD).strip();
+    var markdown = AdfToMarkdown.create().convert(PAGE_BLOCK_CARD).body().strip();
 
     assertThat(markdown).isEqualTo("<https://example.atlassian.net/wiki/spaces/OF/pages/54321>");
   }
@@ -121,7 +121,7 @@ class PageLinkResolverOptionsTests {
   void resolver_is_not_consulted_for_external_links() {
     var options = resolving(link -> "SHOULD_NOT_APPEAR");
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(EXTERNAL_LINK).strip();
+    var markdown = AdfToMarkdown.with(options).convert(EXTERNAL_LINK).body().strip();
 
     assertThat(markdown).isEqualTo("[docs](https://example.com/docs)");
   }
@@ -130,7 +130,7 @@ class PageLinkResolverOptionsTests {
   void resolver_returning_null_leaves_the_original_href() {
     var options = resolving(link -> null);
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(PAGE_TEXT_LINK).strip();
+    var markdown = AdfToMarkdown.with(options).convert(PAGE_TEXT_LINK).body().strip();
 
     assertThat(markdown)
         .isEqualTo("[See the spec](https://example.atlassian.net/wiki/spaces/OF/pages/12345)");
@@ -144,7 +144,7 @@ class PageLinkResolverOptionsTests {
               throw new RuntimeException("boom");
             });
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(PAGE_TEXT_LINK).strip();
+    var markdown = AdfToMarkdown.with(options).convert(PAGE_TEXT_LINK).body().strip();
 
     assertThat(markdown)
         .isEqualTo("[See the spec](https://example.atlassian.net/wiki/spaces/OF/pages/12345)");
@@ -154,7 +154,7 @@ class PageLinkResolverOptionsTests {
   void a_rewritten_destination_is_still_scheme_sanitized() {
     var options = resolving(link -> "javascript:alert(1)");
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(PAGE_TEXT_LINK).strip();
+    var markdown = AdfToMarkdown.with(options).convert(PAGE_TEXT_LINK).body().strip();
 
     assertThat(markdown).isEqualTo("[See the spec](javascript%3Aalert(1))");
   }

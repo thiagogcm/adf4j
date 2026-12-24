@@ -91,7 +91,7 @@ class AttachmentDownloadUrlDefaultsTests {
                 .withMediaType("application/pdf")
                 .withDownloadUrl(DOWNLOAD_URL));
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(VIEWPDF).strip();
+    var markdown = AdfToMarkdown.with(options).convert(VIEWPDF).body().strip();
 
     assertThat(markdown).isEqualTo("[PDF: guide.pdf](" + DOWNLOAD_URL + ")");
   }
@@ -104,7 +104,7 @@ class AttachmentDownloadUrlDefaultsTests {
                 .withMediaType("image/png")
                 .withDownloadUrl(DOWNLOAD_URL));
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(MEDIA_SINGLE).strip();
+    var markdown = AdfToMarkdown.with(options).convert(MEDIA_SINGLE).body().strip();
 
     assertThat(markdown).isEqualTo("![media](" + DOWNLOAD_URL + ")");
   }
@@ -125,7 +125,7 @@ class AttachmentDownloadUrlDefaultsTests {
         """;
     var options = withInventory(AttachmentEntry.of("file-pdf-1").withDownloadUrl(DOWNLOAD_URL));
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(viewPdf).strip();
+    var markdown = AdfToMarkdown.with(options).convert(viewPdf).body().strip();
 
     assertThat(markdown).isEqualTo("[PDF: guide.pdf](" + DOWNLOAD_URL + ")");
   }
@@ -144,7 +144,7 @@ class AttachmentDownloadUrlDefaultsTests {
             .withDownloadUrl(DOWNLOAD_URL);
 
     var markdown =
-        AdfToMarkdown.with(withInventory(first, second)).toMarkdown(MEDIA_SINGLE).strip();
+        AdfToMarkdown.with(withInventory(first, second)).convert(MEDIA_SINGLE).body().strip();
 
     assertThat(markdown).isEqualTo("![report.png](" + DOWNLOAD_URL + ")");
   }
@@ -159,7 +159,7 @@ class AttachmentDownloadUrlDefaultsTests {
                     .withDownloadUrl(DOWNLOAD_URL))
             .withFileResolver(request -> "files/" + request.attachment().title());
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(VIEWPDF).strip();
+    var markdown = AdfToMarkdown.with(options).convert(VIEWPDF).body().strip();
 
     assertThat(markdown).isEqualTo("[PDF: guide.pdf](files/guide.pdf)");
   }
@@ -189,7 +189,7 @@ class AttachmentDownloadUrlDefaultsTests {
                 .withMediaType("application/pdf")
                 .withDownloadUrl(DOWNLOAD_URL));
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(attachmentsMacro).strip();
+    var markdown = AdfToMarkdown.with(options).convert(attachmentsMacro).body().strip();
 
     assertThat(markdown).isEqualTo("- [guide.pdf](" + DOWNLOAD_URL + ")");
   }
@@ -203,7 +203,7 @@ class AttachmentDownloadUrlDefaultsTests {
                 .withMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                 .withDownloadUrl(DOWNLOAD_URL));
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(MEDIA_INLINE).strip();
+    var markdown = AdfToMarkdown.with(options).convert(MEDIA_INLINE).body().strip();
 
     assertThat(markdown).isEqualTo("[Model spreadsheet.xlsx](" + DOWNLOAD_URL + ")");
   }
@@ -217,7 +217,7 @@ class AttachmentDownloadUrlDefaultsTests {
                 .withMediaType("image/png")
                 .withDownloadUrl(DOWNLOAD_URL));
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(MEDIA_SINGLE).strip();
+    var markdown = AdfToMarkdown.with(options).convert(MEDIA_SINGLE).body().strip();
 
     assertThat(markdown).isEqualTo("![diagram.png](" + DOWNLOAD_URL + ")");
   }
@@ -232,7 +232,7 @@ class AttachmentDownloadUrlDefaultsTests {
                     .withDownloadUrl(DOWNLOAD_URL))
             .withFileResolver(request -> "local/" + request.fileId() + ".png");
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(MEDIA_SINGLE).strip();
+    var markdown = AdfToMarkdown.with(options).convert(MEDIA_SINGLE).body().strip();
 
     assertThat(markdown)
         .isEqualTo("![diagram.png](local/cd01b020-40c6-4e88-acf8-ddc6dcce835c.png)");
@@ -247,7 +247,7 @@ class AttachmentDownloadUrlDefaultsTests {
                 .withMediaType("image/png")
                 .withDownloadUrl(DOWNLOAD_URL));
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(MEDIA_INLINE).strip();
+    var markdown = AdfToMarkdown.with(options).convert(MEDIA_INLINE).body().strip();
 
     assertThat(markdown)
         .isEqualTo("[file](media:contentId-1/cd01b020-40c6-4e88-acf8-ddc6dcce835c)");
@@ -261,7 +261,7 @@ class AttachmentDownloadUrlDefaultsTests {
                 .withTitle("guide.pdf")
                 .withMediaType("application/pdf"));
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(VIEWPDF).strip();
+    var markdown = AdfToMarkdown.with(options).convert(VIEWPDF).body().strip();
 
     assertThat(markdown).isEqualTo("[PDF: guide.pdf](attachment:file-pdf-1)");
   }
@@ -275,7 +275,7 @@ class AttachmentDownloadUrlDefaultsTests {
                 .withMediaType("image/png")
                 .withDownloadUrl(DOWNLOAD_URL));
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(MEDIA_SINGLE).strip();
+    var markdown = AdfToMarkdown.with(options).convert(MEDIA_SINGLE).body().strip();
 
     assertThat(markdown).isEqualTo("![diagram.png](" + DOWNLOAD_URL + ")");
   }

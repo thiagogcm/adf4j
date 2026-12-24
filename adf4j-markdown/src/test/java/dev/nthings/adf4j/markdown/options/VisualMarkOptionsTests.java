@@ -97,15 +97,16 @@ class VisualMarkOptionsTests {
 
   @Test
   void default_drops_visual_only_marks() {
-    assertThat(AdfToMarkdown.create().toMarkdown(TEXT_COLOR).strip()).isEqualTo("danger");
-    assertThat(AdfToMarkdown.create().toMarkdown(COLOR_AND_BACKGROUND).strip()).isEqualTo("marked");
-    assertThat(AdfToMarkdown.create().toMarkdown(FONT_SIZE).strip()).isEqualTo("tiny");
+    assertThat(AdfToMarkdown.create().convert(TEXT_COLOR).body().strip()).isEqualTo("danger");
+    assertThat(AdfToMarkdown.create().convert(COLOR_AND_BACKGROUND).body().strip())
+        .isEqualTo("marked");
+    assertThat(AdfToMarkdown.create().convert(FONT_SIZE).body().strip()).isEqualTo("tiny");
   }
 
   @Test
   void opt_in_combines_multiple_visual_marks_into_one_span() {
     var options = ConversionOptions.defaults().withHtmlVisualMarks(true);
-    var markdown = AdfToMarkdown.with(options).toMarkdown(COLOR_AND_BACKGROUND).strip();
+    var markdown = AdfToMarkdown.with(options).convert(COLOR_AND_BACKGROUND).body().strip();
 
     assertThat(markdown)
         .isEqualTo("<span style=\"color:#ff0000; background-color:#00ff00\">marked</span>");
@@ -114,7 +115,7 @@ class VisualMarkOptionsTests {
   @Test
   void opt_in_preserves_font_size_keyword() {
     var options = ConversionOptions.defaults().withHtmlVisualMarks(true);
-    var markdown = AdfToMarkdown.with(options).toMarkdown(FONT_SIZE).strip();
+    var markdown = AdfToMarkdown.with(options).convert(FONT_SIZE).body().strip();
 
     assertThat(markdown).isEqualTo("<span style=\"font-size:small\">tiny</span>");
   }
@@ -122,19 +123,21 @@ class VisualMarkOptionsTests {
   @Test
   void opt_in_wraps_a_centered_block_in_a_div() {
     var options = ConversionOptions.defaults().withHtmlVisualMarks(true);
-    var markdown = AdfToMarkdown.with(options).toMarkdown(CENTERED_PARAGRAPH).strip();
+    var markdown = AdfToMarkdown.with(options).convert(CENTERED_PARAGRAPH).body().strip();
 
     assertThat(markdown).isEqualTo("<div align=\"center\">\n\nmiddle\n\n</div>");
   }
 
   @Test
   void default_drops_alignment_without_a_div() {
-    assertThat(AdfToMarkdown.create().toMarkdown(CENTERED_PARAGRAPH).strip()).isEqualTo("middle");
+    assertThat(AdfToMarkdown.create().convert(CENTERED_PARAGRAPH).body().strip())
+        .isEqualTo("middle");
   }
 
   private static String visual(String json) {
     return AdfToMarkdown.with(ConversionOptions.defaults().withHtmlVisualMarks(true))
-        .toMarkdown(json);
+        .convert(json)
+        .body();
   }
 
   private static String marked(String mark) {
@@ -224,18 +227,18 @@ class VisualMarkOptionsTests {
 
     var markdown =
         AdfToMarkdown.create()
-            .toMarkdown(
-                doc(markedParagraph(noOp + "," + negative + "," + two + "," + one, text("x"))));
+            .convert(doc(markedParagraph(noOp + "," + negative + "," + two + "," + one, text("x"))))
+            .body();
 
     assertThat(markdown).isEqualTo("\u00a0".repeat(8) + "x");
     assertThat(
             AdfToMarkdown.create()
-                .toMarkdown(
+                .convert(
                     doc(
                         node("heading", "{\"level\":1}", text("h"))
                             .replace(
-                                "\"content\"",
-                                "\"marks\":[" + noOp + "," + one + "],\"content\""))))
+                                "\"content\"", "\"marks\":[" + noOp + "," + one + "],\"content\"")))
+                .body())
         .isEqualTo("# " + "\u00a0".repeat(4) + "h");
   }
 

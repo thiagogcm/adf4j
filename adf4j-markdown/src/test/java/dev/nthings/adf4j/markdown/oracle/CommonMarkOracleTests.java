@@ -17,19 +17,19 @@ class CommonMarkOracleTests {
       AdfToMarkdown.with(ConversionOptions.defaults().withHtmlVisualMarks(true));
 
   private static String toHtml(String adfJson) {
-    return CommonMarkTestSupport.toHtml(CONVERTER.toMarkdown(adfJson));
+    return CommonMarkTestSupport.toHtml(CONVERTER.convert(adfJson).body());
   }
 
   private static String toHtmlVisual(String adfJson) {
-    return CommonMarkTestSupport.toHtml(VISUAL_CONVERTER.toMarkdown(adfJson));
+    return CommonMarkTestSupport.toHtml(VISUAL_CONVERTER.convert(adfJson).body());
   }
 
   private static String roundTripMarkdown(String adfJson) {
-    return CommonMarkTestSupport.roundTripMarkdown(CONVERTER.toMarkdown(adfJson));
+    return CommonMarkTestSupport.roundTripMarkdown(CONVERTER.convert(adfJson).body());
   }
 
   private static String roundTripToHtml(String adfJson) {
-    return CommonMarkTestSupport.roundTripToHtml(CONVERTER.toMarkdown(adfJson));
+    return CommonMarkTestSupport.roundTripToHtml(CONVERTER.convert(adfJson).body());
   }
 
   @Test

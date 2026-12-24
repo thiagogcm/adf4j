@@ -54,7 +54,7 @@ class AdfPipelineTests {
             CustomResult::new);
 
     assertThat(result.isSuccess()).isTrue();
-    assertThat(result.requireBody()).isEqualTo("<h2 id=\"overview\">Overview</h2>");
+    assertThat(result.requireSuccess().body()).isEqualTo("<h2 id=\"overview\">Overview</h2>");
     assertThat(result.metadata().headings()).hasSize(1);
 
     var json = JsonMapper.builder().build().readTree(AdfJson.writeResult(result));

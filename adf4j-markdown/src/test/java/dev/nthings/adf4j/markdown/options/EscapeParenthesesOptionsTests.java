@@ -78,7 +78,7 @@ class EscapeParenthesesOptionsTests {
 
   @Test
   void parentheses_are_not_escaped_by_default() {
-    var markdown = AdfToMarkdown.create().toMarkdown(PARAGRAPH_WITH_PARENS).strip();
+    var markdown = AdfToMarkdown.create().convert(PARAGRAPH_WITH_PARENS).body().strip();
 
     assertThat(markdown).isEqualTo("See (a) and (b).");
   }
@@ -87,7 +87,7 @@ class EscapeParenthesesOptionsTests {
   void parentheses_are_escaped_when_opted_in() {
     var options = ConversionOptions.defaults().withEscapeParentheses(true);
 
-    var markdown = AdfToMarkdown.with(options).toMarkdown(PARAGRAPH_WITH_PARENS).strip();
+    var markdown = AdfToMarkdown.with(options).convert(PARAGRAPH_WITH_PARENS).body().strip();
 
     assertThat(markdown).isEqualTo("See \\(a\\) and \\(b\\).");
   }
@@ -95,7 +95,7 @@ class EscapeParenthesesOptionsTests {
   @Test
   void unescaped_parentheses_still_cannot_form_a_link_because_brackets_stay_escaped() {
     // Bracket escaping, not paren escaping, defuses the link: default output stays inert text.
-    var markdown = AdfToMarkdown.create().toMarkdown(LINK_LOOKALIKE).strip();
+    var markdown = AdfToMarkdown.create().convert(LINK_LOOKALIKE).body().strip();
 
     assertThat(markdown).isEqualTo("\\[Done\\](see ref)");
   }
@@ -103,10 +103,11 @@ class EscapeParenthesesOptionsTests {
   @Test
   void a_leading_ordered_paren_marker_is_neutralised_even_when_parentheses_are_not_escaped() {
     // "1)" at column 0 would open an ordered list, so it is escaped whatever this option is.
-    var defaultOutput = AdfToMarkdown.create().toMarkdown(LEADING_ORDERED_PAREN).strip();
+    var defaultOutput = AdfToMarkdown.create().convert(LEADING_ORDERED_PAREN).body().strip();
     var escapedOutput =
         AdfToMarkdown.with(ConversionOptions.defaults().withEscapeParentheses(true))
-            .toMarkdown(LEADING_ORDERED_PAREN)
+            .convert(LEADING_ORDERED_PAREN)
+            .body()
             .strip();
 
     assertThat(defaultOutput).isEqualTo("1\\) not a list");
@@ -115,10 +116,11 @@ class EscapeParenthesesOptionsTests {
 
   @Test
   void image_alt_text_parentheses_follow_the_same_toggle() {
-    var defaultOutput = AdfToMarkdown.create().toMarkdown(IMAGE_WITH_PARENS_ALT).strip();
+    var defaultOutput = AdfToMarkdown.create().convert(IMAGE_WITH_PARENS_ALT).body().strip();
     var escapedOutput =
         AdfToMarkdown.with(ConversionOptions.defaults().withEscapeParentheses(true))
-            .toMarkdown(IMAGE_WITH_PARENS_ALT)
+            .convert(IMAGE_WITH_PARENS_ALT)
+            .body()
             .strip();
 
     assertThat(defaultOutput).isEqualTo("![chart (v2)](https://example.com/chart.png)");

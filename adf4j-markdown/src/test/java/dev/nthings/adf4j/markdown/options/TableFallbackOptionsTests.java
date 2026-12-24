@@ -71,7 +71,7 @@ class TableFallbackOptionsTests {
   @Test
   void html_fallback_keeps_a_headerless_table_as_raw_html() {
     var options = ConversionOptions.defaults().withTableFallback(TableFallback.HTML);
-    var markdown = AdfToMarkdown.with(options).toMarkdown(HEADERLESS_TABLE).strip();
+    var markdown = AdfToMarkdown.with(options).convert(HEADERLESS_TABLE).body().strip();
 
     assertThat(markdown)
         .isEqualTo(
@@ -81,7 +81,7 @@ class TableFallbackOptionsTests {
   @Test
   void default_keeps_every_original_row_as_data() {
     var options = ConversionOptions.defaults();
-    var markdown = AdfToMarkdown.with(options).toMarkdown(HEADERLESS_TABLE).strip();
+    var markdown = AdfToMarkdown.with(options).convert(HEADERLESS_TABLE).body().strip();
 
     assertThat(markdown)
         .isEqualTo(
@@ -96,7 +96,7 @@ class TableFallbackOptionsTests {
   void gfm_promote_first_row_treats_the_first_row_as_the_header() {
     var options =
         ConversionOptions.defaults().withTableFallback(TableFallback.GFM_PROMOTE_FIRST_ROW);
-    var markdown = AdfToMarkdown.with(options).toMarkdown(HEADERLESS_TABLE).strip();
+    var markdown = AdfToMarkdown.with(options).convert(HEADERLESS_TABLE).body().strip();
 
     assertThat(markdown)
         .isEqualTo(
@@ -110,7 +110,7 @@ class TableFallbackOptionsTests {
   void inexpressible_table_stays_html_even_under_a_gfm_policy() {
     var options =
         ConversionOptions.defaults().withTableFallback(TableFallback.GFM_PROMOTE_FIRST_ROW);
-    var markdown = AdfToMarkdown.with(options).toMarkdown(COLSPAN_TABLE).strip();
+    var markdown = AdfToMarkdown.with(options).convert(COLSPAN_TABLE).body().strip();
 
     assertThat(markdown)
         .isEqualTo(
@@ -161,7 +161,7 @@ class TableFallbackOptionsTests {
         }
         """;
 
-    var markdown = AdfToMarkdown.create().toMarkdown(adf).strip();
+    var markdown = AdfToMarkdown.create().convert(adf).body().strip();
 
     assertThat(markdown)
         .isEqualTo(
@@ -180,7 +180,7 @@ class TableFallbackOptionsTests {
         ]}]}]}
         """;
 
-    var html = AdfToMarkdown.create().toMarkdown(adf);
+    var html = AdfToMarkdown.create().convert(adf).body();
 
     assertThat(html)
         .isEqualTo(
@@ -207,7 +207,7 @@ class TableFallbackOptionsTests {
                 {"type": "heading", "attrs": {"level": 2}, "content": [{"type": "text", "text": "Notes"}]}]}]}]}]}
         """;
 
-    var markdown = AdfToMarkdown.create().toMarkdown(json);
+    var markdown = AdfToMarkdown.create().convert(json).requireSuccess().body();
 
     assertThat(markdown).contains("<h2>Notes</h2>").doesNotContain("id=\"notes\"");
   }

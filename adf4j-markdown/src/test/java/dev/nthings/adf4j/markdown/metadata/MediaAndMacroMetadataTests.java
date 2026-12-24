@@ -69,7 +69,7 @@ class MediaAndMacroMetadataTests {
   void a_link_mark_on_a_media_single_without_media_renders_nothing_so_it_is_no_reference() {
     var document = doc(mediaSingle(link("https://l.example"), paragraph(text("stray"))));
 
-    assertThat(CONVERTER.toMarkdown(document)).isEmpty();
+    assertThat(CONVERTER.convert(document).requireSuccess().body()).isEmpty();
     assertThat(metadata(document).links()).isEmpty();
   }
 
@@ -100,9 +100,9 @@ class MediaAndMacroMetadataTests {
     var single = doc(mediaSingle("", stray));
     var group = doc(node("mediaGroup", "{}", stray));
 
-    assertThat(CONVERTER.toMarkdown(single)).isEmpty();
+    assertThat(CONVERTER.convert(single).requireSuccess().body()).isEmpty();
     assertThat(metadata(single)).isEqualTo(ContentMetadata.empty());
-    assertThat(CONVERTER.toMarkdown(group)).isEmpty();
+    assertThat(CONVERTER.convert(group).requireSuccess().body()).isEmpty();
     assertThat(metadata(group)).isEqualTo(ContentMetadata.empty());
   }
 
@@ -182,10 +182,14 @@ class MediaAndMacroMetadataTests {
   @Test
   void a_link_on_several_media_wraps_each_image_so_the_links_survive() {
     var markdown =
-        CONVERTER.toMarkdown(
-            doc(
-                mediaSingle(
-                    link("https://l"), external("https://i/a.png"), external("https://i/b.png"))));
+        CONVERTER
+            .convert(
+                doc(
+                    mediaSingle(
+                        link("https://l"),
+                        external("https://i/a.png"),
+                        external("https://i/b.png"))))
+            .body();
 
     assertThat(markdown)
         .isEqualTo(
@@ -271,12 +275,14 @@ class MediaAndMacroMetadataTests {
                 Parser.builder()
                     .build()
                     .parse(
-                        CONVERTER.toMarkdown(
-                            doc(
-                                mediaSingle(
-                                    link("https://l"),
-                                    external("https://i/a.png"),
-                                    external("https://i/b.png"))))));
+                        CONVERTER
+                            .convert(
+                                doc(
+                                    mediaSingle(
+                                        link("https://l"),
+                                        external("https://i/a.png"),
+                                        external("https://i/b.png"))))
+                            .body()));
 
     assertThat(Jsoup.parse(html).select("a[href=https://l] img")).hasSize(2);
   }

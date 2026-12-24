@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 
 /// Validates against the bundled ADF schema. {@link #validate(String)} checks the original JSON.
@@ -28,8 +29,9 @@ public final class AdfValidation {
 
   private AdfValidation() {}
 
-  /// Returns parse errors when the JSON or root is unusable, and schema violations otherwise.
-  public static ValidationResult validate(String json) {
+  /// Returns parse errors when the JSON or root is unusable, null or blank included, and schema
+  /// violations otherwise.
+  public static ValidationResult validate(@Nullable String json) {
     var tree = PARSER.readTree(json);
     var root = tree.root();
     return root == null ? new Results.Validated(tree.diagnostics()) : schemaViolations(root);
@@ -61,7 +63,14 @@ public final class AdfValidation {
     return new Results.Validated(diagnostics);
   }
 
-  /// Returns the document, or throws AdfException on schema violations.
+  /// Returns the parsed document; throws AdfException on parse errors or schema violations in the
+  /// original JSON.
+  public static AdfDocument requireValid(@Nullable String json) {
+    validate(json).requireSuccess();
+    return PARSER.parse(json).requireDocument();
+  }
+
+  /// Returns `document`; throws AdfException on schema violations.
   public static AdfDocument requireValid(AdfDocument document) {
     validate(document).requireSuccess();
     return document;

@@ -61,7 +61,7 @@ class MarkdownSyntaxTests {
         }
         """;
 
-    var markdown = processor.toMarkdown(adf);
+    var markdown = processor.convert(adf).body();
 
     assertThat(markdown)
         .isEqualToNormalizingNewlines(
@@ -99,7 +99,7 @@ class MarkdownSyntaxTests {
         }
         """;
 
-    var markdown = processor.toMarkdown(adf);
+    var markdown = processor.convert(adf).body();
 
     assertThat(markdown).isEqualToNormalizingNewlines("alpha  \n\\# beta");
   }
@@ -125,7 +125,7 @@ class MarkdownSyntaxTests {
         """;
 
     var collapsing = AdfToMarkdown.with(ConversionOptions.defaults().withCollapseHardBreaks(true));
-    var markdown = collapsing.toMarkdown(adf);
+    var markdown = collapsing.convert(adf).body();
 
     assertThat(markdown).isEqualToNormalizingNewlines("alpha\n\\# beta");
     assertThat(markdown)
@@ -172,7 +172,7 @@ class MarkdownSyntaxTests {
         }
         """;
 
-    assertThat(processor.toMarkdown(adf)).isEqualToNormalizingNewlines("- top\n\n  3. n1");
+    assertThat(processor.convert(adf).body()).isEqualToNormalizingNewlines("- top\n\n  3. n1");
   }
 
   @Test
@@ -197,12 +197,12 @@ class MarkdownSyntaxTests {
         }
         """;
 
-    assertThat(processor.toMarkdown(adf)).isEqualTo("[x](https://e.com \"a b\")");
+    assertThat(processor.convert(adf).body()).isEqualTo("[x](https://e.com \"a b\")");
   }
 
   @Test
   void convert_trims_whitespace_from_a_code_block_language() {
-    assertThat(processor.toMarkdown(codeBlock("  js  ")))
+    assertThat(processor.convert(codeBlock("  js  ")).body())
         .isEqualTo(
             """
             ```js
@@ -212,7 +212,7 @@ class MarkdownSyntaxTests {
 
   @Test
   void convert_drops_backticks_from_a_code_block_language() {
-    assertThat(processor.toMarkdown(codeBlock("a`b`c")))
+    assertThat(processor.convert(codeBlock("a`b`c")).body())
         .isEqualTo(
             """
             ```abc
@@ -222,8 +222,8 @@ class MarkdownSyntaxTests {
 
   @Test
   void convert_leaves_an_unknown_subsup_subtype_unwrapped() {
-    assertThat(processor.toMarkdown(subSupMark("foo"))).isEqualTo("x");
-    assertThat(processor.toMarkdown(subSupMark("sub"))).isEqualTo("<sub>x</sub>");
+    assertThat(processor.convert(subSupMark("foo")).body()).isEqualTo("x");
+    assertThat(processor.convert(subSupMark("sub")).body()).isEqualTo("<sub>x</sub>");
   }
 
   private static String codeBlock(String language) {

@@ -17,7 +17,12 @@ public sealed interface ParseResult extends OperationResult permits Results.Pars
 
   /// The document; throws AdfException on failure.
   default AdfDocument requireDocument() {
-    requireSuccess();
-    return Objects.requireNonNull(document());
+    return Objects.requireNonNull(requireSuccess().document());
+  }
+
+  @Override
+  default ParseResult requireSuccess() {
+    OperationResult.super.requireSuccess();
+    return this;
   }
 }

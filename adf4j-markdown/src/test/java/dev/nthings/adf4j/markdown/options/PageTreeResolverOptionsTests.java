@@ -132,7 +132,7 @@ class PageTreeResolverOptionsTests {
 
   @Test
   void default_leaves_the_pagetree_token() {
-    assertThat(AdfToMarkdown.create().toMarkdown(PAGETREE)).isEqualTo("{{pagetree}}");
+    assertThat(AdfToMarkdown.create().convert(PAGETREE).body()).isEqualTo("{{pagetree}}");
   }
 
   @Test
@@ -147,7 +147,7 @@ class PageTreeResolverOptionsTests {
                         PageTreeEntry.of(0, "API Reference").withPageId("333")))
             .withPageLinkResolver(link -> "pages/" + link.pageId() + ".md");
 
-    assertThat(AdfToMarkdown.with(options).toMarkdown(PAGETREE))
+    assertThat(AdfToMarkdown.with(options).convert(PAGETREE).body())
         .isEqualTo(
             """
             - [Getting Started](pages/111.md)
@@ -163,7 +163,8 @@ class PageTreeResolverOptionsTests {
                 request -> List.of(PageTreeEntry.of(0, "Home").withPageId("home")))
             .withPageLinkResolver(link -> "h.md");
 
-    assertThat(AdfToMarkdown.with(options).toMarkdown(INLINE_PAGETREE)).isEqualTo("- [Home](h.md)");
+    assertThat(AdfToMarkdown.with(options).convert(INLINE_PAGETREE).body())
+        .isEqualTo("- [Home](h.md)");
   }
 
   @Test
@@ -174,7 +175,7 @@ class PageTreeResolverOptionsTests {
                 request -> List.of(PageTreeEntry.of(0, "A & B").withPageId("111")))
             .withPageLinkResolver(link -> "https://x/a");
 
-    assertThat(AdfToMarkdown.with(options).toMarkdown(PAGETREE))
+    assertThat(AdfToMarkdown.with(options).convert(PAGETREE).body())
         .isEqualTo("- [A \\& B](https://x/a)");
   }
 
@@ -186,7 +187,7 @@ class PageTreeResolverOptionsTests {
             .withPageTreeResolver(request -> List.of(PageTreeEntry.of(0, "x").withPageId("111")))
             .withPageLinkResolver(link -> "javascript:alert(1)");
 
-    assertThat(AdfToMarkdown.with(options).toMarkdown(PAGETREE))
+    assertThat(AdfToMarkdown.with(options).convert(PAGETREE).body())
         .isEqualTo("- [x](javascript%3Aalert(1))");
   }
 
@@ -198,7 +199,7 @@ class PageTreeResolverOptionsTests {
             .withPageTreeResolver(
                 request -> List.of(PageTreeEntry.of(0, "Orphan").withPageId("999")));
 
-    assertThat(AdfToMarkdown.with(options).toMarkdown(PAGETREE)).isEqualTo("- Orphan");
+    assertThat(AdfToMarkdown.with(options).convert(PAGETREE).body()).isEqualTo("- Orphan");
   }
 
   @Test
@@ -212,7 +213,7 @@ class PageTreeResolverOptionsTests {
                         PageTreeEntry.of(3, "Child").withPageId("child")))
             .withPageLinkResolver(link -> link.pageId().equals("top") ? "t" : "c");
 
-    assertThat(AdfToMarkdown.with(options).toMarkdown(PAGETREE))
+    assertThat(AdfToMarkdown.with(options).convert(PAGETREE).body())
         .isEqualTo(
             """
             - [Top](t)
@@ -230,7 +231,7 @@ class PageTreeResolverOptionsTests {
                   return List.of(PageTreeEntry.of(0, "x").withPageId("x"));
                 });
 
-    AdfToMarkdown.with(options).toMarkdown(ROOTED_PAGETREE);
+    AdfToMarkdown.with(options).convert(ROOTED_PAGETREE).body();
 
     assertThat(captured[0].macro()).isEqualTo(PageTreeMacro.PAGETREE);
     assertThat(captured[0].root()).isEqualTo("Docs Home");
@@ -250,7 +251,7 @@ class PageTreeResolverOptionsTests {
                   return List.of();
                 });
 
-    AdfToMarkdown.with(options).toMarkdown(SELF_ROOTED_PAGETREE);
+    AdfToMarkdown.with(options).convert(SELF_ROOTED_PAGETREE).body();
 
     assertThat(captured[0].root()).isNull();
     assertThat(captured[0].parameters()).containsEntry("root", "@self");
@@ -259,14 +260,14 @@ class PageTreeResolverOptionsTests {
   @Test
   void resolver_returning_null_falls_back_to_the_token() {
     var nulls = ConversionOptions.defaults().withPageTreeResolver(request -> null);
-    assertThat(AdfToMarkdown.with(nulls).toMarkdown(PAGETREE)).isEqualTo("{{pagetree}}");
+    assertThat(AdfToMarkdown.with(nulls).convert(PAGETREE).body()).isEqualTo("{{pagetree}}");
   }
 
   @Test
   void resolver_returning_an_empty_list_renders_nothing() {
     // An empty list is an authoritative "no descendants", not a decline — no placeholder leaks.
     var empty = ConversionOptions.defaults().withPageTreeResolver(request -> List.of());
-    assertThat(AdfToMarkdown.with(empty).toMarkdown(PAGETREE)).isEmpty();
+    assertThat(AdfToMarkdown.with(empty).convert(PAGETREE).requireSuccess().body()).isEmpty();
   }
 
   @Test
@@ -291,7 +292,7 @@ class PageTreeResolverOptionsTests {
         """;
     var options = ConversionOptions.defaults().withPageTreeResolver(request -> List.of());
 
-    assertThat(AdfToMarkdown.with(options).toMarkdown(adf))
+    assertThat(AdfToMarkdown.with(options).convert(adf).body())
         .isEqualToNormalizingNewlines("before\n\nafter");
   }
 
@@ -305,13 +306,13 @@ class PageTreeResolverOptionsTests {
                   throw new RuntimeException("lookup failed");
                 });
 
-    assertThat(AdfToMarkdown.with(options).toMarkdown(ROOTED_PAGETREE))
+    assertThat(AdfToMarkdown.with(options).convert(ROOTED_PAGETREE).body())
         .isEqualTo("{{pagetree:Docs Home}}");
   }
 
   @Test
   void default_leaves_the_children_token() {
-    assertThat(AdfToMarkdown.create().toMarkdown(CHILDREN)).isEqualTo("{{children}}");
+    assertThat(AdfToMarkdown.create().convert(CHILDREN).body()).isEqualTo("{{children}}");
   }
 
   @Test
@@ -325,7 +326,7 @@ class PageTreeResolverOptionsTests {
                         PageTreeEntry.of(0, "Second").withPageId("2")))
             .withPageLinkResolver(link -> link.pageId() + ".md");
 
-    assertThat(AdfToMarkdown.with(options).toMarkdown(CHILDREN))
+    assertThat(AdfToMarkdown.with(options).convert(CHILDREN).body())
         .isEqualTo(
             """
             - [First](1.md)
@@ -343,7 +344,7 @@ class PageTreeResolverOptionsTests {
                   return List.of(PageTreeEntry.of(0, "x").withPageId("x"));
                 });
 
-    AdfToMarkdown.with(options).toMarkdown(ROOTED_CHILDREN);
+    AdfToMarkdown.with(options).convert(ROOTED_CHILDREN).body();
 
     assertThat(captured[0].macro()).isEqualTo(PageTreeMacro.CHILDREN);
     assertThat(captured[0].root()).isEqualTo("Guides");
@@ -357,7 +358,8 @@ class PageTreeResolverOptionsTests {
     // Falling back preserves the existing {{children:<depth>}} token for a bounded depth.
     var options = ConversionOptions.defaults().withPageTreeResolver(request -> null);
 
-    assertThat(AdfToMarkdown.with(options).toMarkdown(ROOTED_CHILDREN)).isEqualTo("{{children:2}}");
+    assertThat(AdfToMarkdown.with(options).convert(ROOTED_CHILDREN).body())
+        .isEqualTo("{{children:2}}");
   }
 
   @Test
@@ -394,7 +396,7 @@ class PageTreeResolverOptionsTests {
                 request ->
                     List.of(PageTreeEntry.of(0, null).withPageId("1"), PageTreeEntry.of(0, null)));
 
-    assertThat(AdfToMarkdown.with(options).toMarkdown(PAGETREE))
+    assertThat(AdfToMarkdown.with(options).convert(PAGETREE).body())
         .isEqualTo("- [https://page/1](https://page/1)");
   }
 }

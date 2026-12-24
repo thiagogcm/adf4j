@@ -10,7 +10,6 @@ adf4j converts Atlassian Document Format (ADF) JSON to GitHub-Flavored Markdown.
 
 The public entry point is `AdfToMarkdown`:
 
-- `toMarkdown(json)` returns only the Markdown body.
 - `convert(json)` returns the body, metadata, diagnostics, and unresolved references.
 - `analyze(parsed)` returns metadata without rendering.
 
@@ -31,7 +30,7 @@ The public entry point is `AdfToMarkdown`:
 ## Example
 
 ```java
-String markdown = AdfToMarkdown.create().toMarkdown(adfJson);
+String markdown = AdfToMarkdown.create().convert(adfJson).requireSuccess().body();
 ```
 
 For metadata and diagnostics:

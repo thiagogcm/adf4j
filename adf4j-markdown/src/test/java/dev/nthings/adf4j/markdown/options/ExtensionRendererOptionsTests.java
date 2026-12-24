@@ -75,7 +75,7 @@ class ExtensionRendererOptionsTests {
 
   @Test
   void without_a_renderer_an_unknown_extension_falls_back_to_a_placeholder() {
-    var markdown = AdfToMarkdown.create().toMarkdown(BLOCK_EXTENSION).strip();
+    var markdown = AdfToMarkdown.create().convert(BLOCK_EXTENSION).body().strip();
 
     assertThat(markdown).isEqualTo("\\[Extension: com.acme.macros/jira-issue\\]");
   }
@@ -86,7 +86,7 @@ class ExtensionRendererOptionsTests {
         ConversionOptions.defaults()
             .withExtensionRenderers(
                 List.of(jiraIssue("[%1$s](https://jira.example.com/browse/%1$s)")));
-    var markdown = AdfToMarkdown.with(options).toMarkdown(BLOCK_EXTENSION).strip();
+    var markdown = AdfToMarkdown.with(options).convert(BLOCK_EXTENSION).body().strip();
 
     assertThat(markdown).isEqualTo("[PROJ-42](https://jira.example.com/browse/PROJ-42)");
   }
@@ -94,7 +94,7 @@ class ExtensionRendererOptionsTests {
   @Test
   void a_custom_renderer_renders_an_inline_extension() {
     var options = ConversionOptions.defaults().withExtensionRenderers(List.of(jiraIssue("#%s")));
-    var markdown = AdfToMarkdown.with(options).toMarkdown(INLINE_EXTENSION).strip();
+    var markdown = AdfToMarkdown.with(options).convert(INLINE_EXTENSION).body().strip();
 
     assertThat(markdown).isEqualTo("See #PROJ-7");
   }
@@ -102,7 +102,7 @@ class ExtensionRendererOptionsTests {
   @Test
   void a_renderer_that_declines_falls_through_to_the_default() {
     var options = ConversionOptions.defaults().withExtensionRenderers(List.of((_, _) -> null));
-    var markdown = AdfToMarkdown.with(options).toMarkdown(BLOCK_EXTENSION).strip();
+    var markdown = AdfToMarkdown.with(options).convert(BLOCK_EXTENSION).body().strip();
 
     assertThat(markdown).isEqualTo("\\[Extension: com.acme.macros/jira-issue\\]");
   }
@@ -114,7 +114,7 @@ class ExtensionRendererOptionsTests {
           throw new RuntimeException("boom");
         };
     var options = ConversionOptions.defaults().withExtensionRenderers(List.of(throwing));
-    var markdown = AdfToMarkdown.with(options).toMarkdown(BLOCK_EXTENSION).strip();
+    var markdown = AdfToMarkdown.with(options).convert(BLOCK_EXTENSION).body().strip();
 
     assertThat(markdown).isEqualTo("\\[Extension: com.acme.macros/jira-issue\\]");
   }
@@ -124,7 +124,7 @@ class ExtensionRendererOptionsTests {
     var options =
         ConversionOptions.defaults()
             .withExtensionRenderers(List.of(jiraIssue("first:%s"), jiraIssue("second:%s")));
-    var markdown = AdfToMarkdown.with(options).toMarkdown(BLOCK_EXTENSION).strip();
+    var markdown = AdfToMarkdown.with(options).convert(BLOCK_EXTENSION).body().strip();
 
     assertThat(markdown).isEqualTo("first:PROJ-42");
   }

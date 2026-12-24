@@ -41,9 +41,11 @@ public sealed interface OperationResult
     return AdfException.firstErrorMessage(diagnostics());
   }
 
-  default void requireSuccess() {
+  /// This result, for chaining; throws AdfException with the diagnostics on failure.
+  default OperationResult requireSuccess() {
     if (!isSuccess()) {
       throw new AdfException(diagnostics());
     }
+    return this;
   }
 }

@@ -43,7 +43,7 @@ Each recipe wraps the Maven wrapper, so `./mvnw verify` and friends still work d
 ```java
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 
-String markdown = AdfToMarkdown.create().toMarkdown(adfJson);
+String markdown = AdfToMarkdown.create().convert(adfJson).requireSuccess().body();
 ```
 
 A converter is immutable, thread-safe, and cheap to create, so bind one per document when options differ: `AdfToMarkdown.with(options)`.

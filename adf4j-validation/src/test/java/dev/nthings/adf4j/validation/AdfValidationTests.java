@@ -53,6 +53,39 @@ class AdfValidationTests {
   }
 
   @Test
+  void requiring_valid_json_returns_the_parsed_document_or_throws_what_validate_reports() {
+    var valid = AdfJson.write(doc(paragraph("Read this")));
+    var invalid =
+        AdfJson.write(
+            doc(
+                panel(
+                    PanelType.INFO,
+                    paragraph("Read this").withMarks(alignment(TextAlign.CENTER)))));
+
+    assertThat(AdfValidation.requireValid(valid)).isEqualTo(AdfJson.parse(valid).document());
+    for (var json : new String[] {invalid, "{ not json", " ", null}) {
+      assertThatThrownBy(() -> AdfValidation.requireValid(json))
+          .isInstanceOfSatisfying(
+              AdfException.class,
+              failure ->
+                  assertThat(failure.diagnostics())
+                      .isNotEmpty()
+                      .extracting(Diagnostic::code)
+                      .isEqualTo(
+                          AdfValidation.validate(json).diagnostics().stream()
+                              .map(Diagnostic::code)
+                              .toList()));
+    }
+  }
+
+  @Test
+  void a_successful_validation_returns_itself() {
+    var validation = AdfValidation.validate(AdfJson.write(doc(paragraph("Read this"))));
+
+    assertThat(validation.requireSuccess()).isSameAs(validation);
+  }
+
+  @Test
   void an_unknown_node_that_is_not_json_is_a_validation_failure() {
     var document = new AdfDocument(1, List.of(new UnknownBlock("mystery", "{ not json")));
 
@@ -73,9 +106,11 @@ class AdfValidationTests {
 
   @Test
   void unreadable_input_reports_the_parse_errors() {
-    assertThat(AdfValidation.validate("").diagnostics())
-        .extracting(Diagnostic::code)
-        .containsExactly(Diagnostic.Code.EMPTY_INPUT);
+    for (var missing : new String[] {null, ""}) {
+      assertThat(AdfValidation.validate(missing).diagnostics())
+          .extracting(Diagnostic::code)
+          .containsExactly(Diagnostic.Code.EMPTY_INPUT);
+    }
     assertThat(AdfValidation.validate("{ not json").diagnostics())
         .extracting(Diagnostic::code)
         .containsExactly(Diagnostic.Code.INVALID_JSON);

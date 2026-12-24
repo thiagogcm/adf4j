@@ -126,17 +126,18 @@ class ConversionOptionsTests {
         }
         """;
 
-    assertThat(AdfToMarkdown.create().toMarkdown(json).stripTrailing())
+    assertThat(AdfToMarkdown.create().convert(json).body().stripTrailing())
         .isEqualTo("![Sized](https://example.com/diagram.png)");
 
     var withSuffix = ConversionOptions.defaults().withImageSizeAttributes(true);
-    assertThat(AdfToMarkdown.with(withSuffix).toMarkdown(json).stripTrailing())
+    assertThat(AdfToMarkdown.with(withSuffix).convert(json).body().stripTrailing())
         .isEqualTo("![Sized](https://example.com/diagram.png){width=800 height=400}");
   }
 
   @Test
   void blank_portable_configuration_is_the_defaults() {
     assertThat(ConversionOptions.fromJson("  ")).isEqualTo(ConversionOptions.defaults());
+    assertThat(ConversionOptions.fromJson(null)).isEqualTo(ConversionOptions.defaults());
   }
 
   @Test

@@ -38,7 +38,7 @@ class InlineMarkdownOracleTests {
       AdfToMarkdown.with(ConversionOptions.defaults().withHtmlVisualMarks(true));
 
   private static String render(String... inlines) {
-    return CONVERTER.toMarkdown(doc(paragraph(inlines)));
+    return CONVERTER.convert(doc(paragraph(inlines))).body();
   }
 
   private static Document parsed(String markdown) {
@@ -111,18 +111,20 @@ class InlineMarkdownOracleTests {
     var lists = markLists();
     var rendered = new ArrayList<String>();
     for (var list : lists) {
-      rendered.add(converter.toMarkdown(doc(paragraph(text("x", marks(list))))));
+      rendered.add(converter.convert(doc(paragraph(text("x", marks(list))))).body());
     }
 
     // Each list is checked against a spread of the others. The full pair matrix adds no coverage.
     for (var left = 0; left < lists.size(); left++) {
       for (var right = left % 13; right < lists.size(); right += 13) {
-        var merged = converter.toMarkdown(doc(paragraph(text("ab", marks(lists.get(left))))));
+        var merged = converter.convert(doc(paragraph(text("ab", marks(lists.get(left)))))).body();
         var adjacent =
-            converter.toMarkdown(
-                doc(
-                    paragraph(
-                        text("a", marks(lists.get(left))), text("b", marks(lists.get(right))))));
+            converter
+                .convert(
+                    doc(
+                        paragraph(
+                            text("a", marks(lists.get(left))), text("b", marks(lists.get(right))))))
+                .body();
 
         assertThat(adjacent.equals(merged))
             .as("%s + %s", lists.get(left), lists.get(right))
@@ -161,20 +163,20 @@ class InlineMarkdownOracleTests {
     var red = text("a", color("#ff0000"));
     var green = text("b", color("#00ff00"));
 
-    assertThat(CONVERTER.toMarkdown(doc(paragraph(red, green)))).isEqualTo("ab");
-    assertThat(VISUAL.toMarkdown(doc(paragraph(red, green))))
+    assertThat(CONVERTER.convert(doc(paragraph(red, green))).body()).isEqualTo("ab");
+    assertThat(VISUAL.convert(doc(paragraph(red, green))).body())
         .isEqualTo("<span style=\"color:#ff0000\">a</span><span style=\"color:#00ff00\">b</span>");
   }
 
   @Test
   void a_color_that_does_not_render_merges_with_plain_text_under_visual_marks() {
-    assertThat(VISUAL.toMarkdown(doc(paragraph(text("a", color("red;top:0")), text("b")))))
+    assertThat(VISUAL.convert(doc(paragraph(text("a", color("red;top:0")), text("b")))).body())
         .isEqualTo("ab");
   }
 
   @Test
   void the_last_of_two_same_property_declarations_wins_whatever_the_comparison_saw() {
-    var ab = VISUAL.toMarkdown(doc(paragraph(text("x", color("#111111"), color("#222222")))));
+    var ab = VISUAL.convert(doc(paragraph(text("x", color("#111111"), color("#222222"))))).body();
 
     assertThat(ab).isEqualTo("<span style=\"color:#222222\">x</span>");
   }
@@ -231,8 +233,9 @@ class InlineMarkdownOracleTests {
                       return "https://page/" + request.pageId();
                     }));
 
-    assertThat(CONVERTER.toMarkdown(document)).isEqualTo("[ab](/x)");
-    assertThat(resolving.toMarkdown(document)).isEqualTo("[a](https://page/1)[b](https://page/2)");
+    assertThat(CONVERTER.convert(document).body()).isEqualTo("[ab](/x)");
+    assertThat(resolving.convert(document).body())
+        .isEqualTo("[a](https://page/1)[b](https://page/2)");
     assertThat(calls).containsExactly("1", "2");
   }
 
@@ -250,11 +253,14 @@ class InlineMarkdownOracleTests {
     var page = "https://x.atlassian.net/wiki/spaces/S/pages/123/T";
 
     var markdown =
-        resolving.toMarkdown(doc(paragraph(text("a", link(page)), text("b", link(page), STRONG))));
+        resolving
+            .convert(doc(paragraph(text("a", link(page)), text("b", link(page), STRONG))))
+            .body();
     assertThat(markdown).isEqualTo("[a](https://page/123)[**b**](https://page/123)");
     calls.clear();
 
-    assertThat(resolving.toMarkdown(doc(paragraph(text("a", link(page)), text("b", link(page))))))
+    assertThat(
+            resolving.convert(doc(paragraph(text("a", link(page)), text("b", link(page))))).body())
         .isEqualTo("[ab](https://page/123)");
     assertThat(calls).containsExactly("123");
   }
@@ -286,7 +292,7 @@ class InlineMarkdownOracleTests {
   @ParameterizedTest
   @ValueSource(strings = {"one\ntwo", "one\r\ntwo", "one\u2028two"})
   void a_line_break_in_heading_text_keeps_the_heading_on_one_line(String value) {
-    var markdown = CONVERTER.toMarkdown(doc(heading(2, text(value))));
+    var markdown = CONVERTER.convert(doc(heading(2, text(value)))).requireSuccess().body();
 
     assertThat(markdown).isEqualTo("## one two");
     assertThat(parsed(markdown).select("h2").eachText()).containsExactly("one two");
@@ -296,15 +302,18 @@ class InlineMarkdownOracleTests {
   @Test
   void every_inline_kind_stays_on_the_heading_line() {
     var markdown =
-        CONVERTER.toMarkdown(
-            doc(
-                heading(
-                    1,
-                    text("t\nu", CODE),
-                    text(" "),
-                    atom("placeholder", "{\"text\":\"p\\nq\"}"),
-                    text(" "),
-                    atom("mention", "{\"text\":\"m\\nn\"}"))));
+        CONVERTER
+            .convert(
+                doc(
+                    heading(
+                        1,
+                        text("t\nu", CODE),
+                        text(" "),
+                        atom("placeholder", "{\"text\":\"p\\nq\"}"),
+                        text(" "),
+                        atom("mention", "{\"text\":\"m\\nn\"}"))))
+            .requireSuccess()
+            .body();
 
     assertThat(markdown).isEqualTo("# `t u` p q m n");
     assertThat(parsed(markdown).select("h1")).hasSize(1);
@@ -358,7 +367,7 @@ class InlineMarkdownOracleTests {
   void no_inline_kind_is_neutralized_in_a_gfm_cell() {
     var markdown =
         CONVERTER
-            .toMarkdown(
+            .convert(
                 tableOf(
                     paragraph(text("# t")),
                     paragraph(atom("placeholder", "{\"text\":\"# p\"}")),
@@ -368,6 +377,8 @@ class InlineMarkdownOracleTests {
                         text("a"),
                         atom("hardBreak", "{}"),
                         atom("placeholder", "{\"text\":\"> b\"}"))))
+            .requireSuccess()
+            .body()
             .lines()
             .findFirst()
             .orElseThrow();
@@ -381,10 +392,12 @@ class InlineMarkdownOracleTests {
         .doesNotContain("\\");
     assertThat(
             parsed(
-                    CONVERTER.toMarkdown(
-                        tableOf(
-                            paragraph(text("# t")),
-                            paragraph(atom("placeholder", "{\"text\":\"# p\"}")))))
+                    CONVERTER
+                        .convert(
+                            tableOf(
+                                paragraph(text("# t")),
+                                paragraph(atom("placeholder", "{\"text\":\"# p\"}"))))
+                        .body())
                 .select("th")
                 .eachText())
         .containsExactly("# t", "# p");
@@ -394,7 +407,7 @@ class InlineMarkdownOracleTests {
   void literal_markers_in_a_gfm_cell_are_not_taken_for_lists_to_separate() {
     var cell = node("tableHeader", "{}", paragraph(text("- a")), paragraph(text("- b")));
 
-    assertThat(CONVERTER.toMarkdown(doc(node("table", "{}", node("tableRow", "{}", cell)))))
+    assertThat(CONVERTER.convert(doc(node("table", "{}", node("tableRow", "{}", cell)))).body())
         .startsWith("| - a<br><br>- b |");
   }
 
@@ -402,7 +415,7 @@ class InlineMarkdownOracleTests {
   void an_html_cell_still_neutralizes_markers_because_it_is_reparsed_as_a_block_document() {
     var html =
         AdfToMarkdown.with(ConversionOptions.defaults().withTableFallback(TableFallback.HTML))
-            .toMarkdown(
+            .convert(
                 doc(
                     node(
                         "table",
@@ -413,7 +426,9 @@ class InlineMarkdownOracleTests {
                             node(
                                 "tableCell",
                                 "{}",
-                                paragraph(atom("placeholder", "{\"text\":\"# p\"}")))))));
+                                paragraph(atom("placeholder", "{\"text\":\"# p\"}")))))))
+            .requireSuccess()
+            .body();
 
     assertThat(Jsoup.parse(html).select("td h1")).isEmpty();
     assertThat(Jsoup.parse(html).select("td").text()).isEqualTo("# p");
@@ -430,8 +445,14 @@ class InlineMarkdownOracleTests {
     assertThat(render(text("x "), inlineExtension("- mid"))).isEqualTo("x - mid");
     assertThat(render(inlineExtension("- start"))).isEqualTo("\\- start");
     assertThat(render(text(" ", EM), inlineExtension("- ws"))).isEqualTo(" \\- ws");
-    assertThat(CONVERTER.toMarkdown(doc(heading(1, inlineExtension("- h"))))).isEqualTo("# - h");
-    assertThat(CONVERTER.toMarkdown(tableOf(paragraph(inlineExtension("- c")))).lines().findFirst())
+    assertThat(CONVERTER.convert(doc(heading(1, inlineExtension("- h")))).body())
+        .isEqualTo("# - h");
+    assertThat(
+            CONVERTER
+                .convert(tableOf(paragraph(inlineExtension("- c"))))
+                .body()
+                .lines()
+                .findFirst())
         .contains("| - c |");
   }
 
@@ -440,7 +461,7 @@ class InlineMarkdownOracleTests {
     var extension =
         atom("extension", "{\"extensionType\":\"x\",\"extensionKey\":\"y\",\"text\":\"- block\"}");
 
-    assertThat(CONVERTER.toMarkdown(doc(extension))).isEqualTo("\\- block");
+    assertThat(CONVERTER.convert(doc(extension)).body()).isEqualTo("\\- block");
   }
 
   @ParameterizedTest
@@ -450,12 +471,14 @@ class InlineMarkdownOracleTests {
   void the_chart_default_label_collapses_line_breaks(String param, String raw) {
     var title = raw.replace("\\n", "\n").replace("\\r", "\r");
     var markdown =
-        CONVERTER.toMarkdown(
-            doc(
-                macro(
-                    "extension",
-                    "chart:default",
-                    "{" + quote(param) + ":{\"value\":" + quote(title) + "}}")));
+        CONVERTER
+            .convert(
+                doc(
+                    macro(
+                        "extension",
+                        "chart:default",
+                        "{" + quote(param) + ":{\"value\":" + quote(title) + "}}")))
+            .body();
 
     assertThat(markdown).isEqualTo("\\[Chart: a b\\]");
   }
@@ -477,7 +500,7 @@ class InlineMarkdownOracleTests {
       delimiter = '|',
       value = {"C:\\ | C:\\\\", "a\\]b | a\\\\\\]b", "[x] | \\[x\\]"})
   void image_alt_text_survives_commonmark(String alt, String escaped) {
-    var markdown = CONVERTER.toMarkdown(image(alt));
+    var markdown = CONVERTER.convert(image(alt)).body();
 
     assertThat(markdown).isEqualTo("![" + escaped + "](https://e.com/a.png)");
     var images = parsed(markdown).select("img");
