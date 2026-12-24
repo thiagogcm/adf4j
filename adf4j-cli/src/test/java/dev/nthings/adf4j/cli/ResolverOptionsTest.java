@@ -253,16 +253,39 @@ class ResolverOptionsTest {
   }
 
   @Test
-  void excerptMapEmitsVerbatimWarning(@TempDir Path dir) {
-    var map = write(dir, "ex.json", "[]");
-    var result = convert(SIMPLE_DOC, "--excerpt-map", map.toString());
-    assertThat(result.err()).contains("--excerpt-map content is emitted verbatim");
+  void verbatimContentIsAWarningThatNamesItsSource(@TempDir Path dir) {
+    var excerpts = "[{\"page\":\"A\",\"markdown\":\"a\"}]";
+    var extensions = "[{\"extensionKey\":\"a\",\"template\":\"a\"}]";
+    var config =
+        write(
+            dir,
+            "config.json",
+            "{\"resolvers\":{\"excerpts\":%s,\"extensions\":%s}}".formatted(excerpts, extensions));
+    var map = write(dir, "map.json", excerpts);
+    var none = write(dir, "none.json", "[]");
+
+    assertThat(convert(SIMPLE_DOC, "--config", config.toString()).err().lines())
+        .containsExactly(
+            verbatimWarning("--config resolvers.excerpts"),
+            verbatimWarning("--config resolvers.extensions"));
+    assertThat(
+            convert(
+                    SIMPLE_DOC,
+                    "--config",
+                    config.toString(),
+                    "--excerpt-map",
+                    map.toString(),
+                    "--extension-map",
+                    none.toString())
+                .err()
+                .lines())
+        .containsExactly(verbatimWarning("--excerpt-map"));
+    assertThat(convert(SIMPLE_DOC, "-q", "--config", config.toString()).err()).isEmpty();
   }
 
-  @Test
-  void quietSuppressesVerbatimWarning(@TempDir Path dir) {
-    var map = write(dir, "ex.json", "[]");
-    var result = convert(SIMPLE_DOC, "-q", "--excerpt-map", map.toString());
-    assertThat(result.err()).doesNotContain("verbatim");
+  private static String verbatimWarning(String source) {
+    return "warning: "
+        + source
+        + " content is emitted verbatim and not HTML-sanitized; use only trusted files";
   }
 }

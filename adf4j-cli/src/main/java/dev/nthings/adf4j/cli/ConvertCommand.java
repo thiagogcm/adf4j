@@ -54,14 +54,15 @@ public class ConvertCommand extends Adf4jSubcommand {
 
   @Override
   int run() {
-    resolvers.warnVerbatim(common.quiet);
-
     var parsed = parseInput();
     var config = CliConfig.read(rendering.config);
     rendering.applyTo(config);
     resolvers.applyTo(config);
     attachments.applyTo(config);
     var options = config.options();
+    if (!common.quiet) {
+      config.warnVerbatim();
+    }
 
     var result = options.toBuilder().build().convert(parsed, options.context());
     var output =
