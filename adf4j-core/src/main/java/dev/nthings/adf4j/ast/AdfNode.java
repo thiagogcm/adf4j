@@ -1,6 +1,7 @@
 package dev.nthings.adf4j.ast;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /// Root of the ADF AST: a document, block, or inline. {@link AdfCard}, {@link AdfExtension}, and
 /// {@link AdfMedia} are views across blocks and inlines that share accessors. The sealed
@@ -21,6 +22,12 @@ public sealed interface AdfNode
   /// Children in source order, including any the schema would not allow. Empty for a leaf.
   default List<? extends AdfNode> content() {
     return List.of();
+  }
+
+  /// This node and every node below it, in document order. The content of an unknown node stays in
+  /// its raw JSON, so it is not visited.
+  default Stream<AdfNode> walk() {
+    return Stream.concat(Stream.of(this), content().stream().flatMap(AdfNode::walk));
   }
 
   /// Marks, in source order.

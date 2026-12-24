@@ -146,6 +146,8 @@ A record mirrors its JSON node. It stores the complete `attrs` as `Attributes`, 
 
 Records defensively copy collections. `Adf` is the way to construct them: its factories supply the `attrs` a node requires, and `doc` derives the required `localId`s from each node's content, so rebuilding is deterministic. `Attributes` holds plain JSON values and normalizes numbers, so equal documents compare equal and numbers beyond `long` and `double` keep every digit.
 
+`AdfNode.walk`, `AdfDocument.nodeAt`, and `AdfDocument.rewrite` work on that structure alone: they visit every child that `content` holds, whether or not the schema allows it. `ChildNodes` is the one place that rebuilds a container with other children. The analyzer has its own walk, because it follows only the children that render.
+
 ### Unknown node handling
 
 Unknown block and inline nodes keep their raw JSON in `Unknown*` nodes. The parser is the only code that decides what is unknown: `UnknownBlock.of(rawJson)` and its siblings read the JSON through it, so a node built in code equals the one that parsing returns, and it always holds writable JSON. Rendering behavior is deferred to `UnknownNodePolicy`. Unknown marks have no standalone rendering form, so they are always dropped with a warning.

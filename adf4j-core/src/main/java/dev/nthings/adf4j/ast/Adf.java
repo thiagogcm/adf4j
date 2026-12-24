@@ -5,11 +5,14 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -634,7 +637,19 @@ public final class Adf {
     var ids = new LocalIds();
     existing.forEach(ids::reserve);
     added.forEach(ids::reserve);
-    return ids.assign(added);
+    return added.stream().map(ids::assign).toList();
+  }
+
+  /// `rewritten` with `localId`s filled in, except in the very blocks that `original` holds.
+  static List<AdfBlock> withLocalIdsWhereChanged(
+      List<AdfBlock> original, List<AdfBlock> rewritten) {
+    var unchanged = Collections.newSetFromMap(new IdentityHashMap<AdfBlock, Boolean>());
+    unchanged.addAll(original);
+    var ids = new LocalIds();
+    rewritten.forEach(ids::reserve);
+    return rewritten.stream()
+        .map(block -> unchanged.contains(block) ? block : ids.assign(block))
+        .toList();
   }
 
   // Ids are assigned in document order, so an item's occurrence stays stable. Nodes are rebuilt:
@@ -645,40 +660,30 @@ public final class Adf {
     private final Map<String, Integer> occurrences = new HashMap<>();
 
     void reserve(AdfNode node) {
-      var id = node.attrs().text("localId");
-      if (id != null) {
-        used.add(id);
-      }
-      node.content().forEach(this::reserve);
+      node.walk()
+          .map(child -> child.attrs().text("localId"))
+          .filter(Objects::nonNull)
+          .forEach(used::add);
     }
 
-    List<AdfBlock> assign(List<? extends AdfBlock> blocks) {
-      return blocks.stream().map(this::assign).toList();
+    AdfBlock assign(AdfBlock block) {
+      return (AdfBlock) assignBelow(identified(block));
     }
 
-    private AdfBlock assign(AdfBlock block) {
+    private AdfNode assignBelow(AdfNode node) {
+      return ChildNodes.map(node, child -> child instanceof AdfBlock block ? assign(block) : child);
+    }
+
+    private AdfBlock identified(AdfBlock block) {
       return switch (block) {
-        case TaskList n -> new TaskList(id(n, n.type()), assign(n.content()), n.marks());
-        case DecisionList n -> new DecisionList(id(n, n.type()), assign(n.content()), n.marks());
+        case TaskList n -> new TaskList(id(n, n.type()), n.content(), n.marks());
+        case DecisionList n -> new DecisionList(id(n, n.type()), n.content(), n.marks());
         case TaskItem n -> new TaskItem(id(n, identity(n)), n.content(), n.marks());
         case DecisionItem n -> new DecisionItem(id(n, identity(n)), n.content(), n.marks());
         case BlockTaskItem n -> new BlockTaskItem(id(n, identity(n)), n.content(), n.marks());
         case SyncBlock n -> new SyncBlock(id(n, n.type() + n.resourceId()), n.marks());
         case BodiedSyncBlock n ->
-            new BodiedSyncBlock(id(n, n.type() + n.resourceId()), assign(n.content()), n.marks());
-        case Blockquote n -> new Blockquote(n.attrs(), assign(n.content()), n.marks());
-        case BulletList n -> new BulletList(n.attrs(), assign(n.content()), n.marks());
-        case OrderedList n -> new OrderedList(n.attrs(), assign(n.content()), n.marks());
-        case ListItem n -> new ListItem(n.attrs(), assign(n.content()), n.marks());
-        case Panel n -> new Panel(n.attrs(), assign(n.content()), n.marks());
-        case Expand n -> new Expand(n.attrs(), assign(n.content()), n.marks());
-        case NestedExpand n -> new NestedExpand(n.attrs(), assign(n.content()), n.marks());
-        case Table n -> new Table(n.attrs(), assign(n.content()), n.marks());
-        case TableRow n -> new TableRow(n.attrs(), assign(n.content()), n.marks());
-        case TableCell n -> new TableCell(n.header(), n.attrs(), assign(n.content()), n.marks());
-        case LayoutSection n -> new LayoutSection(n.attrs(), assign(n.content()), n.marks());
-        case LayoutColumn n -> new LayoutColumn(n.attrs(), assign(n.content()), n.marks());
-        case BodiedExtension n -> new BodiedExtension(n.attrs(), assign(n.content()), n.marks());
+            new BodiedSyncBlock(id(n, n.type() + n.resourceId()), n.content(), n.marks());
         default -> block;
       };
     }
