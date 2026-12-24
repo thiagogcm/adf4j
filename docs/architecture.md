@@ -54,7 +54,7 @@ Only the three library artifacts are published to Maven Central. `adf4j-markdown
 
 `adf4j-integration-tests` sees the library the way an outside application does. A missing export, a missing `requires transitive`, or a wrong dependency scope fails its build.
 
-Its `documentation` module checks the examples in `README.md` and `docs`. It compiles and runs the Java examples, and reads the JSON ones. A Java example uses the imports that its page has shown so far, plus the names in `ExampleContext`. One that must fail has the info string `java does-not-compile`.
+Its `documentation` module checks the examples in `README.md` and `docs`. It compiles and runs the Java examples, and reads the JSON ones. A Java example uses the imports that its page has shown so far, plus the names in `ExampleContext`. One that must fail has the info string `java does-not-compile`. The tests of `adf4j-cli` run the CLI examples, and compare the flags in the [reference](reference.md#cli) with the help of each command.
 
 | Package | Contains |
 | --- | --- |
