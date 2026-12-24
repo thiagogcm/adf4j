@@ -2,9 +2,7 @@ package dev.nthings.adf4j.internal.analyze;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.nthings.adf4j.ast.AdfBlock;
 import dev.nthings.adf4j.ast.AdfDocument;
-import dev.nthings.adf4j.ast.AdfInline;
 import dev.nthings.adf4j.ast.Attributes;
 import dev.nthings.adf4j.ast.BlockCard;
 import dev.nthings.adf4j.ast.BodiedExtension;
@@ -37,30 +35,23 @@ class AdfNodeWalkerTests {
 
     AdfNodeWalker.walk(
         document,
-        List.of(
-            new NodeVisitor() {
-              @Override
-              public void visitBlock(AdfBlock block, String path) {
-                visited.add("block:" + block.getClass().getSimpleName());
-              }
-
-              @Override
-              public void visitInline(AdfInline inline, String path) {
-                visited.add(
-                    "inline:" + inline.getClass().getSimpleName() + ":" + ((Text) inline).text());
-              }
-            }));
+        (node, path) ->
+            visited.add(
+                path
+                    + " "
+                    + node.getClass().getSimpleName()
+                    + (node instanceof Text text ? ":" + text.text() : "")));
 
     assertThat(visited)
         .containsExactly(
-            "block:BodiedExtension",
-            "block:ExtensionFrame",
-            "block:Paragraph",
-            "inline:Text:extension body",
-            "block:BodiedSyncBlock",
-            "block:Paragraph",
-            "inline:Text:synced body",
-            "block:BlockCard");
+            "/content/0 BodiedExtension",
+            "/content/0/content/0 ExtensionFrame",
+            "/content/0/content/0/content/0 Paragraph",
+            "/content/0/content/0/content/0/content/0 Text:extension body",
+            "/content/1 BodiedSyncBlock",
+            "/content/1/content/0 Paragraph",
+            "/content/1/content/0/content/0 Text:synced body",
+            "/content/2 BlockCard");
   }
 
   private static Paragraph paragraph(String text) {

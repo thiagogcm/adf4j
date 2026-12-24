@@ -210,6 +210,27 @@ class ContentMetadataTests {
         .containsExactly(new AttachmentReferenceRecord("f1", "guide.pdf", "text/x-own", null));
   }
 
+  @Test
+  void a_media_node_keeps_its_name_when_a_later_macro_lists_the_inventory() {
+    var inventory = List.of(AttachmentEntry.of("f1").withTitle("plan.pdf"));
+    var document =
+        """
+        {"type": "doc", "version": 1, "content": [
+          {"type": "mediaGroup", "content": [
+            {"type": "media", "attrs": {"type": "file", "id": "f1", "__fileName": "own.png"}}
+          ]},
+          {"type": "extension", "attrs": {
+            "extensionType": "com.atlassian.confluence.macro.core", "extensionKey": "attachments",
+            "parameters": {"macroParams": {}}}}
+        ]}
+        """;
+
+    var metadata = metadata(document, inventory);
+
+    assertThat(metadata.attachments())
+        .containsExactly(new AttachmentReferenceRecord("f1", "own.png", "image/png", null));
+  }
+
   private static String media(String id, String extraAttrs) {
     return """
         {"type": "doc", "version": 1, "content": [
@@ -299,11 +320,13 @@ class ContentMetadataTests {
                 }
                 """);
 
-    // The keyword root normalizes to null, the same way PageTreeReference.root() reports it.
     assertThat(metadata.pageTrees())
         .containsExactly(
-            new PageTreeReference(PageTreeMacro.PAGETREE, "Docs Home", Map.of("root", "Docs Home")),
-            new PageTreeReference(PageTreeMacro.CHILDREN, null, Map.of("page", "@self")));
+            new PageTreeReference(PageTreeMacro.PAGETREE, Map.of("root", "Docs Home")),
+            new PageTreeReference(PageTreeMacro.CHILDREN, Map.of("page", "@self")));
+    assertThat(metadata.pageTrees())
+        .extracting(PageTreeReference::root)
+        .containsExactly("Docs Home", null);
   }
 
   @Test
@@ -335,29 +358,6 @@ class ContentMetadataTests {
 
     assertThat(metadata.headings())
         .containsExactly(new OutlineHeading(2, "Section A", "custom-section"));
-  }
-
-  @Test
-  void extract_generates_stable_anchor_suffixes_for_repeated_headings() {
-    var metadata =
-        metadata(
-            """
-                {
-                  "type": "doc",
-                  "version": 1,
-                  "content": [
-                    {"type": "heading", "attrs": {"level": 2}, "content": [{"type": "text", "text": "Section"}]},
-                    {"type": "heading", "attrs": {"level": 3}, "content": [{"type": "text", "text": "Section"}]},
-                    {"type": "heading", "attrs": {"level": 3}, "content": [{"type": "text", "text": "Section"}]}
-                  ]
-                }
-                """);
-
-    assertThat(metadata.headings())
-        .containsExactly(
-            new OutlineHeading(2, "Section", "section"),
-            new OutlineHeading(3, "Section", "section-1"),
-            new OutlineHeading(3, "Section", "section-2"));
   }
 
   @Test

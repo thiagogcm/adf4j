@@ -1,9 +1,9 @@
 package dev.nthings.adf4j.internal.analyze;
 
-import dev.nthings.adf4j.ast.AdfBlock;
 import dev.nthings.adf4j.ast.AdfCard;
 import dev.nthings.adf4j.ast.AdfExtension;
 import dev.nthings.adf4j.ast.AdfInline;
+import dev.nthings.adf4j.ast.AdfNode;
 import dev.nthings.adf4j.ast.Date;
 import dev.nthings.adf4j.ast.Emoji;
 import dev.nthings.adf4j.ast.Extension;
@@ -25,88 +25,89 @@ import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.Toc;
 import dev.nthings.adf4j.metadata.OutlineHeading;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
 /// Collects headings, source occurrence paths, toc level ranges, and explicit anchors during the
 /// {@link AdfNodeWalker} pass. {@link #build()} derives each slug. One instance per document.
-final class AdfHeadingCollector implements NodeVisitor {
+final class AdfHeadingCollector {
 
   private final UnknownNodePolicy unknownNodePolicy;
   private final List<Located<Heading>> headings = new ArrayList<>();
-  private final Set<Integer> tocReferencedLevels = new HashSet<>();
+  private final List<TocLevelRange> tocRanges = new ArrayList<>();
   private final Set<String> explicitAnchors = new HashSet<>();
 
   AdfHeadingCollector(UnknownNodePolicy unknownNodePolicy) {
     this.unknownNodePolicy = unknownNodePolicy;
   }
 
-  @Override
-  public void visitBlock(AdfBlock block, String path) {
-    switch (block) {
+  void visit(AdfNode node, String path) {
+    switch (node) {
       case Heading heading -> headings.add(new Located<>(heading, path));
       case Extension extension -> recordMacro(extension);
+      case InlineExtension extension -> recordMacro(extension);
       default -> {}
     }
   }
 
-  @Override
-  public void visitInline(AdfInline inline, String path) {
-    if (inline instanceof InlineExtension extension) {
-      recordMacro(extension);
-    }
-  }
-
-  // Slugs avoid every explicit anchor, wherever it sits. Repeated headings get stable suffixes
-  // from the per-build slugger.
+  // Slugs avoid every explicit anchor, wherever it sits.
   HeadingOutline build() {
-    var references = new ArrayList<OutlineHeading>();
-    var slugger = new HeadingSlugger();
-    var takenAnchors = new HashSet<>(explicitAnchors);
-    var headingsByPath = new HashMap<String, OutlineHeading>();
-
+    var slugger = new HeadingSlugger(explicitAnchors);
+    var headingsByPath = new LinkedHashMap<String, OutlineHeading>();
     for (var occurrence : headings) {
       var heading = occurrence.node();
-      var level = AdfText.clampHeadingLevel(heading.level());
-      var headingText = extractHeadingPlainText(heading.content());
-      if (headingText.isBlank()) {
+      var text = plainText(heading.content());
+      if (text.isBlank()) {
         continue;
       }
-
-      var anchor = HeadingContent.extractAnchorId(heading.content());
-      if (anchor == null) {
-        anchor = slugger.uniqueSlug(headingText, takenAnchors);
-      }
-
-      var reference = new OutlineHeading(level, headingText, anchor);
-      references.add(reference);
-      headingsByPath.put(occurrence.path(), reference);
+      var explicit = HeadingContent.extractAnchorId(heading.content());
+      headingsByPath.put(
+          occurrence.path(),
+          new OutlineHeading(
+              AdfText.clampHeadingLevel(heading.level()),
+              text,
+              explicit != null ? explicit : slugger.uniqueSlug(text)));
     }
-
-    return HeadingOutline.of(references, headingsByPath, tocReferencedLevels);
+    return new HeadingOutline(headingsByPath, tocRanges);
   }
 
   private void recordMacro(AdfExtension extension) {
     switch (ConfluenceMacro.of(extension)) {
-      case Toc(var range) -> {
-        for (var level = range.min(); level <= range.max(); level++) {
-          tocReferencedLevels.add(level);
-        }
-      }
+      case Toc(var range) -> tocRanges.add(range);
       case Anchor(var id) when id != null -> explicitAnchors.add(id);
       default -> {}
     }
   }
 
-  private String extractHeadingPlainText(List<AdfInline> content) {
+  private String plainText(List<AdfInline> content) {
     var builder = new StringBuilder();
-    for (var node : HeadingContent.normalizedHeadingNodes(content)) {
-      appendPlainText(builder, plainText(node));
+    var afterImage = false;
+    for (var node : content) {
+      var fragment = plainText(node);
+      if (fragment.isEmpty()) {
+        continue;
+      }
+      var image = isImage(node);
+      // As rendered, an image never touches the text beside it.
+      if ((image || afterImage)
+          && !builder.isEmpty()
+          && !Character.isWhitespace(builder.charAt(builder.length() - 1))
+          && !Character.isWhitespace(fragment.charAt(0))) {
+        builder.append(' ');
+      }
+      builder.append(fragment);
+      afterImage = image;
     }
-    return Strings.collapseLineBreaks(builder.toString()).trim();
+    return Strings.collapseLineBreaks(builder.toString()).strip();
+  }
+
+  private static boolean isImage(AdfInline node) {
+    return node instanceof MediaInline
+        || node instanceof InlineExtension extension
+            && ConfluenceMacro.of(extension) instanceof InlineMediaImage;
   }
 
   // Macros count with their fallback label; a custom renderer's answer is unknown here.
@@ -142,26 +143,13 @@ final class AdfHeadingCollector implements NodeVisitor {
   }
 
   private static String extensionText(InlineExtension extension) {
-    if (ConfluenceMacro.of(extension) instanceof InlineMediaImage(var media)) {
-      return AdfText.mediaAlt(media);
-    }
-    var text = extension.text();
-    return text != null && !text.isBlank()
-        ? text
-        : "[" + AdfText.extensionPlaceholder(extension) + "]";
-  }
-
-  /// Appends a fragment, inserting one space only where two sources would fuse without
-  /// whitespace (an image alt before `"Title"` slugs to `icon-title`). Existing whitespace stays.
-  private static void appendPlainText(StringBuilder builder, String fragment) {
-    if (fragment.isEmpty()) {
-      return;
-    }
-    if (!builder.isEmpty()
-        && !Character.isWhitespace(builder.charAt(builder.length() - 1))
-        && !Character.isWhitespace(fragment.charAt(0))) {
-      builder.append(' ');
-    }
-    builder.append(fragment);
+    return switch (ConfluenceMacro.of(extension)) {
+      case InlineMediaImage(var media) -> AdfText.mediaAlt(media);
+      case Anchor _ -> "";
+      default ->
+          Objects.requireNonNullElseGet(
+              Strings.firstNonBlank(extension.text()),
+              () -> "[" + AdfText.extensionPlaceholder(extension) + "]");
+    };
   }
 }

@@ -4,7 +4,6 @@ import dev.nthings.adf4j.ast.AdfBlock;
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.ast.AdfInline;
 import dev.nthings.adf4j.ast.AdfNode;
-import dev.nthings.adf4j.ast.BlockCard;
 import dev.nthings.adf4j.ast.BlockTaskItem;
 import dev.nthings.adf4j.ast.Blockquote;
 import dev.nthings.adf4j.ast.BodiedExtension;
@@ -14,7 +13,6 @@ import dev.nthings.adf4j.ast.Caption;
 import dev.nthings.adf4j.ast.CodeBlock;
 import dev.nthings.adf4j.ast.DecisionItem;
 import dev.nthings.adf4j.ast.DecisionList;
-import dev.nthings.adf4j.ast.EmbedCard;
 import dev.nthings.adf4j.ast.Expand;
 import dev.nthings.adf4j.ast.Extension;
 import dev.nthings.adf4j.ast.ExtensionFrame;
@@ -40,51 +38,48 @@ import dev.nthings.adf4j.ast.TaskList;
 import dev.nthings.adf4j.ast.TaskListContent;
 import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.internal.Located;
-import java.util.List;
+import java.util.function.BiConsumer;
 
 /// The analyze phase's only tree walk, and the only place that knows a node's children.
 final class AdfNodeWalker {
 
-  private final List<NodeVisitor> visitors;
+  private final BiConsumer<AdfNode, String> visitor;
 
-  private AdfNodeWalker(List<NodeVisitor> visitors) {
-    this.visitors = visitors;
+  private AdfNodeWalker(BiConsumer<AdfNode, String> visitor) {
+    this.visitor = visitor;
   }
 
-  static void walk(AdfDocument document, List<NodeVisitor> visitors) {
-    new AdfNodeWalker(visitors).blocks(document, "", AdfBlock.class);
+  /// Hands each block and inline that renders to `visitor` with its JSON Pointer, in document
+  /// order, and a parent before its children.
+  static void walk(AdfDocument document, BiConsumer<AdfNode, String> visitor) {
+    new AdfNodeWalker(visitor).descend(document, "");
   }
 
-  private void blocks(AdfNode parent, String path, Class<? extends AdfBlock> type) {
+  private void visit(AdfNode parent, String path, Class<? extends AdfNode> type) {
     for (var child : Located.children(parent, path, type)) {
-      block(child.node(), child.path());
+      visitor.accept(child.node(), child.path());
+      descend(child.node(), child.path());
     }
   }
 
-  private void block(AdfBlock block, String path) {
-    for (var visitor : visitors) {
-      visitor.visitBlock(block, path);
-    }
-    switch (block) {
-      case Paragraph node -> inlines(node, path);
-      case Heading node -> inlines(node, path);
-      case TaskItem node -> inlines(node, path);
-      case DecisionItem node -> inlines(node, path);
-      case Caption node -> inlines(node, path);
-      case BulletList node -> blocks(node, path, ListItem.class);
-      case OrderedList node -> blocks(node, path, ListItem.class);
-      case TaskList node -> blocks(node, path, TaskListContent.class);
-      case DecisionList node -> blocks(node, path, DecisionItem.class);
-      case Table node -> blocks(node, path, TableRow.class);
-      case TableRow node -> blocks(node, path, TableCell.class);
-      case LayoutSection node -> blocks(node, path, LayoutColumn.class);
+  private void descend(AdfNode node, String path) {
+    switch (node) {
+      case Paragraph _, Heading _, TaskItem _, DecisionItem _, Caption _ ->
+          visit(node, path, AdfInline.class);
+      case BulletList _, OrderedList _ -> visit(node, path, ListItem.class);
+      case TaskList _ -> visit(node, path, TaskListContent.class);
+      case DecisionList _ -> visit(node, path, DecisionItem.class);
+      case Table _ -> visit(node, path, TableRow.class);
+      case TableRow _ -> visit(node, path, TableCell.class);
+      case LayoutSection _ -> visit(node, path, LayoutColumn.class);
       // Only children that render. A stray one adds references the body lacks.
-      case MediaSingle node -> {
-        blocks(node, path, Media.class);
-        blocks(node, path, Caption.class);
+      case MediaSingle _ -> {
+        visit(node, path, Media.class);
+        visit(node, path, Caption.class);
       }
-      case MediaGroup node -> blocks(node, path, Media.class);
-      case Blockquote _,
+      case MediaGroup _ -> visit(node, path, Media.class);
+      case AdfDocument _,
+          Blockquote _,
           Panel _,
           ListItem _,
           BlockTaskItem _,
@@ -96,25 +91,10 @@ final class AdfNodeWalker {
           MultiBodiedExtension _,
           ExtensionFrame _,
           BodiedSyncBlock _ ->
-          blocks(block, path, AdfBlock.class);
+          visit(node, path, AdfBlock.class);
       // Leaves: a code block's text is literal, and its marks do not count. No default: a new
       // block type must be triaged here.
-      case CodeBlock _,
-          Rule _,
-          Media _,
-          Extension _,
-          SyncBlock _,
-          BlockCard _,
-          EmbedCard _,
-          UnknownBlock _ -> {}
-    }
-  }
-
-  private void inlines(AdfNode parent, String path) {
-    for (var inline : Located.children(parent, path, AdfInline.class)) {
-      for (var visitor : visitors) {
-        visitor.visitInline(inline.node(), inline.path());
-      }
+      case CodeBlock _, Rule _, Media _, Extension _, SyncBlock _, UnknownBlock _, AdfInline _ -> {}
     }
   }
 }

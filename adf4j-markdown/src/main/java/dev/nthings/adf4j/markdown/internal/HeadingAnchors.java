@@ -22,7 +22,7 @@ final class HeadingAnchors {
       return explicit;
     }
     var reference = outline.headingAt(path);
-    if (reference == null || !outline.isTocReferenced(heading.level())) {
+    if (reference == null || !outline.isTocReferenced(reference)) {
       return null;
     }
     return reference.anchor();

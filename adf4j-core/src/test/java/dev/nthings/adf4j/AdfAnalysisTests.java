@@ -112,6 +112,6 @@ class AdfAnalysisTests {
         .containsExactly(Diagnostic.Code.UNSUPPORTED_VERSION);
     assertThat(analysis.metadata().headings())
         .extracting(OutlineHeading::text)
-        .containsExactly("Hi [Unsupported inline: futureInline]");
+        .containsExactly("Hi[Unsupported inline: futureInline]");
   }
 }

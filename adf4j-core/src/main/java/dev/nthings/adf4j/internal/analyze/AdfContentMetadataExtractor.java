@@ -1,17 +1,14 @@
 package dev.nthings.adf4j.internal.analyze;
 
-import dev.nthings.adf4j.ast.AdfBlock;
 import dev.nthings.adf4j.ast.AdfCard;
 import dev.nthings.adf4j.ast.AdfExtension;
-import dev.nthings.adf4j.ast.AdfInline;
 import dev.nthings.adf4j.ast.AdfMark;
 import dev.nthings.adf4j.ast.AdfMedia;
+import dev.nthings.adf4j.ast.AdfNode;
 import dev.nthings.adf4j.ast.Attributes;
 import dev.nthings.adf4j.ast.BodiedExtension;
 import dev.nthings.adf4j.ast.Extension;
 import dev.nthings.adf4j.ast.InlineExtension;
-import dev.nthings.adf4j.ast.Media;
-import dev.nthings.adf4j.ast.MediaInline;
 import dev.nthings.adf4j.ast.MediaSingle;
 import dev.nthings.adf4j.ast.Mention;
 import dev.nthings.adf4j.ast.Text;
@@ -44,7 +41,9 @@ import org.jspecify.annotations.Nullable;
 
 /// Collects references and excerpt definitions during the {@link AdfNodeWalker} pass. One
 /// instance per document.
-final class AdfContentMetadataExtractor implements NodeVisitor {
+final class AdfContentMetadataExtractor {
+
+  private static final AttachmentFacts NO_FACTS = new AttachmentFacts(null, null);
 
   private final LinkedHashSet<String> pages = new LinkedHashSet<>();
   private final LinkedHashSet<String> links = new LinkedHashSet<>();
@@ -60,28 +59,18 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
     this.inventory = inventory;
   }
 
-  @Override
-  public void visitBlock(AdfBlock block, String path) {
-    switch (block) {
-      case Media media -> collectMedia(media);
-      // Without media, the wrapper's link renders nothing.
-      case MediaSingle single when !single.media().isEmpty() -> collectLinkMarks(single.marks());
-      case Extension extension -> collectExtension(extension);
-      // Bodied macros never expand. Only an excerpt counts, as a definition.
-      case BodiedExtension bodied -> collectExcerptDefinition(bodied);
-      case AdfCard card -> collectLink(card.url(), card.attrs());
-      default -> {}
-    }
-  }
-
-  @Override
-  public void visitInline(AdfInline inline, String path) {
-    switch (inline) {
+  void visit(AdfNode node) {
+    switch (node) {
       case Text text -> collectLinkMarks(text.marks());
       case AdfCard card -> collectLink(card.url(), card.attrs());
-      case MediaInline media -> collectMedia(media);
-      case InlineExtension extension -> collectExtension(extension);
+      case AdfMedia media -> collectMedia(media);
+      // Without media, the wrapper's link renders nothing.
+      case MediaSingle single when !single.media().isEmpty() -> collectLinkMarks(single.marks());
       case Mention mention -> collectMention(mention);
+      case Extension extension -> collectExtension(extension);
+      case InlineExtension extension -> collectExtension(extension);
+      // Bodied macros never expand. Only an excerpt counts, as a definition.
+      case BodiedExtension bodied -> collectExcerptDefinition(bodied);
       default -> {}
     }
   }
@@ -140,16 +129,13 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
 
   private void collectAttachment(AdfMedia media) {
     var fileId = Strings.trimToNull(media.id());
-    if (fileId == null) {
-      return;
+    if (fileId != null) {
+      mergeAttachment(
+          fileId,
+          new AttachmentFacts(
+              Strings.firstNonBlankStripped(media.fileName(), media.name(), media.alt()),
+              Strings.firstNonBlankStripped(media.fileMimeType(), media.mediaType())));
     }
-
-    var title = Strings.firstNonBlankStripped(media.fileName(), media.name(), media.alt());
-    var mediaType = Strings.firstNonBlankStripped(media.fileMimeType(), media.mediaType());
-    var entry = inventory.byFileId(fileId);
-    var titleForGuess = title != null || entry == null ? title : entry.title();
-    var guessedMediaType = AttachmentReferences.inferMediaType(titleForGuess);
-    mergeAttachment(fileId, new AttachmentFacts(title, mediaType, guessedMediaType));
   }
 
   private void collectExtension(AdfExtension extension) {
@@ -160,13 +146,13 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
       case ExcerptInclude(var reference) -> excerptIncludes.add(reference);
       // Expands to the inventory: each entry counts. With none, it adds nothing (as viewpdf).
       case Attachments _ ->
-          inventory.entries().stream()
-              .map(AttachmentReferenceRecord::of)
-              .forEach(this::collectAttachment);
+          inventory.entries().forEach(entry -> mergeAttachment(entry.fileId(), NO_FACTS));
       case ViewPdf(var fileId, var name) -> {
         var reference = AttachmentReferences.resolve(fileId, name, inventory);
         if (reference != null) {
-          collectAttachment(reference);
+          mergeAttachment(
+              reference.fileId(),
+              new AttachmentFacts(Strings.firstNonBlank(reference.title()), null));
         }
       }
       default -> {}
@@ -180,42 +166,32 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
     }
   }
 
-  // A macro names a file but never states its media type, so the type here is only a guess.
-  private void collectAttachment(AttachmentReference reference) {
-    var title = Strings.firstNonBlank(reference.title());
-    mergeAttachment(
-        reference.fileId(),
-        new AttachmentFacts(title, null, AttachmentReferences.inferMediaType(title)));
-  }
-
   // One entry per file, keyed by the inventory's spelling of the id when there is one.
   private void mergeAttachment(String fileId, AttachmentFacts facts) {
     var entry = inventory.byFileId(fileId);
     attachments.merge(entry == null ? fileId : entry.fileId(), facts, AttachmentFacts::updatedWith);
   }
 
-  // Facts the document states about a file, each null or non-blank. The latest mention wins. The
-  // inventory entry fills gaps, but its explicit media type beats a guess from the name.
-  private record AttachmentFacts(
-      @Nullable String title, @Nullable String mediaType, @Nullable String guessedMediaType) {
+  // Facts the document states about a file, each null or non-blank. The latest mention wins.
+  private record AttachmentFacts(@Nullable String title, @Nullable String mediaType) {
 
     AttachmentFacts updatedWith(AttachmentFacts newer) {
       return new AttachmentFacts(
           Strings.firstNonBlank(newer.title, title),
-          Strings.firstNonBlank(newer.mediaType, mediaType),
-          Strings.firstNonBlank(newer.guessedMediaType, guessedMediaType));
+          Strings.firstNonBlank(newer.mediaType, mediaType));
     }
 
+    // The inventory entry fills gaps, and the title gives a media type that nothing states.
     AttachmentReference reference(String fileId, @Nullable AttachmentEntry entry) {
-      if (entry == null) {
-        return new AttachmentReferenceRecord(
-            fileId, title, Strings.firstNonBlank(mediaType, guessedMediaType), null);
-      }
+      var knownTitle = title != null || entry == null ? title : entry.title();
       return new AttachmentReferenceRecord(
           fileId,
-          Strings.firstNonBlank(title, entry.title()),
-          Strings.firstNonBlank(mediaType, entry.mediaType(), guessedMediaType),
-          entry.downloadUrl());
+          Strings.firstNonBlank(knownTitle),
+          Strings.firstNonBlank(
+              mediaType,
+              entry == null ? null : entry.mediaType(),
+              AttachmentReferences.inferMediaType(knownTitle)),
+          entry == null ? null : entry.downloadUrl());
     }
   }
 }

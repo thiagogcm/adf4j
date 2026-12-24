@@ -9,16 +9,13 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.ast.AdfDocument;
-import dev.nthings.adf4j.ast.AdfInline;
-import dev.nthings.adf4j.ast.Heading;
 import dev.nthings.adf4j.ast.PanelType;
-import dev.nthings.adf4j.ast.Paragraph;
-import dev.nthings.adf4j.ast.Text;
 import dev.nthings.adf4j.internal.AttachmentInventory;
 import dev.nthings.adf4j.metadata.OutlineHeading;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -26,66 +23,6 @@ import org.junit.jupiter.params.provider.FieldSource;
 
 class AdfHeadingCollectorTests {
 
-  private static final List<Arguments> normalized_heading_content =
-      List.of(
-          argumentSet(
-              "emphasis marks are preserved on the heading render path",
-              new NormalizedHeadingCase(
-                  """
-                  [
-                    {
-                      "type": "text",
-                      "text": "Code Heading",
-                      "marks": [{"type": "strong"}, {"type": "code"}, {"type": "em"}]
-                    }
-                  ]
-                  """,
-                  List.of(
-                      new ExpectedInlineNode("Code Heading", List.of("strong", "code", "em"))))),
-          argumentSet(
-              "plain text nodes pass through without synthetic marks",
-              new NormalizedHeadingCase(
-                  """
-                  [
-                    {
-                      "type": "text",
-                      "text": "Plain Heading"
-                    }
-                  ]
-                  """,
-                  List.of(new ExpectedInlineNode("Plain Heading", List.of())))),
-          argumentSet(
-              "heading-only hard breaks and anchor macros do not become heading text",
-              new NormalizedHeadingCase(
-                  """
-                  [
-                    {
-                      "type": "hardBreak"
-                    },
-                    {
-                      "type": "inlineExtension",
-                      "attrs": {
-                        "extensionType": "com.atlassian.confluence.macro.core",
-                        "extensionKey": "anchor",
-                        "parameters": {
-                          "macroParams": {
-                            "": {
-                              "value": "custom-section"
-                            }
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "type": "text",
-                      "text": "Section A"
-                    },
-                    {
-                      "type": "hardBreak"
-                    }
-                  ]
-                  """,
-                  List.of(new ExpectedInlineNode("Section A", List.of())))));
   private static final List<Arguments> heading_outline_documents =
       List.of(
           argumentSet(
@@ -183,28 +120,9 @@ class AdfHeadingCollectorTests {
                   """,
                   List.of(new ExpectedHeading(2, "Section A", "custom-section")))));
 
-  record NormalizedHeadingCase(String contentJson, List<ExpectedInlineNode> expectedNodes) {}
-
-  record ExpectedInlineNode(String text, List<String> markTypes) {}
-
   record HeadingOutlineCase(String adfJson, List<ExpectedHeading> expectedHeadings) {}
 
   record ExpectedHeading(int level, String text, String anchor) {}
-
-  @ParameterizedTest(name = "{argumentSetName}")
-  @FieldSource("normalized_heading_content")
-  void normalized_heading_nodes_keep_only_heading_text_that_affects_rendering(
-      NormalizedHeadingCase input) throws Exception {
-    var inlineList = inlines(input.contentJson());
-    var nodes = HeadingContent.normalizedHeadingNodes(inlineList);
-
-    assertThat(nodes)
-        .extracting(AdfHeadingCollectorTests::textOf, AdfHeadingCollectorTests::markTypes)
-        .containsExactlyElementsOf(
-            input.expectedNodes().stream()
-                .map(expected -> tuple(expected.text(), expected.markTypes()))
-                .toList());
-  }
 
   @ParameterizedTest(name = "{argumentSetName}")
   @FieldSource("heading_outline_documents")
@@ -226,7 +144,7 @@ class AdfHeadingCollectorTests {
     var document = AdfJson.parse(adfWithHeading(2, "Getting Started")).document();
     var outline = outlineOf(document);
 
-    assertThat(tocReferencedFlags(document, outline)).containsExactly(false);
+    assertThat(tocReferencedFlags(outline)).containsExactly(false);
   }
 
   @Test
@@ -234,7 +152,7 @@ class AdfHeadingCollectorTests {
     var document = AdfJson.parse(TOC_WITH_HEADINGS).document();
     var outline = outlineOf(document);
 
-    assertThat(tocReferencedFlags(document, outline)).containsExactly(true, true);
+    assertThat(tocReferencedFlags(outline)).containsExactly(true, true);
   }
 
   @Test
@@ -242,7 +160,18 @@ class AdfHeadingCollectorTests {
     var document = AdfJson.parse(TOC_LEVEL_1_ONLY).document();
     var outline = outlineOf(document);
 
-    assertThat(tocReferencedFlags(document, outline)).containsExactly(true, false);
+    assertThat(tocReferencedFlags(outline)).containsExactly(true, false);
+  }
+
+  @Test
+  void toc_levels_ignore_the_whitespace_around_them() {
+    var padded =
+        TOC_LEVEL_1_ONLY.replace(
+            "\"maxLevel\": {\"value\": \"1\"}", "\"maxLevel\": {\"value\": \" 1 \"}");
+    var outline = outlineOf(AdfJson.parse(padded).requireDocument());
+
+    assertThat(padded).isNotEqualTo(TOC_LEVEL_1_ONLY);
+    assertThat(tocReferencedFlags(outline)).containsExactly(true, false);
   }
 
   @Test
@@ -274,7 +203,7 @@ class AdfHeadingCollectorTests {
   @Test
   void a_heading_that_renders_blank_has_no_outline_reference() {
     var anchored = AdfJson.parse(headingDocument(" ", ANCHOR_MACRO)).document();
-    var bare = AdfJson.parse(headingDocument(" ", "{\"type\":\"hardBreak\"}")).document();
+    var bare = AdfJson.parse(headingDocument(" ", HARD_BREAK)).document();
 
     assertThat(outlineOf(anchored).headingAt("/content/0")).isNull();
     assertThat(outlineOf(bare).headingAt("/content/0")).isNull();
@@ -320,13 +249,45 @@ class AdfHeadingCollectorTests {
             tuple("Here", "here-1"));
   }
 
-  private static String headingDocument(String first, String second) {
+  @Test
+  void heading_text_joins_its_inlines_as_they_render() {
+    assertThat(headingText("micro", bold("service"), "."))
+        .isEqualTo(new OutlineHeading(2, "microservice.", "microservice"));
+    assertThat(headingText("Section", ANCHOR_MACRO, " A", HARD_BREAK))
+        .isEqualTo(new OutlineHeading(2, "Section A", "here"));
+    assertThat(headingText(HARD_BREAK, "One", HARD_BREAK, "Two"))
+        .isEqualTo(new OutlineHeading(2, "One Two", "one-two"));
+  }
+
+  @Test
+  void an_image_in_a_heading_keeps_its_alt_apart_from_the_text() {
+    var icon = "{\"type\": \"mediaInline\", \"attrs\": {\"id\": \"a\", \"alt\": \"icon\"}}";
+
+    assertThat(headingText("Our", icon, "Title"))
+        .isEqualTo(new OutlineHeading(2, "Our icon Title", "our-icon-title"));
+  }
+
+  private static OutlineHeading headingText(String... inlines) {
+    return outlineOf(AdfJson.parse(headingDocument(inlines)).requireDocument())
+        .headings()
+        .getFirst();
+  }
+
+  private static String bold(String text) {
+    return "{\"type\": \"text\", \"text\": \"%s\", \"marks\": [{\"type\": \"strong\"}]}"
+        .formatted(text);
+  }
+
+  private static String headingDocument(String... inlines) {
     return """
         {"type": "doc", "version": 1, "content": [
-          {"type": "heading", "attrs": {"level": 2}, "content": [%s, %s]}
+          {"type": "heading", "attrs": {"level": 2}, "content": [%s]}
         ]}
         """
-        .formatted(inlineJson(first), inlineJson(second));
+        .formatted(
+            Stream.of(inlines)
+                .map(AdfHeadingCollectorTests::inlineJson)
+                .collect(Collectors.joining(",")));
   }
 
   private static String inlineJson(String inline) {
@@ -339,13 +300,11 @@ class AdfHeadingCollectorTests {
         .outline();
   }
 
-  private static List<Boolean> tocReferencedFlags(AdfDocument document, HeadingOutline outline) {
-    return document.content().stream()
-        .filter(Heading.class::isInstance)
-        .map(Heading.class::cast)
-        .map(heading -> outline.isTocReferenced(heading.level()))
-        .toList();
+  private static List<Boolean> tocReferencedFlags(HeadingOutline outline) {
+    return outline.headings().stream().map(outline::isTocReferenced).toList();
   }
+
+  private static final String HARD_BREAK = "{\"type\": \"hardBreak\"}";
 
   private static final String ANCHOR_MACRO =
       """
@@ -413,26 +372,5 @@ class AdfHeadingCollectorTests {
         }
         """
         .formatted(level, text);
-  }
-
-  private static String textOf(AdfInline node) {
-    return node instanceof Text text ? text.text() : "";
-  }
-
-  private static List<String> markTypes(AdfInline node) {
-    if (!(node instanceof Text text)) {
-      return List.of();
-    }
-    var types = new ArrayList<String>();
-    text.marks().forEach(mark -> types.add(mark.type()));
-    return List.copyOf(types);
-  }
-
-  private static List<AdfInline> inlines(String contentJson) {
-    var document =
-        "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":"
-            + contentJson
-            + "}]}";
-    return ((Paragraph) AdfJson.parse(document).document().content().getFirst()).content();
   }
 }

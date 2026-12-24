@@ -38,7 +38,6 @@ import dev.nthings.adf4j.ast.TaskList;
 import dev.nthings.adf4j.ast.Text;
 import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.internal.AdfText;
-import dev.nthings.adf4j.internal.Located;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.analyze.HeadingContent;
 import org.jspecify.annotations.Nullable;
@@ -167,7 +166,9 @@ final class BlockRenderer {
 
   private String renderHeadingText(Heading heading, RenderContext context) {
     var headingNodes =
-        HeadingContent.normalized(context.children(heading, AdfInline.class), Located::node);
+        context.children(heading, AdfInline.class).stream()
+            .filter(child -> !HeadingContent.isAnchor(child.node()))
+            .toList();
     var headingContext = context.withSite(InlineSite.HEADING);
     var rendered = inlineRenderer.renderInlineNodes(headingNodes, headingContext, false);
     // An ATX heading is one line, so breaks collapse.
