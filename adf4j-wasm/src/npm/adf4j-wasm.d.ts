@@ -64,14 +64,25 @@ export interface Adf4jMetadata {
   outline: { level: number; text: string; anchor: string }[];
 }
 
-/** A resource the caller could not resolve; `fallback` is what was rendered in its place. */
-export interface Adf4jUnresolvedResource {
-  kind: 'MEDIA' | 'ATTACHMENT' | 'PAGE' | 'PAGE_TREE' | 'EXCERPT' | 'ATTACHMENT_INVENTORY';
-  id: string;
+/** A dependency missing from the output. `kind` says which value identifies it. */
+export type Adf4jUnresolvedResource = {
+  /** JSON Pointer to the node that needs the dependency. */
   path: string;
   reason: 'NO_ANSWER' | 'MISSING_INVENTORY' | 'CALLBACK_FAILED';
+  /** What the output shows instead. */
   fallback: string;
-}
+} & (
+  | {
+      kind: 'MEDIA';
+      media: { id: string | null; collection: string | null; localId: string | null };
+    }
+  | { kind: 'ATTACHMENT'; reference: Adf4jAttachment }
+  | { kind: 'UNLISTED_ATTACHMENT'; name: string | null }
+  | { kind: 'ATTACHMENT_INVENTORY' }
+  | { kind: 'PAGE'; pageId: string }
+  | { kind: 'PAGE_TREE'; reference: Adf4jPageTreeReference }
+  | { kind: 'EXCERPT'; reference: Adf4jExcerptReference }
+);
 
 interface Outcome {
   hasWarnings: boolean;

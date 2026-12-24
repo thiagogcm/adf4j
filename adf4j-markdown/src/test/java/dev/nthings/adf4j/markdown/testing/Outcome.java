@@ -13,7 +13,7 @@ import java.util.List;
 /// WARNING UNKNOWN_NODE_PLACEHOLDER PLACEHOLDER /content/0
 /// WARNING PAGE_TREE_UNRESOLVED PLACEHOLDER /content/1
 /// == unresolved
-/// PAGE_TREE NO_ANSWER /content/1 id= fallback={{pagetree}}
+/// PageTree NO_ANSWER /content/1 fallback={{pagetree}}
 /// ```
 public final class Outcome {
 
@@ -34,13 +34,11 @@ public final class Outcome {
         result.unresolved().stream()
             .map(
                 r ->
-                    r.kind()
+                    r.getClass().getSimpleName()
                         + " "
                         + r.reason()
                         + " "
                         + r.path()
-                        + " id="
-                        + r.id()
                         + " fallback="
                         + r.fallback())
             .toList());

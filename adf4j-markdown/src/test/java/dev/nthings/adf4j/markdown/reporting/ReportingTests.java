@@ -151,7 +151,7 @@ class ReportingTests {
               == diagnostics
               WARNING PAGE_TREE_UNRESOLVED PLACEHOLDER /content/0
               == unresolved
-              PAGE_TREE NO_ANSWER /content/0 id= fallback={{children}}"""),
+              PageTree NO_ANSWER /content/0 fallback={{children}}"""),
           scenario(
               "a custom renderer takes over an unsupported macro",
               doc(macro("extension", "detailssummary", "{}")),
@@ -183,7 +183,7 @@ class ReportingTests {
               == diagnostics
               WARNING PAGE_TREE_UNRESOLVED PLACEHOLDER /content/0
               == unresolved
-              PAGE_TREE NO_ANSWER /content/0 id=Docs Home fallback={{pagetree:Docs Home}}"""),
+              PageTree NO_ANSWER /content/0 fallback={{pagetree:Docs Home}}"""),
           scenario(
               "a declined page tree leaves its token",
               doc(ROOTED_PAGETREE),
@@ -193,7 +193,7 @@ class ReportingTests {
               == diagnostics
               WARNING PAGE_TREE_UNRESOLVED PLACEHOLDER /content/0
               == unresolved
-              PAGE_TREE NO_ANSWER /content/0 id=Docs Home fallback={{pagetree:Docs Home}}"""),
+              PageTree NO_ANSWER /content/0 fallback={{pagetree:Docs Home}}"""),
           scenario(
               "an empty page tree is an answer",
               doc(ROOTED_PAGETREE),
@@ -213,8 +213,8 @@ class ReportingTests {
               WARNING PAGE_UNRESOLVED NONE /content/0
               WARNING PAGE_UNRESOLVED CONTENT_DROPPED /content/0
               == unresolved
-              PAGE NO_ANSWER /content/0 id=1 fallback=Intro
-              PAGE NO_ANSWER /content/0 id=2 fallback="""),
+              Page NO_ANSWER /content/0 fallback=Intro
+              Page NO_ANSWER /content/0 fallback="""),
           scenario(
               "an attachments macro without an inventory is unresolved, not unsupported",
               doc(macro("extension", "attachments", "{}")),
@@ -223,7 +223,7 @@ class ReportingTests {
               == diagnostics
               WARNING ATTACHMENT_INVENTORY_MISSING PLACEHOLDER /content/0
               == unresolved
-              ATTACHMENT_INVENTORY MISSING_INVENTORY /content/0 id= \
+              AttachmentInventory MISSING_INVENTORY /content/0 \
               fallback=\\[Extension: com.atlassian.confluence.macro.core/attachments\\]"""),
           scenario(
               "a failing page tree resolver is reported with its failure",
@@ -239,7 +239,7 @@ class ReportingTests {
               WARNING CALLBACK_FAILED NONE /content/0
               WARNING PAGE_TREE_UNRESOLVED PLACEHOLDER /content/0
               == unresolved
-              PAGE_TREE CALLBACK_FAILED /content/0 id=Docs Home fallback={{pagetree:Docs Home}}"""));
+              PageTree CALLBACK_FAILED /content/0 fallback={{pagetree:Docs Home}}"""));
 
   @ParameterizedTest(name = "{argumentSetName}")
   @FieldSource({"diagnostics", "unresolved"})

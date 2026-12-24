@@ -861,9 +861,9 @@ body: [Draft link](https://example.atlassian.net/wiki/spaces/OF/pages/edit-v2/12
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/2/content/0|Media 'asset-22' not resolved.|{id=asset-22, reason=NO_ANSWER}
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/3/content/0|Media 'asset-22' not resolved.|{id=asset-22, reason=NO_ANSWER}
-diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/5|Attachment 'guide.pdf' not resolved.|{id=guide.pdf, reason=MISSING_INVENTORY}
-diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/6|Attachment 'guide.pdf' not resolved.|{id=guide.pdf, reason=MISSING_INVENTORY}
-unresolved: [UnresolvedResource{kind=MEDIA, id=asset-22, path=/content/2/content/0, reason=NO_ANSWER, fallback=media:contentId-asset/asset-22}, UnresolvedResource{kind=MEDIA, id=asset-22, path=/content/3/content/0, reason=NO_ANSWER, fallback=media:contentId-asset/asset-22}, UnresolvedResource{kind=ATTACHMENT, id=guide.pdf, path=/content/5, reason=MISSING_INVENTORY, fallback=\\[PDF: guide.pdf\\]}, UnresolvedResource{kind=ATTACHMENT, id=guide.pdf, path=/content/6, reason=MISSING_INVENTORY, fallback=\\[PDF: guide.pdf\\]}]
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/5|Attachment 'guide.pdf' not resolved.|{name=guide.pdf, reason=MISSING_INVENTORY}
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/6|Attachment 'guide.pdf' not resolved.|{name=guide.pdf, reason=MISSING_INVENTORY}
+unresolved: [Media{media=Media{attrs=Attributes{values={alt=diagram.png, collection=contentId-asset, height=100, id=asset-22, type=file, width=200}}, marks=[]}, path=/content/2/content/0, reason=NO_ANSWER, fallback=media:contentId-asset/asset-22}, Media{media=Media{attrs=Attributes{values={alt=diagram.png, collection=contentId-asset, id=asset-22, type=file}}, marks=[]}, path=/content/3/content/0, reason=NO_ANSWER, fallback=media:contentId-asset/asset-22}, UnlistedAttachment{name=guide.pdf, path=/content/5, reason=MISSING_INVENTORY, fallback=\\[PDF: guide.pdf\\]}, UnlistedAttachment{name=guide.pdf, path=/content/6, reason=MISSING_INVENTORY, fallback=\\[PDF: guide.pdf\\]}]
 pageIds: [12345, 67890]
 externalUrls: [https://external.example.com/docs, https://cdn.example.com/diagram.png]
 mentionRefs: []
@@ -1206,8 +1206,8 @@ body: # [Reporting icon](media:contentId-reporting/children-reporting-icon) **Re
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'children-reporting-icon' not resolved.|{id=children-reporting-icon, reason=NO_ANSWER}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/1/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
-diagnostic: PAGE_TREE_UNRESOLVED|WARNING|PLACEHOLDER|/content/1|Page tree not resolved.|{reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=children-reporting-icon, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:contentId-reporting/children-reporting-icon}, UnresolvedResource{kind=PAGE_TREE, id=, path=/content/1, reason=NO_ANSWER, fallback={{children}}}]
+diagnostic: PAGE_TREE_UNRESOLVED|WARNING|PLACEHOLDER|/content/1|Page tree not resolved.|{macro=children, reason=NO_ANSWER}
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={alt=Reporting icon, collection=contentId-reporting, height=512, id=children-reporting-icon, type=image, width=512}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:contentId-reporting/children-reporting-icon}, PageTree{reference=PageTreeReference{macro=CHILDREN, root=null, parameters={allChildren=true}}, path=/content/1, reason=NO_ANSWER, fallback={{children}}}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2088,7 +2088,7 @@ schema: conforms
 body: Download [bundle.zip](media:c1/media-zip)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/1|Media 'media-zip' not resolved.|{id=media-zip, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=media-zip, path=/content/0/content/1, reason=NO_ANSWER, fallback=media:c1/media-zip}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={alt=bundle.zip, collection=c1, id=media-zip, type=file}}, marks=[]}, path=/content/0/content/1, reason=NO_ANSWER, fallback=media:c1/media-zip}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2101,7 +2101,7 @@ schema: off-schema
 body: See badge ![badge.png](media:c1/media-1)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/1|Media 'media-1' not resolved.|{id=media-1, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=media-1, path=/content/0/content/1, reason=NO_ANSWER, fallback=media:c1/media-1}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileName=badge.png, collection=c1, id=media-1, type=image}}, marks=[]}, path=/content/0/content/1, reason=NO_ANSWER, fallback=media:c1/media-1}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2632,8 +2632,8 @@ outline: []
 schema: conforms
 body: Participants can be consulted through the directory export.\n\n[Directory file](https://data.directory.openbankingbrasil.org.br/participants)[ and registration schema ](https://github.com/OpenBanking-Brasil/specs-directory/blob/main/swagger_participants.yaml)remain available for discovery.\n\n## **Participant registration guide**\n\nOpen the PDF instructions using the [attachment link](https://openfinancebrasil.atlassian.net/wiki/download/attachments/7996604/Open_Finance_cadastro_diretorio_passo_a_passo.pdf?api=v2).\n\n\\[PDF: Open_Finance_cadastro_diretorio_passo_a_passo.pdf\\]
 warnings: true
-diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/4|Attachment 'Open_Finance_cadastro_diretorio_passo_a_passo.pdf' not resolved.|{id=Open_Finance_cadastro_diretorio_passo_a_passo.pdf, reason=MISSING_INVENTORY}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=Open_Finance_cadastro_diretorio_passo_a_passo.pdf, path=/content/4, reason=MISSING_INVENTORY, fallback=\\[PDF: Open_Finance_cadastro_diretorio_passo_a_passo.pdf\\]}]
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/4|Attachment 'Open_Finance_cadastro_diretorio_passo_a_passo.pdf' not resolved.|{name=Open_Finance_cadastro_diretorio_passo_a_passo.pdf, reason=MISSING_INVENTORY}
+unresolved: [UnlistedAttachment{name=Open_Finance_cadastro_diretorio_passo_a_passo.pdf, path=/content/4, reason=MISSING_INVENTORY, fallback=\\[PDF: Open_Finance_cadastro_diretorio_passo_a_passo.pdf\\]}]
 pageIds: []
 externalUrls: [https://data.directory.openbankingbrasil.org.br/participants, https://github.com/OpenBanking-Brasil/specs-directory/blob/main/swagger_participants.yaml, https://openfinancebrasil.atlassian.net/wiki/download/attachments/7996604/Open_Finance_cadastro_diretorio_passo_a_passo.pdf?api=v2]
 mentionRefs: []
@@ -2646,7 +2646,7 @@ schema: conforms
 body: \\[PDF\\]
 warnings: true
 diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment not resolved.|{reason=MISSING_INVENTORY}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=, path=/content/0, reason=MISSING_INVENTORY, fallback=\\[PDF\\]}]
+unresolved: [UnlistedAttachment{name=null, path=/content/0, reason=MISSING_INVENTORY, fallback=\\[PDF\\]}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2658,8 +2658,8 @@ outline: []
 schema: conforms
 body: [PDF: 99999999999](attachment:99999999999)
 warnings: true
-diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '99999999999' not resolved.|{id=99999999999, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=99999999999, path=/content/0, reason=NO_ANSWER, fallback=attachment:99999999999}]
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '99999999999' not resolved.|{fileId=99999999999, reason=NO_ANSWER}
+unresolved: [Attachment{reference=AttachmentReference{fileId=99999999999, title=99999999999, mediaType=null, downloadUrl=null}, path=/content/0, reason=NO_ANSWER, fallback=attachment:99999999999}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2672,7 +2672,7 @@ schema: conforms
 body: \\[PDF\\]
 warnings: true
 diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment not resolved.|{reason=MISSING_INVENTORY}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=, path=/content/0, reason=MISSING_INVENTORY, fallback=\\[PDF\\]}]
+unresolved: [UnlistedAttachment{name=null, path=/content/0, reason=MISSING_INVENTORY, fallback=\\[PDF\\]}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2684,8 +2684,8 @@ outline: []
 schema: conforms
 body: [PDF: true](attachment:true)
 warnings: true
-diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment 'true' not resolved.|{id=true, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=true, path=/content/0, reason=NO_ANSWER, fallback=attachment:true}]
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment 'true' not resolved.|{fileId=true, reason=NO_ANSWER}
+unresolved: [Attachment{reference=AttachmentReference{fileId=true, title=true, mediaType=null, downloadUrl=null}, path=/content/0, reason=NO_ANSWER, fallback=attachment:true}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2697,8 +2697,8 @@ outline: []
 schema: conforms
 body: [PDF: 2.7](attachment:2.7)
 warnings: true
-diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '2.7' not resolved.|{id=2.7, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=2.7, path=/content/0, reason=NO_ANSWER, fallback=attachment:2.7}]
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '2.7' not resolved.|{fileId=2.7, reason=NO_ANSWER}
+unresolved: [Attachment{reference=AttachmentReference{fileId=2.7, title=2.7, mediaType=null, downloadUrl=null}, path=/content/0, reason=NO_ANSWER, fallback=attachment:2.7}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2710,8 +2710,8 @@ outline: []
 schema: conforms
 body: [PDF: 99](attachment:99)
 warnings: true
-diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '99' not resolved.|{id=99, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=99, path=/content/0, reason=NO_ANSWER, fallback=attachment:99}]
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '99' not resolved.|{fileId=99, reason=NO_ANSWER}
+unresolved: [Attachment{reference=AttachmentReference{fileId=99, title=99, mediaType=null, downloadUrl=null}, path=/content/0, reason=NO_ANSWER, fallback=attachment:99}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2723,8 +2723,8 @@ outline: []
 schema: conforms
 body: [PDF: -3](attachment:-3)
 warnings: true
-diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '-3' not resolved.|{id=-3, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=-3, path=/content/0, reason=NO_ANSWER, fallback=attachment:-3}]
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '-3' not resolved.|{fileId=-3, reason=NO_ANSWER}
+unresolved: [Attachment{reference=AttachmentReference{fileId=-3, title=-3, mediaType=null, downloadUrl=null}, path=/content/0, reason=NO_ANSWER, fallback=attachment:-3}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2736,8 +2736,8 @@ outline: []
 schema: conforms
 body: [PDF: abc](attachment:abc)
 warnings: true
-diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment 'abc' not resolved.|{id=abc, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=abc, path=/content/0, reason=NO_ANSWER, fallback=attachment:abc}]
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment 'abc' not resolved.|{fileId=abc, reason=NO_ANSWER}
+unresolved: [Attachment{reference=AttachmentReference{fileId=abc, title=abc, mediaType=null, downloadUrl=null}, path=/content/0, reason=NO_ANSWER, fallback=attachment:abc}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2750,7 +2750,7 @@ schema: conforms
 body: \\[PDF\\]
 warnings: true
 diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment not resolved.|{reason=MISSING_INVENTORY}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=, path=/content/0, reason=MISSING_INVENTORY, fallback=\\[PDF\\]}]
+unresolved: [UnlistedAttachment{name=null, path=/content/0, reason=MISSING_INVENTORY, fallback=\\[PDF\\]}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2763,7 +2763,7 @@ schema: conforms
 body: \\[PDF\\]
 warnings: true
 diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment not resolved.|{reason=MISSING_INVENTORY}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=, path=/content/0, reason=MISSING_INVENTORY, fallback=\\[PDF\\]}]
+unresolved: [UnlistedAttachment{name=null, path=/content/0, reason=MISSING_INVENTORY, fallback=\\[PDF\\]}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2775,8 +2775,8 @@ outline: []
 schema: conforms
 body: [PDF: 1](attachment:1)
 warnings: true
-diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '1' not resolved.|{id=1, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=1, path=/content/0, reason=NO_ANSWER, fallback=attachment:1}]
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '1' not resolved.|{fileId=1, reason=NO_ANSWER}
+unresolved: [Attachment{reference=AttachmentReference{fileId=1, title=1, mediaType=null, downloadUrl=null}, path=/content/0, reason=NO_ANSWER, fallback=attachment:1}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2788,8 +2788,8 @@ outline: []
 schema: conforms
 body: [PDF: 2](attachment:2)
 warnings: true
-diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '2' not resolved.|{id=2, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=2, path=/content/0, reason=NO_ANSWER, fallback=attachment:2}]
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '2' not resolved.|{fileId=2, reason=NO_ANSWER}
+unresolved: [Attachment{reference=AttachmentReference{fileId=2, title=2, mediaType=null, downloadUrl=null}, path=/content/0, reason=NO_ANSWER, fallback=attachment:2}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2801,8 +2801,8 @@ outline: []
 schema: conforms
 body: [PDF: false](attachment:false)
 warnings: true
-diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment 'false' not resolved.|{id=false, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=false, path=/content/0, reason=NO_ANSWER, fallback=attachment:false}]
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment 'false' not resolved.|{fileId=false, reason=NO_ANSWER}
+unresolved: [Attachment{reference=AttachmentReference{fileId=false, title=false, mediaType=null, downloadUrl=null}, path=/content/0, reason=NO_ANSWER, fallback=attachment:false}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2814,8 +2814,8 @@ outline: []
 schema: conforms
 body: [PDF: true](attachment:true)
 warnings: true
-diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment 'true' not resolved.|{id=true, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=true, path=/content/0, reason=NO_ANSWER, fallback=attachment:true}]
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment 'true' not resolved.|{fileId=true, reason=NO_ANSWER}
+unresolved: [Attachment{reference=AttachmentReference{fileId=true, title=true, mediaType=null, downloadUrl=null}, path=/content/0, reason=NO_ANSWER, fallback=attachment:true}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -2827,8 +2827,8 @@ outline: []
 schema: conforms
 body: [PDF: 0](attachment:0)
 warnings: true
-diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '0' not resolved.|{id=0, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=0, path=/content/0, reason=NO_ANSWER, fallback=attachment:0}]
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment '0' not resolved.|{fileId=0, reason=NO_ANSWER}
+unresolved: [Attachment{reference=AttachmentReference{fileId=0, title=0, mediaType=null, downloadUrl=null}, path=/content/0, reason=NO_ANSWER, fallback=attachment:0}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -3145,7 +3145,7 @@ schema: off-schema
 body: @1[[file](media:1)](http://kept)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/1|Media '1' not resolved.|{id=1, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=1, path=/content/0/content/1, reason=NO_ANSWER, fallback=media:1}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={id=1}}, marks=[Link{attrs=Attributes{values={href=http://kept}}}]}, path=/content/0/content/1, reason=NO_ANSWER, fallback=media:1}]
 pageIds: []
 externalUrls: [http://kept]
 mentionRefs: [MentionReference{id=1, text=}]
@@ -3304,7 +3304,7 @@ diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/1/marks/0|
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/1|Media 'media-bordered' not resolved.|{id=media-bordered, reason=NO_ANSWER}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/1/content/1/marks/0|Visual mark 'border' omitted from the output.|{type=border}
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/1/content/1|Media 'media-clamped' not resolved.|{id=media-clamped, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=media-bordered, path=/content/0/content/1, reason=NO_ANSWER, fallback=media:contentId-1/media-bordered}, UnresolvedResource{kind=MEDIA, id=media-clamped, path=/content/1/content/1, reason=NO_ANSWER, fallback=media:contentId-1/media-clamped}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileName=bordered.png, alt=Bordered, collection=contentId-1, id=media-bordered, type=file}}, marks=[Border{attrs=Attributes{values={color=#000000, size=2}}}]}, path=/content/0/content/1, reason=NO_ANSWER, fallback=media:contentId-1/media-bordered}, Media{media=MediaInline{attrs=Attributes{values={__fileName=clamped.png, alt=Clamped, collection=contentId-1, id=media-clamped, type=file}}, marks=[Border{attrs=Attributes{values={color=#0000ff, size=3}}}]}, path=/content/1/content/1, reason=NO_ANSWER, fallback=media:contentId-1/media-clamped}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -3619,7 +3619,7 @@ schema: off-schema
 body: [file](media)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media not resolved.|{reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
+unresolved: [Media{media=Media{attrs=Attributes{values={alt=[], collection=[], height=[], id=[], type=[], url=[], width=[]}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -3644,7 +3644,7 @@ schema: off-schema
 body: [file](media)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media not resolved.|{reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
+unresolved: [Media{media=Media{attrs=Attributes{values={alt=, collection=, height=, id=, type=, url=, width=}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -3873,7 +3873,7 @@ schema: off-schema
 body: [file](media)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media not resolved.|{reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileMimeType=[], __fileName=[], id=[], mediaType=[], name=[]}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -3886,7 +3886,7 @@ schema: off-schema
 body: [99999999999](media:99999999999)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media '99999999999' not resolved.|{id=99999999999, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=99999999999, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:99999999999}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileMimeType=99999999999, __fileName=99999999999, id=99999999999, mediaType=99999999999, name=99999999999}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:99999999999}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -3899,7 +3899,7 @@ schema: off-schema
 body: [file](media)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media not resolved.|{reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileMimeType=, __fileName=, id=, mediaType=, name=}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -3912,7 +3912,7 @@ schema: off-schema
 body: [true](media:true)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'true' not resolved.|{id=true, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=true, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:true}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileMimeType=true, __fileName=true, id=true, mediaType=true, name=true}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:true}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -3925,7 +3925,7 @@ schema: off-schema
 body: [2.7](media:2.7)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media '2.7' not resolved.|{id=2.7, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=2.7, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:2.7}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileMimeType=2.7, __fileName=2.7, id=2.7, mediaType=2.7, name=2.7}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:2.7}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -3938,7 +3938,7 @@ schema: off-schema
 body: [99](media:99)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media '99' not resolved.|{id=99, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=99, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:99}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileMimeType=99, __fileName=99, id=99, mediaType=99, name=99}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:99}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -3951,7 +3951,7 @@ schema: off-schema
 body: [-3](media:-3)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media '-3' not resolved.|{id=-3, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=-3, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:-3}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileMimeType=-3, __fileName=-3, id=-3, mediaType=-3, name=-3}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:-3}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -3964,7 +3964,7 @@ schema: off-schema
 body: [abc](media:abc)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'abc' not resolved.|{id=abc, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=abc, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:abc}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileMimeType=abc, __fileName=abc, id=abc, mediaType=abc, name=abc}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:abc}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -3977,7 +3977,7 @@ schema: off-schema
 body: [file](media)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media not resolved.|{reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -3990,7 +3990,7 @@ schema: off-schema
 body: [file](media)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media not resolved.|{reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileMimeType={}, __fileName={}, id={}, mediaType={}, name={}}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -4003,7 +4003,7 @@ schema: off-schema
 body: [1](media:1)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media '1' not resolved.|{id=1, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=1, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:1}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileMimeType=1, __fileName=1, id=1, mediaType=1, name=1}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:1}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -4016,7 +4016,7 @@ schema: off-schema
 body: [2](media:2)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media '2' not resolved.|{id=2, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=2, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:2}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileMimeType=2, __fileName=2, id=2, mediaType=2, name=2}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:2}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -4029,7 +4029,7 @@ schema: off-schema
 body: [false](media:false)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'false' not resolved.|{id=false, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=false, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:false}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileMimeType=false, __fileName=false, id=false, mediaType=false, name=false}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:false}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -4042,7 +4042,7 @@ schema: off-schema
 body: [true](media:true)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'true' not resolved.|{id=true, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=true, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:true}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileMimeType=true, __fileName=true, id=true, mediaType=true, name=true}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:true}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -4055,7 +4055,7 @@ schema: off-schema
 body: [0](media:0)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media '0' not resolved.|{id=0, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=0, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:0}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileMimeType=0, __fileName=0, id=0, mediaType=0, name=0}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:0}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -4092,7 +4092,7 @@ schema: off-schema
 body: [file](media)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media not resolved.|{reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
+unresolved: [Media{media=Media{attrs=Attributes{values={}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -4105,7 +4105,7 @@ schema: off-schema
 body: [file](media)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media not resolved.|{reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
+unresolved: [Media{media=Media{attrs=Attributes{values={alt={}, collection={}, height={}, id={}, type={}, url={}, width={}}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -4742,7 +4742,7 @@ schema: off-schema
 body: # ![icon](media:c1/icon-1) Title
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'icon-1' not resolved.|{id=icon-1, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=icon-1, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:c1/icon-1}]
+unresolved: [Media{media=MediaInline{attrs=Attributes{values={__fileName=icon.png, alt=icon, collection=c1, id=icon-1, type=image}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:c1/icon-1}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -4864,7 +4864,7 @@ schema: conforms
 body: [Local image](media:contentId-1/file-abc)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'file-abc' not resolved.|{id=file-abc, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=file-abc, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:contentId-1/file-abc}]
+unresolved: [Media{media=Media{attrs=Attributes{values={alt=Local image, collection=contentId-1, id=file-abc, type=file}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:contentId-1/file-abc}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -4877,7 +4877,7 @@ schema: off-schema
 body: ![Screenshot](media:contentId-2/file-png)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'file-png' not resolved.|{id=file-png, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=file-png, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:contentId-2/file-png}]
+unresolved: [Media{media=Media{attrs=Attributes{values={__fileName=screenshot.png, alt=Screenshot, collection=contentId-2, id=file-png, type=file}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:contentId-2/file-png}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -4890,7 +4890,7 @@ schema: conforms
 body: [report.pdf](media:contentId-1/file-pdf)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'file-pdf' not resolved.|{id=file-pdf, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=file-pdf, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:contentId-1/file-pdf}]
+unresolved: [Media{media=Media{attrs=Attributes{values={alt=report.pdf, collection=contentId-1, id=file-pdf, type=file}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:contentId-1/file-pdf}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -6641,7 +6641,7 @@ schema: conforms
 body: ![media](media:c/123)
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Media '123' not resolved.|{id=123, reason=NO_ANSWER}
-unresolved: [UnresolvedResource{kind=MEDIA, id=123, path=/content/0, reason=NO_ANSWER, fallback=media:c/123}]
+unresolved: [Media{media=Media{attrs=Attributes{values={collection=c, height=50.5, id=123, mediaType=image, type=file, width=100}}, marks=[]}, path=/content/0, reason=NO_ANSWER, fallback=media:c/123}]
 pageIds: []
 externalUrls: []
 mentionRefs: []
@@ -8686,8 +8686,8 @@ outline: []
 schema: conforms
 body: \\[PDF: guide.pdf\\]
 warnings: true
-diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment 'guide.pdf' not resolved.|{id=guide.pdf, reason=MISSING_INVENTORY}
-unresolved: [UnresolvedResource{kind=ATTACHMENT, id=guide.pdf, path=/content/0, reason=MISSING_INVENTORY, fallback=\\[PDF: guide.pdf\\]}]
+diagnostic: ATTACHMENT_UNRESOLVED|WARNING|PLACEHOLDER|/content/0|Attachment 'guide.pdf' not resolved.|{name=guide.pdf, reason=MISSING_INVENTORY}
+unresolved: [UnlistedAttachment{name=guide.pdf, path=/content/0, reason=MISSING_INVENTORY, fallback=\\[PDF: guide.pdf\\]}]
 pageIds: []
 externalUrls: []
 mentionRefs: []

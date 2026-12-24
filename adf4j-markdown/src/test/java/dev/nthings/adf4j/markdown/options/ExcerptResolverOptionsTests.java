@@ -8,6 +8,7 @@ import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.result.Diagnostic;
+import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -140,7 +141,9 @@ class ExcerptResolverOptionsTests {
     assertThat(result.body()).isEqualTo("\\[Excerpt include: Shared Notices\\]");
     assertThat(result.unresolved())
         .singleElement()
-        .satisfies(reference -> assertThat(reference.id()).isEqualTo("Shared Notices"));
+        .isInstanceOfSatisfying(
+            UnresolvedResource.Excerpt.class,
+            missing -> assertThat(missing.reference().page()).isEqualTo("Shared Notices"));
     assertThat(result.diagnostics())
         .extracting(Diagnostic::code)
         .containsExactly(Diagnostic.Code.EXCERPT_UNRESOLVED);
@@ -154,10 +157,12 @@ class ExcerptResolverOptionsTests {
         .isEqualTo("Status: \\[Excerpt include: Dados Cadastrais / Problemas Conhecidos\\]");
     assertThat(result.unresolved())
         .singleElement()
-        .satisfies(
-            reference -> {
-              assertThat(reference.id()).isEqualTo("Dados Cadastrais");
-              assertThat(reference.fallback())
+        .isInstanceOfSatisfying(
+            UnresolvedResource.Excerpt.class,
+            missing -> {
+              assertThat(missing.reference().page()).isEqualTo("Dados Cadastrais");
+              assertThat(missing.reference().excerptName()).isEqualTo("Problemas Conhecidos");
+              assertThat(missing.fallback())
                   .isEqualTo("\\[Excerpt include: Dados Cadastrais / Problemas Conhecidos\\]");
             });
   }

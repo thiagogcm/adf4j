@@ -113,105 +113,19 @@
         "attachmentRefs": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": {
-              "fileId": {
-                "type": "string"
-              },
-              "title": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "mediaType": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "downloadUrl": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            },
-            "required": [
-              "fileId",
-              "title",
-              "mediaType",
-              "downloadUrl"
-            ],
-            "additionalProperties": false
+            "$ref": "#/$defs/attachment"
           }
         },
         "pageTreeRefs": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": {
-              "macro": {
-                "enum": [
-                  "pagetree",
-                  "children"
-                ]
-              },
-              "root": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "depth": {
-                "type": "integer"
-              },
-              "all": {
-                "type": "boolean"
-              },
-              "parameters": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "string"
-                }
-              }
-            },
-            "required": [
-              "macro",
-              "root",
-              "all",
-              "parameters"
-            ],
-            "additionalProperties": false
+            "$ref": "#/$defs/pageTree"
           }
         },
         "excerptRefs": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": {
-              "page": {
-                "type": "string"
-              },
-              "excerptName": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "parameters": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "string"
-                }
-              }
-            },
-            "required": [
-              "page",
-              "excerptName",
-              "parameters"
-            ],
-            "additionalProperties": false
+            "$ref": "#/$defs/excerptInclude"
           }
         },
         "excerpts": {
@@ -265,19 +179,6 @@
       "items": {
         "type": "object",
         "properties": {
-          "kind": {
-            "enum": [
-              "MEDIA",
-              "ATTACHMENT",
-              "PAGE",
-              "PAGE_TREE",
-              "EXCERPT",
-              "ATTACHMENT_INVENTORY"
-            ]
-          },
-          "id": {
-            "type": "string"
-          },
           "path": {
             "type": "string"
           },
@@ -294,12 +195,127 @@
         },
         "required": [
           "kind",
-          "id",
           "path",
           "reason",
           "fallback"
         ],
-        "additionalProperties": false
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "const": "MEDIA"
+              },
+              "media": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "collection": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "localId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "collection",
+                  "localId"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "media"
+            ]
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "ATTACHMENT"
+              },
+              "reference": {
+                "$ref": "#/$defs/attachment"
+              }
+            },
+            "required": [
+              "reference"
+            ]
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "UNLISTED_ATTACHMENT"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name"
+            ]
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "ATTACHMENT_INVENTORY"
+              }
+            }
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "PAGE"
+              },
+              "pageId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "pageId"
+            ]
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "PAGE_TREE"
+              },
+              "reference": {
+                "$ref": "#/$defs/pageTree"
+              }
+            },
+            "required": [
+              "reference"
+            ]
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "EXCERPT"
+              },
+              "reference": {
+                "$ref": "#/$defs/excerptInclude"
+              }
+            },
+            "required": [
+              "reference"
+            ]
+          }
+        ],
+        "unevaluatedProperties": false
       }
     }
   },
@@ -342,5 +358,102 @@
       "metadata",
       "unresolved"
     ]
+  },
+  "$defs": {
+    "attachment": {
+      "type": "object",
+      "properties": {
+        "fileId": {
+          "type": "string"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mediaType": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "downloadUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "fileId",
+        "title",
+        "mediaType",
+        "downloadUrl"
+      ],
+      "additionalProperties": false
+    },
+    "pageTree": {
+      "type": "object",
+      "properties": {
+        "macro": {
+          "enum": [
+            "pagetree",
+            "children"
+          ]
+        },
+        "root": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "depth": {
+          "type": "integer"
+        },
+        "all": {
+          "type": "boolean"
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "macro",
+        "root",
+        "all",
+        "parameters"
+      ],
+      "additionalProperties": false
+    },
+    "excerptInclude": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "string"
+        },
+        "excerptName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "page",
+        "excerptName",
+        "parameters"
+      ],
+      "additionalProperties": false
+    }
   }
 }

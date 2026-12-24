@@ -18,9 +18,12 @@ import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
+import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.UnresolvedResource;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -71,7 +74,10 @@ class WorkflowTests {
         .singleElement()
         .satisfies(
             r -> {
-              assertThat(r.id()).isEqualTo("file-1");
+              assertThat(r)
+                  .isInstanceOfSatisfying(
+                      UnresolvedResource.Media.class,
+                      missing -> assertThat(missing.media().id()).isEqualTo("file-1"));
               assertThat(r.reason()).isEqualTo(UnresolvedResource.Reason.CALLBACK_FAILED);
               assertThat(r.fallback()).isEqualTo("media:collection/file-1");
             });
@@ -84,6 +90,53 @@ class WorkflowTests {
             .convert(doc);
     assertThat(rescued.body()).isEqualTo("[guide.pdf](downloads/guide.pdf)");
     assertThat(rescued.unresolved().isEmpty()).isTrue();
+  }
+
+  @Test
+  void unresolved_resources_answer_the_resolvers_of_a_second_pass() {
+    var macros = "com.atlassian.confluence.macro.core";
+    var doc =
+        doc(
+            mediaSingle(media("file-1", "collection")),
+            extension(macros, "viewpdf", macroParameters(Map.of("fileId", "file-2"))),
+            extension(macros, "pagetree", macroParameters(Map.of("root", "Docs"))),
+            extension(macros, "excerpt-include", macroParameters(Map.of("", "Source"))));
+    var urls = new HashMap<String, String>();
+    var trees = new HashMap<PageTreeReference, List<PageTreeEntry>>();
+    var excerpts = new HashMap<ExcerptIncludeReference, String>();
+
+    var first = AdfToMarkdown.create().convert(doc);
+    for (var missing : first.unresolved()) {
+      switch (missing) {
+        case UnresolvedResource.Media media -> urls.put(media.media().id(), "media/1");
+        case UnresolvedResource.Attachment attachment ->
+            urls.put(attachment.reference().fileId(), "files/2");
+        case UnresolvedResource.PageTree tree ->
+            trees.put(tree.reference(), List.of(new PageTreeEntry(0, "Child", null)));
+        case UnresolvedResource.Excerpt excerpt -> excerpts.put(excerpt.reference(), "shared");
+        default -> throw new AssertionError(missing);
+      }
+    }
+    var second =
+        AdfToMarkdown.with(
+                ConversionOptions.defaults()
+                    .withFileResolver(urls::get)
+                    .withPageTreeResolver(trees::get)
+                    .withExcerptResolver(excerpts::get))
+            .convert(doc);
+
+    assertThat(first.unresolved()).hasSize(4);
+    assertThat(second.unresolved()).isEmpty();
+    assertThat(second.body())
+        .isEqualTo(
+            """
+            [1](media/1)
+
+            [PDF](files/2)
+
+            - Child
+
+            shared""");
   }
 
   @Test

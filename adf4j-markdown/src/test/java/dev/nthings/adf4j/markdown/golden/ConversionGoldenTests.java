@@ -7,6 +7,7 @@ import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
 import dev.nthings.adf4j.AdfJson;
+import dev.nthings.adf4j.ast.Adf;
 import dev.nthings.adf4j.ast.AdfExtension;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
@@ -218,6 +219,51 @@ class ConversionGoldenTests {
       line(builder, "threw", failure.getClass().getName() + ": " + failure.getMessage());
     }
     return builder.toString();
+  }
+
+  @Test
+  void every_unresolved_kind_matches_the_contract() throws IOException {
+    var macros = "com.atlassian.confluence.macro.core";
+    var adf =
+        AdfJson.write(
+            Adf.doc(
+                Adf.mediaSingle(Adf.media("file-1", "collection")),
+                Adf.extension(macros, "viewpdf", Adf.macroParameters(Map.of("fileId", "file-2"))),
+                Adf.extension(macros, "viewpdf", Adf.macroParameters(Map.of("name", "a.pdf"))),
+                Adf.extension(macros, "attachments", Map.of()),
+                Adf.extension(macros, "children", Map.of()),
+                Adf.extension(macros, "pagetree", Adf.macroParameters(Map.of("root", "Docs"))),
+                Adf.extension(
+                    macros, "excerpt-include", Adf.macroParameters(Map.of("", "Source")))));
+    var converter =
+        AdfToMarkdown.with(
+            ConversionOptions.defaults()
+                .withPageTreeResolver(
+                    reference ->
+                        reference.root() == null
+                            ? null
+                            : List.of(new PageTreeEntry(0, "Child", "1"))));
+    var violations = new ArrayList<String>();
+
+    checkContract(
+        schema("../docs/schemas/operation-result.schema.json", SpecificationVersion.DRAFT_2020_12),
+        "unresolved",
+        converter,
+        adf,
+        violations);
+
+    assertThat(violations).isEmpty();
+    var unresolved = JSON.readTree(AdfJson.writeResult(converter.convert(adf))).path("unresolved");
+    assertThat(unresolved)
+        .extracting(item -> item.path("kind").asString())
+        .containsExactly(
+            "MEDIA",
+            "ATTACHMENT",
+            "UNLISTED_ATTACHMENT",
+            "ATTACHMENT_INVENTORY",
+            "PAGE_TREE",
+            "PAGE",
+            "EXCERPT");
   }
 
   // Convert and analyze results alike must serialize to the published result schema.

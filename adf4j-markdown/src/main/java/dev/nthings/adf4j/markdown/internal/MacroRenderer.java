@@ -13,6 +13,7 @@ import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.AttachmentReferences;
 import dev.nthings.adf4j.internal.ConfluenceSupport;
 import dev.nthings.adf4j.internal.Strings;
+import dev.nthings.adf4j.internal.Unresolved;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.Anchor;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.Attachments;
@@ -34,7 +35,7 @@ import dev.nthings.adf4j.metadata.HeadingReference;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.result.Diagnostic.Impact;
-import dev.nthings.adf4j.result.UnresolvedResource;
+import dev.nthings.adf4j.result.UnresolvedResource.Reason;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
@@ -177,11 +178,8 @@ final class MacroRenderer {
             .events()
             .resolve(
                 () -> expandPageTree(reference, context),
-                UnresolvedResource.Kind.PAGE_TREE,
-                reference.root(),
-                context.path(),
-                fallback,
-                Impact.PLACEHOLDER);
+                Impact.PLACEHOLDER,
+                reason -> new Unresolved.PageTree(reference, context.path(), reason, fallback));
     return expanded != null ? expanded : fallback;
   }
 
@@ -217,12 +215,9 @@ final class MacroRenderer {
                 .events()
                 .resolve(
                     () -> context.session().resources().pageId(pageNodeId, context.path()),
-                    UnresolvedResource.Kind.PAGE,
-                    pageNodeId,
-                    context.path(),
-                    label,
                     // The title still names the page; an untitled entry disappears.
-                    label.isEmpty() ? Impact.CONTENT_DROPPED : Impact.NONE);
+                    label.isEmpty() ? Impact.CONTENT_DROPPED : Impact.NONE,
+                    reason -> new Unresolved.Page(pageNodeId, context.path(), reason, label));
     if (href != null) {
       return context.session().writer().link(label.isEmpty() ? href : label, href);
     }
@@ -255,11 +250,8 @@ final class MacroRenderer {
             .events()
             .resolve(
                 () -> expandExcerpt(reference, context, inline, atLineStart),
-                UnresolvedResource.Kind.EXCERPT,
-                reference.page(),
-                context.path(),
-                fallback,
-                Impact.PLACEHOLDER);
+                Impact.PLACEHOLDER,
+                reason -> new Unresolved.Excerpt(reference, context.path(), reason, fallback));
     return resolved != null ? resolved : fallback;
   }
 
@@ -296,11 +288,8 @@ final class MacroRenderer {
           .session()
           .events()
           .unresolved(
-              UnresolvedResource.Kind.ATTACHMENT_INVENTORY,
-              null,
-              context.path(),
-              UnresolvedResource.Reason.MISSING_INVENTORY,
-              fallback,
+              new Unresolved.AttachmentInventory(
+                  context.path(), Reason.MISSING_INVENTORY, fallback),
               text != null ? Impact.NONE : Impact.PLACEHOLDER);
       return fallback;
     }
@@ -350,13 +339,13 @@ final class MacroRenderer {
           .session()
           .events()
           .unresolved(
-              UnresolvedResource.Kind.ATTACHMENT,
-              name,
-              context.path(),
-              context.session().attachments().isKnown()
-                  ? UnresolvedResource.Reason.NO_ANSWER
-                  : UnresolvedResource.Reason.MISSING_INVENTORY,
-              fallback,
+              new Unresolved.UnlistedAttachment(
+                  Strings.trimToNull(name),
+                  context.path(),
+                  context.session().attachments().isKnown()
+                      ? Reason.NO_ANSWER
+                      : Reason.MISSING_INVENTORY,
+                  fallback),
               Impact.PLACEHOLDER);
       return fallback;
     }
@@ -373,11 +362,8 @@ final class MacroRenderer {
             .events()
             .resolve(
                 () -> context.session().resources().attachmentSource(reference, context.path()),
-                UnresolvedResource.Kind.ATTACHMENT,
-                reference.fileId(),
-                context.path(),
-                fallback,
-                Impact.PLACEHOLDER);
+                Impact.PLACEHOLDER,
+                reason -> new Unresolved.Attachment(reference, context.path(), reason, fallback));
     return resolved != null ? resolved : fallback;
   }
 

@@ -19,7 +19,7 @@
 | `UnknownNodePolicy.FAIL` throwing `UnknownNodeException` | Failed conversion with `UNKNOWN_NODE_REJECTED` and a JSON Pointer. |
 | Resolver exceptions visible only in logs | `CALLBACK_FAILED` diagnostic; conversion can still succeed using a fallback. |
 | Separate media and attachment lookup functions required | `withFileResolver(id -> url)` handles both. Specialized hooks take precedence. |
-| Unresolved lookups grouped into page-only collections | One `List<UnresolvedResource>` identifies missing output dependencies, their reason, source pointer, and emitted fallback. |
+| Unresolved lookups grouped into page-only collections | One `List<UnresolvedResource>` holds every missing output dependency, with its reason, source pointer, and emitted fallback. Its [kinds](guide.md#unresolved-resources) carry the value that the matching resolver receives. |
 | Extension callback returning `String` or `null` | Return `ExtensionOutput.replace(markdown)`, `header(markdown)`, or `defer()`. |
 | Headerless tables promote the first data row | Default `GFM_EMPTY_HEADER` keeps all original rows as data. Promotion remains an explicit option. |
 
@@ -51,7 +51,7 @@ Authoring factories reject out-of-range heading/indentation levels, border sizes
 - `isSuccess()` reports whether the operation completed. Failure diagnostics have `ERROR` severity.
 - `hasWarnings()` reports lost or replaced content, missing dependencies, and failed callbacks. An unresolved image is a warning. It is not a success check.
 - `Diagnostic.impact()` says what one occurrence did to the output. Cosmetic loss, such as an omitted text color or a synthesized table header, is `INFO` with an impact other than `NONE`. No impact is not a proof of visual equivalence.
-- `unresolved()` lists missing output dependencies, including files, attachment inventories, page-tree entries, and excerpts. Each entry also has a warning. A declined rewrite of an existing usable page URL is not an unresolved dependency.
+- `unresolved()` lists missing output dependencies, and each entry also has a warning. The guide covers [unresolved resources](guide.md#unresolved-resources).
 
 Java exceptions remain available through `cause()` but never enter JSON output. Metadata describes source content; arbitrary replacement Markdown from extension renderers is not analyzed. Paths follow position in the document, so a node or mark instance reused in several places is reported at each of them. The [reference](reference.md#diagnostics) lists every code.
 
