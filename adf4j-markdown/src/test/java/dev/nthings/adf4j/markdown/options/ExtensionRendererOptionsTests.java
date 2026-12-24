@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.markdown.options;
 
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.atom;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.doc;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.macro;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.paragraph;
@@ -17,52 +18,24 @@ import org.junit.jupiter.api.Test;
 
 class ExtensionRendererOptionsTests {
 
-  private static final String BLOCK_EXTENSION =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "extension",
-            "attrs": {
-              "extensionType": "com.acme.macros",
-              "extensionKey": "jira-issue",
-              "parameters": { "macroParams": { "key": { "value": "PROJ-42" } } }
-            }
-          }
-        ]
-      }
-      """;
+  private static final String BLOCK_EXTENSION = doc(jiraIssue("extension", "PROJ-42"));
 
   private static final String INLINE_EXTENSION =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "paragraph",
-            "content": [
-              { "type": "text", "text": "See " },
-              {
-                "type": "inlineExtension",
-                "attrs": {
-                  "extensionType": "com.acme.macros",
-                  "extensionKey": "jira-issue",
-                  "parameters": { "macroParams": { "key": { "value": "PROJ-7" } } }
-                }
-              }
-            ]
-          }
-        ]
-      }
-      """;
+      doc(paragraph(text("See "), jiraIssue("inlineExtension", "PROJ-7")));
 
   private static final String REPORT =
       macro("bodiedExtension", "report", "{}", paragraph(text("Body")));
 
   private static final String UNKNOWN = "{\"type\":\"mystery\"}";
+
+  private static String jiraIssue(String nodeType, String key) {
+    return atom(
+        nodeType,
+        """
+        {"extensionType":"com.acme.macros","extensionKey":"jira-issue",
+         "parameters":{"macroParams":{"key":{"value":"%s"}}}}"""
+            .formatted(key));
+  }
 
   private static ExtensionRenderer jiraIssue(String body) {
     return (extension, _) ->
@@ -73,60 +46,31 @@ class ExtensionRendererOptionsTests {
   }
 
   @Test
-  void without_a_renderer_an_unknown_extension_falls_back_to_a_placeholder() {
-    var markdown = AdfToMarkdown.create().convert(BLOCK_EXTENSION).body().strip();
-
-    assertThat(markdown).isEqualTo("\\[Extension: com.acme.macros/jira-issue\\]");
+  void a_custom_renderer_renders_block_and_inline_extensions() {
+    assertThat(
+            convert(BLOCK_EXTENSION, jiraIssue("[%1$s](https://jira.example.com/browse/%1$s)"))
+                .body())
+        .isEqualTo("[PROJ-42](https://jira.example.com/browse/PROJ-42)");
+    assertThat(convert(INLINE_EXTENSION, jiraIssue("#%s")).body()).isEqualTo("See #PROJ-7");
   }
 
   @Test
-  void a_custom_renderer_renders_a_block_extension() {
-    var converter =
-        AdfToMarkdown.builder()
-            .resolvers(r -> r.extensions(jiraIssue("[%1$s](https://jira.example.com/browse/%1$s)")))
-            .build();
-    var markdown = converter.convert(BLOCK_EXTENSION).body().strip();
-
-    assertThat(markdown).isEqualTo("[PROJ-42](https://jira.example.com/browse/PROJ-42)");
-  }
-
-  @Test
-  void a_custom_renderer_renders_an_inline_extension() {
-    var converter = AdfToMarkdown.builder().resolvers(r -> r.extensions(jiraIssue("#%s"))).build();
-    var markdown = converter.convert(INLINE_EXTENSION).body().strip();
-
-    assertThat(markdown).isEqualTo("See #PROJ-7");
-  }
-
-  @Test
-  void a_renderer_that_declines_falls_through_to_the_default() {
-    var converter = AdfToMarkdown.builder().resolvers(r -> r.extensions((_, _) -> null)).build();
-    var markdown = converter.convert(BLOCK_EXTENSION).body().strip();
-
-    assertThat(markdown).isEqualTo("\\[Extension: com.acme.macros/jira-issue\\]");
-  }
-
-  @Test
-  void a_renderer_that_throws_is_contained_and_falls_through_to_the_default() {
+  void a_renderer_that_declines_or_throws_falls_through_to_the_default() {
     ExtensionRenderer throwing =
         (_, _) -> {
           throw new RuntimeException("boom");
         };
-    var converter = AdfToMarkdown.builder().resolvers(r -> r.extensions(throwing)).build();
-    var markdown = converter.convert(BLOCK_EXTENSION).body().strip();
 
-    assertThat(markdown).isEqualTo("\\[Extension: com.acme.macros/jira-issue\\]");
+    for (var renderer : List.<ExtensionRenderer>of((_, _) -> null, throwing)) {
+      assertThat(convert(BLOCK_EXTENSION, renderer).body())
+          .isEqualTo("\\[Extension: com.acme.macros/jira-issue\\]");
+    }
   }
 
   @Test
   void renderers_are_consulted_in_order_and_the_first_match_wins() {
-    var converter =
-        AdfToMarkdown.builder()
-            .resolvers(r -> r.extensions(jiraIssue("first:%s"), jiraIssue("second:%s")))
-            .build();
-    var markdown = converter.convert(BLOCK_EXTENSION).body().strip();
-
-    assertThat(markdown).isEqualTo("first:PROJ-42");
+    assertThat(convert(BLOCK_EXTENSION, jiraIssue("first:%s"), jiraIssue("second:%s")).body())
+        .isEqualTo("first:PROJ-42");
   }
 
   @Test

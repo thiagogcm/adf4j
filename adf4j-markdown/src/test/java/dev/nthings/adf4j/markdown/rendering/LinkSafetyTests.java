@@ -19,7 +19,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.FieldSource;
 
 /// Destinations from untrusted ADF: link marks, cards and iframe macros defuse script-capable
-/// schemes, keep safe ones untouched, and escape what lands in link text.
+/// schemes, keep safe ones untouched, and escape what lands in link text. `UrlSafetyTests` covers
+/// the ways to hide a scheme.
 class LinkSafetyTests {
 
   private static final List<Arguments> destinations =
@@ -32,22 +33,6 @@ class LinkSafetyTests {
               "data URL link",
               linked("data:text/html,<script>alert(1)</script>"),
               "[x](data%3Atext/html,%3Cscript%3Ealert%281%29%3C/script%3E)"),
-          argumentSet(
-              "tab-obfuscated javascript link",
-              linked("java\tscript:alert(1)"),
-              "[x](javascript%3Aalert(1))"),
-          argumentSet(
-              "newline-obfuscated javascript link",
-              linked("java\nscript:alert(1)"),
-              "[x](javascript%3Aalert(1))"),
-          argumentSet(
-              "carriage-return-obfuscated javascript link",
-              linked("java\rscript:alert(1)"),
-              "[x](javascript%3Aalert(1))"),
-          argumentSet(
-              "mixed-case javascript link",
-              linked("JaVaScRiPt:alert(1)"),
-              "[x](JaVaScRiPt%3Aalert(1))"),
           argumentSet("file URL link", linked("file:///etc/passwd"), "[x](file%3A///etc/passwd)"),
           argumentSet("https link", linked("https://example.com/a"), "[x](https://example.com/a)"),
           argumentSet("mailto link", linked("mailto:a@example.com"), "[x](mailto:a@example.com)"),

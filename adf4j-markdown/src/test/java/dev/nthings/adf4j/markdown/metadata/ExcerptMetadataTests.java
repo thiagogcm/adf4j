@@ -1,5 +1,9 @@
 package dev.nthings.adf4j.markdown.metadata;
 
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.doc;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.macro;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.paragraph;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.text;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.AdfAnalysis;
@@ -11,68 +15,23 @@ import org.junit.jupiter.api.Test;
 class ExcerptMetadataTests {
 
   private static final String SOURCE_PAGE_WITH_EXCERPT =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          { "type": "paragraph", "content": [ { "type": "text", "text": "before" } ] },
-          {
-            "type": "bodiedExtension",
-            "attrs": {
-              "extensionType": "com.atlassian.confluence.macro.core",
-              "extensionKey": "excerpt",
-              "parameters": {
-                "macroParams": {
-                  "name": { "value": "Known Issues" },
-                  "atlassian-macro-output-type": { "value": "BLOCK" }
-                }
-              }
-            },
-            "content": [
-              { "type": "paragraph", "content": [ { "type": "text", "text": "shared *fragment*" } ] }
-            ]
-          },
-          { "type": "paragraph", "content": [ { "type": "text", "text": "after" } ] }
-        ]
-      }
-      """;
+      doc(
+          paragraph(text("before")),
+          macro(
+              "bodiedExtension",
+              "excerpt",
+              "{\"name\":{\"value\":\"Known Issues\"}}",
+              paragraph(text("shared *fragment*"))),
+          paragraph(text("after")));
 
   private static final String PAGE_WITH_INCLUDES =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "extension",
-            "attrs": {
-              "extensionType": "com.atlassian.confluence.macro.core",
-              "extensionKey": "excerpt-include",
-              "parameters": { "macroParams": { "": { "value": "Source Page" } } }
-            }
-          },
-          {
-            "type": "paragraph",
-            "content": [
-              {
-                "type": "inlineExtension",
-                "attrs": {
-                  "extensionType": "com.atlassian.confluence.macro.core",
-                  "extensionKey": "excerpt-include",
-                  "parameters": {
-                    "macroParams": {
-                      "": { "value": "Source Page" },
-                      "name": { "value": "Known Issues" }
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        ]
-      }
-      """;
+      doc(
+          macro("extension", "excerpt-include", "{\"\":{\"value\":\"Source Page\"}}"),
+          paragraph(
+              macro(
+                  "inlineExtension",
+                  "excerpt-include",
+                  "{\"\":{\"value\":\"Source Page\"},\"name\":{\"value\":\"Known Issues\"}}")));
 
   @Test
   void the_excerpt_body_still_renders_transparently_on_the_source_page() {

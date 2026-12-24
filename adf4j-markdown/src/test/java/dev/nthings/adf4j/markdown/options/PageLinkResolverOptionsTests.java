@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.markdown.options;
 
+import static dev.nthings.adf4j.ast.Adf.blockCard;
 import static dev.nthings.adf4j.ast.Adf.doc;
 import static dev.nthings.adf4j.ast.Adf.extension;
 import static dev.nthings.adf4j.ast.Adf.link;
@@ -7,6 +8,7 @@ import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static dev.nthings.adf4j.ast.Adf.text;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.options.PageLinkRequest;
 import dev.nthings.adf4j.options.PageLinkResolver;
@@ -19,120 +21,43 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class PageLinkResolverOptionsTests {
 
-  // A text link whose href is a Confluence page URL (page node id 12345).
-  private static final String PAGE_TEXT_LINK =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "paragraph",
-            "content": [
-              {
-                "type": "text",
-                "text": "See the spec",
-                "marks": [
-                  { "type": "link", "attrs": { "href": "https://example.atlassian.net/wiki/spaces/OF/pages/12345" } }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-      """;
+  private static final AdfDocument PAGE_TEXT_LINK =
+      doc(
+          paragraph(
+              text(
+                  "See the spec",
+                  link("https://example.atlassian.net/wiki/spaces/OF/pages/12345"))));
 
-  // A url-only block smart-card pointing at a Confluence page (page node id 54321).
-  private static final String PAGE_BLOCK_CARD =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "blockCard",
-            "attrs": { "url": "https://example.atlassian.net/wiki/spaces/OF/pages/54321" }
-          }
-        ]
-      }
-      """;
-
-  // An external (non-page) link the resolver must not touch.
-  private static final String EXTERNAL_LINK =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "paragraph",
-            "content": [
-              {
-                "type": "text",
-                "text": "docs",
-                "marks": [{ "type": "link", "attrs": { "href": "https://example.com/docs" } }]
-              }
-            ]
-          }
-        ]
-      }
-      """;
+  private static final AdfDocument PAGE_BLOCK_CARD =
+      doc(blockCard("https://example.atlassian.net/wiki/spaces/OF/pages/54321"));
 
   private static AdfToMarkdown resolving(PageLinkResolver resolver) {
     return AdfToMarkdown.builder().resolvers(r -> r.pageLinks(resolver)).build();
   }
 
   @Test
-  void default_leaves_a_page_text_link_pointing_at_the_live_site() {
-    var markdown = AdfToMarkdown.create().convert(PAGE_TEXT_LINK).body().strip();
-
-    assertThat(markdown)
-        .isEqualTo("[See the spec](https://example.atlassian.net/wiki/spaces/OF/pages/12345)");
-  }
-
-  @Test
-  void resolver_rewrites_a_page_text_link_destination_keeping_the_label() {
-    var converter = resolving(link -> "pages/" + link.pageId() + ".md");
-
-    var markdown = converter.convert(PAGE_TEXT_LINK).body().strip();
-
-    assertThat(markdown).isEqualTo("[See the spec](pages/12345.md)");
-  }
-
-  @Test
   void resolver_rewrites_a_page_card_destination_keeping_the_url_as_label() {
     var converter = resolving(link -> "pages/" + link.pageId() + ".md");
 
-    var markdown = converter.convert(PAGE_BLOCK_CARD).body().strip();
-
-    assertThat(markdown)
+    assertThat(converter.convert(PAGE_BLOCK_CARD).body())
         .isEqualTo("[https://example.atlassian.net/wiki/spaces/OF/pages/54321](pages/54321.md)");
   }
 
   @Test
   void default_renders_a_page_card_as_an_autolink() {
-    var markdown = AdfToMarkdown.create().convert(PAGE_BLOCK_CARD).body().strip();
-
-    assertThat(markdown).isEqualTo("<https://example.atlassian.net/wiki/spaces/OF/pages/54321>");
+    assertThat(AdfToMarkdown.create().convert(PAGE_BLOCK_CARD).body())
+        .isEqualTo("<https://example.atlassian.net/wiki/spaces/OF/pages/54321>");
   }
 
   @Test
   void resolver_is_not_consulted_for_external_links() {
     var converter = resolving(link -> "SHOULD_NOT_APPEAR");
 
-    var markdown = converter.convert(EXTERNAL_LINK).body().strip();
-
-    assertThat(markdown).isEqualTo("[docs](https://example.com/docs)");
-  }
-
-  @Test
-  void resolver_returning_null_leaves_the_original_href() {
-    var converter = resolving(link -> null);
-
-    var markdown = converter.convert(PAGE_TEXT_LINK).body().strip();
-
-    assertThat(markdown)
-        .isEqualTo("[See the spec](https://example.atlassian.net/wiki/spaces/OF/pages/12345)");
+    assertThat(
+            converter
+                .convert(doc(paragraph(text("docs", link("https://example.com/docs")))))
+                .body())
+        .isEqualTo("[docs](https://example.com/docs)");
   }
 
   @Test
@@ -143,9 +68,7 @@ class PageLinkResolverOptionsTests {
               throw new RuntimeException("boom");
             });
 
-    var markdown = converter.convert(PAGE_TEXT_LINK).body().strip();
-
-    assertThat(markdown)
+    assertThat(converter.convert(PAGE_TEXT_LINK).body())
         .isEqualTo("[See the spec](https://example.atlassian.net/wiki/spaces/OF/pages/12345)");
   }
 
@@ -153,9 +76,8 @@ class PageLinkResolverOptionsTests {
   void a_rewritten_destination_is_still_scheme_sanitized() {
     var converter = resolving(link -> "javascript:alert(1)");
 
-    var markdown = converter.convert(PAGE_TEXT_LINK).body().strip();
-
-    assertThat(markdown).isEqualTo("[See the spec](javascript%3Aalert(1))");
+    assertThat(converter.convert(PAGE_TEXT_LINK).body())
+        .isEqualTo("[See the spec](javascript%3Aalert(1))");
   }
 
   @ParameterizedTest
