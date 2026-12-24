@@ -28,9 +28,13 @@ import tools.jackson.databind.JsonNode;
 /// property gives dozens. This one agrees with it on what is valid, and differs in the errors:
 ///
 /// - No branch allows the `type`: one error, at the `type`.
+/// - Every branch requires a `type` and the object has none: one error, at the object.
 /// - Otherwise: the errors of the branch with that `type` that comes closest to a match. Several
 ///   branches can share a type, such as a paragraph with and without alignment. Tied ones all
 ///   report.
+///
+/// Only the branches that allow the `type` run. Running the others too would double the work at
+/// each level of nesting.
 final class TypedAnyOf implements Keyword {
 
   // The fewest errors, then the deepest ones: a branch that rejects a value inside a mark got
@@ -69,13 +73,13 @@ final class TypedAnyOf implements Keyword {
     return rejectsType ? 2 * (length - 1) - 1 : 2 * length;
   }
 
-  /// The `type` values that `schema` allows, or `null` when it does not restrict them.
+  /// The `type` values that `schema` allows, or `null` when an object may match it without one.
   private @Nullable Set<String> types(JsonNode schema) {
     if (schema.has("$ref")) {
       return types(root.at(schema.get("$ref").asString().substring(1)));
     }
     var values = schema.at("/properties/type/enum");
-    if (values.isArray()) {
+    if (values.isArray() && requiresType(schema)) {
       return values.valueStream().map(JsonNode::asString).collect(toCollection(TreeSet::new));
     }
     if (schema.has("allOf")) {
@@ -99,6 +103,10 @@ final class TypedAnyOf implements Keyword {
       return union;
     }
     return null;
+  }
+
+  private static boolean requiresType(JsonNode schema) {
+    return schema.path("required").valueStream().anyMatch(name -> "type".equals(name.asString()));
   }
 
   private record Branch(int index, Schema schema, @Nullable Set<String> types) {
@@ -125,11 +133,14 @@ final class TypedAnyOf implements Keyword {
         ExecutionContext execution, JsonNode node, JsonNode rootNode, NodePath location) {
       var type = node.path("type");
       var candidates =
-          type.isMissingNode()
-              ? branches
-              : branches.stream().filter(branch -> branch.allows(type)).toList();
+          node.isObject()
+              ? branches.stream().filter(branch -> branch.allows(type)).toList()
+              : branches;
       if (candidates.isEmpty()) {
-        execution.addError(unexpectedType(execution, type, location.append("type")));
+        execution.addError(
+            type.isMissingNode()
+                ? missingType(execution, node, location)
+                : unexpectedType(execution, type, location.append("type")));
         return;
       }
 
@@ -165,6 +176,16 @@ final class TypedAnyOf implements Keyword {
         execution.setErrors(outer);
       }
       return errors;
+    }
+
+    private Error missingType(ExecutionContext execution, JsonNode node, NodePath location) {
+      return error()
+          .keyword("required")
+          .instanceNode(node)
+          .instanceLocation(location)
+          .evaluationPath(execution.getEvaluationPath())
+          .messageSupplier(() -> "required property 'type' not found")
+          .build();
     }
 
     private Error unexpectedType(ExecutionContext execution, JsonNode type, NodePath location) {
