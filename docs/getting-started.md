@@ -123,7 +123,8 @@ String markdown = converter.convert(adfJson).requireSuccess().body();
 
 See the [migration guide](https://example.com/guide) before upgrading.
 
-> [!WARNING] This release drops Java 21.
+> [!WARNING]
+> This release drops Java 21.
 
 - Faster parsing
 - New `analyze()` API
@@ -162,7 +163,7 @@ Download the native executable for your OS from the [latest GitHub release](http
 ```bash
 adf4j convert doc.adf.json
 adf4j analyze --select referencedFileIds,headings doc.adf.json
-adf4j validate --fail-on-warning doc.adf.json
+adf4j validate doc.adf.json
 ```
 
 Input comes from `<input-file>` or stdin:

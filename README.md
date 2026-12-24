@@ -3,9 +3,9 @@
 Java tools for Atlassian Document Format (ADF). adf4j converts Confluence and Jira rich-text JSON to GitHub-Flavored Markdown, extracts document metadata, validates ADF structure, and builds ADF documents in code.
 
 - **Library:** three artifacts on Maven Central. Depend on the one you need; each brings in `adf4j-core`.
-  - `dev.nthings:adf4j-markdown` converts ADF to Markdown and extracts metadata.
+  - `dev.nthings:adf4j-markdown` converts ADF to Markdown.
   - `dev.nthings:adf4j-validation` validates documents against the ADF schema.
-  - `dev.nthings:adf4j-core` parses, builds, writes, and analyzes ADF.
+  - `dev.nthings:adf4j-core` parses, builds, and writes ADF, and extracts metadata.
 - **CLI:** native executables for Linux, macOS, and Windows, attached to each [GitHub release](https://github.com/thiagogcm/adf4j/releases).
 - **WASM:** `@nthings.dev/adf4j-wasm`, published to npm and attached to each GitHub release.
 
@@ -86,7 +86,7 @@ Download the archive for your platform from the [latest release](https://github.
 adf4j convert doc.adf.json
 cat doc.adf.json | adf4j convert -t "My Page" -o out.md
 adf4j analyze --select referencedFileIds,headings doc.adf.json
-adf4j validate --fail-on-warning doc.adf.json
+adf4j validate doc.adf.json
 ```
 
 Input comes from a file argument or stdin. Stdout contains only the requested output, while diagnostics go to stderr. Invalid input exits 3. Run `adf4j <command> --help` for command-specific flags.
