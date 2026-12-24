@@ -7,12 +7,12 @@ import dev.nthings.adf4j.internal.analyze.AdfDocumentAnalyzer;
 import dev.nthings.adf4j.internal.render.AdfDocumentRenderer;
 import dev.nthings.adf4j.internal.render.RenderEnvironment;
 import dev.nthings.adf4j.internal.render.RenderEvents;
+import dev.nthings.adf4j.internal.render.RenderRejected;
 import dev.nthings.adf4j.internal.resource.ResourceResolver;
 import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.ResourceResolvers;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
-import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.AnalysisResult;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.ParseResult;
@@ -87,9 +87,9 @@ public final class AdfPipeline {
       // Only visited content contributes render diagnostics.
       var merged = mergeDiagnostics(diagnostics, events.diagnostics());
       return factory.create(body, facts.metadata(), merged, events.unresolved());
-    } catch (AdfException failure) {
+    } catch (RenderRejected rejected) {
       return failed(
-          factory, facts.metadata(), mergeDiagnostics(diagnostics, failure.diagnostics()));
+          factory, facts.metadata(), mergeDiagnostics(diagnostics, List.of(rejected.diagnostic())));
     }
   }
 

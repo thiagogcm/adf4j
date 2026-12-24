@@ -54,9 +54,13 @@ public final class RenderEvents {
     }
   }
 
-  /// Records an unknown node the active policy rendered.
+  /// Records an unknown node that `policy` renders. Under `FAIL`, stops the rendering instead.
   public void unknownNode(AdfUnknown node, String path, UnknownNodePolicy policy) {
-    diagnostics.add(AdfLossinessCollector.unknownNode(node, path, policy));
+    var diagnostic = AdfLossinessCollector.unknownNode(node, path, policy);
+    if (policy == UnknownNodePolicy.FAIL) {
+      throw new RenderRejected(diagnostic);
+    }
+    diagnostics.add(diagnostic);
   }
 
   /// Records an extension rendered as a placeholder.

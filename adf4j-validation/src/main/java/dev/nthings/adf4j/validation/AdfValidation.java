@@ -10,6 +10,7 @@ import dev.nthings.adf4j.internal.Results;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.parser.AdfParsingService;
 import dev.nthings.adf4j.internal.writer.AdfJsonWriter;
+import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.ValidationResult;
 import java.io.IOException;
@@ -34,8 +35,15 @@ public final class AdfValidation {
     return root == null ? new Results.Validated(tree.diagnostics()) : schemaViolations(root);
   }
 
+  /// Returns an `INVALID_JSON` error when an unknown node holds text that is not JSON, and schema
+  /// violations otherwise.
   public static ValidationResult validate(AdfDocument document) {
-    return schemaViolations(WRITER.tree(Objects.requireNonNull(document, "document")));
+    Objects.requireNonNull(document, "document");
+    try {
+      return schemaViolations(WRITER.tree(document));
+    } catch (AdfException unwritable) {
+      return new Results.Validated(unwritable.diagnostics());
+    }
   }
 
   private static ValidationResult schemaViolations(JsonNode root) {

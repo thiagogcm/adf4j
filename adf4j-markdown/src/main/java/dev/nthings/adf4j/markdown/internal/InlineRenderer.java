@@ -17,9 +17,6 @@ import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.ast.UnknownInline;
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.Located;
-import dev.nthings.adf4j.internal.analyze.AdfLossinessCollector;
-import dev.nthings.adf4j.options.UnknownNodePolicy;
-import dev.nthings.adf4j.result.AdfException;
 import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -153,12 +150,9 @@ final class InlineRenderer {
   // Block and inline unknowns share one policy; only wording and raw form differ.
   String renderUnknown(AdfUnknown node, RenderContext context) {
     var policy = context.session().unknownNodePolicy();
-    if (policy == UnknownNodePolicy.FAIL) {
-      throw new AdfException(
-          List.of(AdfLossinessCollector.unknownNode(node, context.path(), policy)));
-    }
     context.session().events().unknownNode(node, context.path(), policy);
     return switch (policy) {
+      // Recording the node under FAIL has already stopped the rendering.
       case SKIP, FAIL -> "";
       case PRESERVE_RAW -> {
         var rawJson = node.rawJson();

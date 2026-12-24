@@ -104,6 +104,7 @@ class ConverterTests {
   void to_markdown_throws_the_failure_that_convert_reports() {
     assertThatExceptionOfType(AdfException.class)
         .isThrownBy(() -> CONVERTER.toMarkdown(null))
+        .isNotInstanceOf(IllegalArgumentException.class)
         .satisfies(
             failure ->
                 assertThat(failure.diagnostics()).isEqualTo(CONVERTER.convert("").diagnostics()));

@@ -257,7 +257,9 @@ adf4j reports most problems as data:
 
 The [reference](./reference.md#diagnostics) defines every code, severity, and impact.
 
-Every type here is a sealed interface over a record in an `internal` package. Callers cannot build one in a state that the library never produces, and new facts can join it without breaking them. `ConversionResult` stays open, so that another renderer can define its own result. `CallbackTracker` reports failures into the same list as the renderers, so a failure precedes the unresolved dependency it caused. `UnknownNodePolicy.FAIL` returns a failed result; the internal abort is caught at the pipeline boundary.
+Every type here is a sealed interface over a record in an `internal` package. Callers cannot build one in a state that the library never produces, and new facts can join it without breaking them. `ConversionResult` stays open, so that another renderer can define its own result. `CallbackTracker` reports failures into the same list as the renderers, so a failure precedes the unresolved dependency it caused. `UnknownNodePolicy.FAIL` returns a failed result: `RenderEvents` stops the rendering with the internal `RenderRejected`, and the pipeline turns it into diagnostics.
+
+`AdfException` is the only exception that adf4j throws for bad data. It extends `RuntimeException`. `IllegalArgumentException` and `NullPointerException` mean that the calling code misused the API.
 
 ## Concurrency and lifecycle
 
