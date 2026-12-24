@@ -147,10 +147,10 @@ final class MediaRenderer {
   private String renderImageAttributeSuffix(@Nullable Integer width, @Nullable Integer height) {
     var attributes = new ArrayList<String>();
     if (width != null) {
-      attributes.add("width=%d".formatted(width));
+      attributes.add("width=" + width);
     }
     if (height != null) {
-      attributes.add("height=%d".formatted(height));
+      attributes.add("height=" + height);
     }
     if (attributes.isEmpty()) {
       return "";

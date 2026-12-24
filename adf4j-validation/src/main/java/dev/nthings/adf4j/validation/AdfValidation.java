@@ -2,6 +2,7 @@ package dev.nthings.adf4j.validation;
 
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
+import com.networknt.schema.SchemaRegistryConfig;
 import com.networknt.schema.dialect.Dialect;
 import com.networknt.schema.dialect.Dialects;
 import com.networknt.schema.path.NodePath;
@@ -15,6 +16,7 @@ import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.ValidationResult;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.Locale;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
@@ -87,7 +89,10 @@ public final class AdfValidation {
         Objects.requireNonNull(AdfValidation.class.getResourceAsStream("adf-schema.json"))) {
       var root = JsonMapper.shared().readTree(stream);
       var dialect = Dialect.builder(Dialects.getDraft4()).keyword(new TypedAnyOf(root)).build();
-      return SchemaRegistry.withDialect(dialect).getSchema(root);
+      // Without a locale, the library translates its messages to the default one of the JVM.
+      var config = SchemaRegistryConfig.builder().locale(Locale.ENGLISH).build();
+      return SchemaRegistry.withDialect(dialect, registry -> registry.schemaRegistryConfig(config))
+          .getSchema(root);
     } catch (IOException error) {
       throw new UncheckedIOException(error);
     }
