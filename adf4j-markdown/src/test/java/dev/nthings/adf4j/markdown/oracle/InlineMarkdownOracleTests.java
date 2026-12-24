@@ -297,6 +297,17 @@ class InlineMarkdownOracleTests {
     assertThat(render(text("https://e.com/~me", CODE))).isEqualTo("`https://e.com/~me`");
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"a\n\nb", "a\r\n \t\r\n\nb"})
+  void a_blank_line_does_not_end_the_marks_of_its_text(String value) {
+    assertThat(render(text(value, STRONG))).isEqualTo("**a\nb**");
+    assertThat(render(text(value, EM))).isEqualTo("*a\nb*");
+    assertThat(render(text(value, STRIKE))).isEqualTo("~~a\nb~~");
+    assertThat(render(text(value, mark("underline")))).isEqualTo("<u>a\nb</u>");
+    assertThat(render(text(value, link("https://e.com")))).isEqualTo("[a\nb](https://e.com)");
+    assertThat(render(text("a\n\nb"))).isEqualTo("a\n\nb");
+  }
+
   @Test
   void no_break_spaces_stay_outside_the_delimiters() {
     assertThat(render(text("a"), text("\u00a0b\u00a0", STRONG), text("c")))
