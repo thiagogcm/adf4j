@@ -7,10 +7,11 @@ import org.jspecify.annotations.Nullable;
 /// Which Confluence page a link points at.
 public final class ConfluenceSupport {
 
+  // One tail for path, query, and fragment: a part for each backtracks over a hostile URL.
   private static final Pattern CONFLUENCE_PAGE_URL_PATTERN =
       Pattern.compile(
-          "^(?:https?://[^/]+)?(?:/wiki)?(?:/spaces/[^/]+)?/pages/(?:edit-v\\d+/)?(\\d+)(?:/[^?#]*)?(?:\\?.*)?(?:#.*)?$",
-          Pattern.CASE_INSENSITIVE);
+          "(?:https?://[^/]+)?(?:/wiki)?(?:/spaces/[^/]+)?/pages/(?:edit-v\\d+/)?(\\d+)(?:[/?#].*)?",
+          Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 
   private ConfluenceSupport() {}
 

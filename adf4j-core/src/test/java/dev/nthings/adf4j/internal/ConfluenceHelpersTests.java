@@ -1,10 +1,12 @@
 package dev.nthings.adf4j.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 import dev.nthings.adf4j.ast.Attributes;
 import dev.nthings.adf4j.options.AttachmentEntry;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -59,6 +61,15 @@ class ConfluenceHelpersTests {
   @FieldSource("confluence_page_id_urls")
   void a_page_url_names_its_page(String url, String pageId) {
     assertThat(ConfluenceSupport.pageNodeId(url, Attributes.empty())).isEqualTo(pageId);
+  }
+
+  @Test
+  void a_hostile_page_url_is_matched_in_linear_time() {
+    var url = "/pages/1?" + "#".repeat(200_000) + "\nx";
+
+    assertTimeoutPreemptively(
+        Duration.ofSeconds(5),
+        () -> assertThat(ConfluenceSupport.pageNodeId(url, Attributes.empty())).isEqualTo("1"));
   }
 
   @Test
