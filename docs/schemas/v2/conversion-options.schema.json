@@ -104,7 +104,7 @@
                     "type": "string",
                     "pattern": "\\{(?!(?:id|collection|localId)\\})[^}]*\\}"
                   },
-                  "description": "The URL for the others. Placeholders, filled with percent-encoded values: {id}, {collection}, {localId}."
+                  "description": "The URL for the others. Placeholders, filled with percent-encoded values: {id}, {collection}, {localId}. The template does not apply to a resource that lacks a value it uses."
                 }
               },
               "additionalProperties": false
@@ -138,7 +138,7 @@
                     "type": "string",
                     "pattern": "\\{(?!(?:fileId|title)\\})[^}]*\\}"
                   },
-                  "description": "The URL for the others. Placeholders, filled with percent-encoded values: {fileId}, {title}."
+                  "description": "The URL for the others. Placeholders, filled with percent-encoded values: {fileId}, {title}. The template does not apply to a resource that lacks a value it uses."
                 }
               },
               "additionalProperties": false

@@ -94,7 +94,7 @@ The `resolvers` section of the portable configuration answers the same lookups a
 | `excerpts` | `excerpt-include` macros | The `markdown` for one `page` and `excerptName`. Leave the name out for the unnamed excerpt. |
 | `extensions` | Any extension | A Markdown `template` for one `extensionKey`, and for one `extensionType` if present. Each `{name}` becomes the macro parameter of that name, or nothing. |
 
-**URLs.** A URL in `urls` wins over the `template`, and a blank one leaves the resource to the template. The template percent-encodes the values that it inserts, and any other placeholder is an error. A page link keeps its fragment, such as `#Rollout-plan`, unless the URL has its own.
+**URLs.** A URL in `urls` wins over the `template`, and a blank one leaves the resource to the template. The template percent-encodes the values that it inserts, and any other placeholder is an error. It does not apply to a resource that lacks a value it uses, such as media without a `collection`, which then has no configured URL. A page link keeps its fragment, such as `#Rollout-plan`, unless the URL has its own.
 
 **Lists.** The first match answers, and an `extensions` entry for `excerpt-include` comes before `excerpts`. An empty `entries`, `markdown`, or `template` is an answer that renders nothing. What no entry matches keeps its placeholder.
 

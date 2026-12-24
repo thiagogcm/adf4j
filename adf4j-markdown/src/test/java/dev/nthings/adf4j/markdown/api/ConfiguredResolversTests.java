@@ -35,11 +35,11 @@ class ConfiguredResolversTests {
                     """
                     {"files":{
                       "media":{"urls":{"f2":"listed/f2"},"template":"media/{collection}/{id}"},
-                      "attachments":{"template":"files/{fileId}/{title}"}}}
+                      "attachments":{"template":"files/{fileId}"}}}
                     """,
                     document)
                 .body())
-        .isEqualTo("[f1](media/c%2F1/f1)\n\n[f2](listed/f2)\n\n[PDF](files/f1/)");
+        .isEqualTo("[f1](media/c%2F1/f1)\n\n[f2](listed/f2)\n\n[PDF](files/f1)");
     assertThat(
             convert("{\"files\":{\"media\":{\"urls\":{\"f1\":\"a\",\"f2\":\"b\"}}}}", document)
                 .body())
@@ -61,6 +61,29 @@ class ConfiguredResolversTests {
     assertThat(convert("{\"files\":{\"media\":{\"urls\":{\"f1\":\"\"}}}}", document).unresolved())
         .hasOnlyElementsOfType(UnresolvedResource.Media.class)
         .hasSize(1);
+  }
+
+  @Test
+  void a_template_declines_a_resource_that_lacks_one_of_its_values() {
+    var document =
+        """
+        {"type":"mediaSingle","content":[
+          {"type":"media","attrs":{"type":"file","id":"f1","collection":""}}]},
+        %s"""
+            .formatted(macro("viewpdf", "\"fileId\":{\"value\":\"f2\"}"));
+
+    var result =
+        convert(
+            """
+            {"files":{"media":{"template":"media/{collection}/{id}"},
+                      "attachments":{"template":"files/{fileId}/{title}"}}}
+            """,
+            document);
+
+    assertThat(result.body()).isEqualTo("[file](media:f1)\n\n[PDF](attachment:f2)");
+    assertThat(result.unresolved())
+        .extracting(UnresolvedResource::reason)
+        .containsExactly(UnresolvedResource.Reason.NO_ANSWER, UnresolvedResource.Reason.NO_ANSWER);
   }
 
   /// The values come from the document, so they must not add a path, a query, or a scheme.
