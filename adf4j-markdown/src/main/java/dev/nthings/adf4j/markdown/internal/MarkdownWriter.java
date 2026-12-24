@@ -14,6 +14,9 @@ record MarkdownWriter(boolean escapeParentheses) {
   // Under a line of text, such a line makes that text a heading.
   private static final Pattern SETEXT_UNDERLINE = Pattern.compile("=+[ \t]*");
 
+  // Under a line of text, such a line makes that text the header of a table.
+  private static final Pattern TABLE_DELIMITERS = Pattern.compile("[|: \t]+-[|: \t-]*");
+
   /// Backslash-escapes CommonMark inline punctuation. Neutralises a leading block marker on the
   /// first line when `atLineStart`, and on every later line. An intra-word `_` stays literal:
   /// CommonMark never treats it as emphasis. Escapes `(`/`)` only when `escapeParentheses`, and
@@ -125,6 +128,11 @@ record MarkdownWriter(boolean escapeParentheses) {
     }
     if (first == '=' && SETEXT_UNDERLINE.matcher(rest).matches()) {
       return prefix + "\\" + rest;
+    }
+    // A table cell escapes its pipes later, so the dash takes the backslash.
+    if (TABLE_DELIMITERS.matcher(rest).matches()) {
+      var dash = rest.indexOf('-');
+      return prefix + rest.substring(0, dash) + "\\" + rest.substring(dash);
     }
     // The matched delimiter is escaped, so the digits do not open a list.
     var ordered = LEADING_ORDERED_MARKER.matcher(rest);
