@@ -1,7 +1,5 @@
 package dev.nthings.adf4j.validation;
 
-import static dev.nthings.adf4j.ast.Adf.PanelType;
-import static dev.nthings.adf4j.ast.Adf.TextAlign;
 import static dev.nthings.adf4j.ast.Adf.alignment;
 import static dev.nthings.adf4j.ast.Adf.code;
 import static dev.nthings.adf4j.ast.Adf.doc;
@@ -15,6 +13,8 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.ast.AdfDocument;
+import dev.nthings.adf4j.ast.PanelType;
+import dev.nthings.adf4j.ast.TextAlign;
 import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;

@@ -13,6 +13,7 @@ import dev.nthings.adf4j.ast.Paragraph;
 import dev.nthings.adf4j.ast.TaskItem;
 import dev.nthings.adf4j.ast.TaskList;
 import dev.nthings.adf4j.ast.TaskListContent;
+import dev.nthings.adf4j.ast.TaskState;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntFunction;
@@ -208,8 +209,8 @@ final class ListRenderer {
         "\n", prefixParagraph("- " + label + " ", content, MarkdownBlocks.LIST_INDENT));
   }
 
-  private String checklistPrefix(@Nullable String state) {
-    return "- [" + ("DONE".equalsIgnoreCase(state) ? "x" : " ") + "] ";
+  private String checklistPrefix(@Nullable TaskState state) {
+    return "- [" + (state == TaskState.DONE ? "x" : " ") + "] ";
   }
 
   // Wrapped lines align to the item's content column.

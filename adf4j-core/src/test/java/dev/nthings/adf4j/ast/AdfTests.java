@@ -1,11 +1,5 @@
 package dev.nthings.adf4j.ast;
 
-import static dev.nthings.adf4j.ast.Adf.MediaLayout;
-import static dev.nthings.adf4j.ast.Adf.PanelType;
-import static dev.nthings.adf4j.ast.Adf.StatusColor;
-import static dev.nthings.adf4j.ast.Adf.TableLayout;
-import static dev.nthings.adf4j.ast.Adf.TaskState;
-import static dev.nthings.adf4j.ast.Adf.TextAlign;
 import static dev.nthings.adf4j.ast.Adf.alignment;
 import static dev.nthings.adf4j.ast.Adf.annotation;
 import static dev.nthings.adf4j.ast.Adf.backgroundColor;

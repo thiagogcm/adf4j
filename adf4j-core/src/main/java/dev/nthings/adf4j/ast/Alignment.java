@@ -2,9 +2,8 @@ package dev.nthings.adf4j.ast;
 
 import org.jspecify.annotations.Nullable;
 
-/// Text-alignment (`alignment`) mark. `align` is the alignment (e.g. `center`, `end`). Dropped
-/// unless `ConversionOptions.htmlVisualMarks()` is enabled. A `center` or `end` value then wraps
-/// the block in `<div align>`.
+/// Text-alignment (`alignment`) mark. Markdown drops it unless the `htmlVisualMarks` option is on,
+/// which wraps the block in `<div align>`.
 public record Alignment(Attributes attrs) implements ParagraphMark, HeadingMark {
 
   @Override
@@ -12,7 +11,8 @@ public record Alignment(Attributes attrs) implements ParagraphMark, HeadingMark 
     return "alignment";
   }
 
-  public @Nullable String align() {
-    return attrs.text("align");
+  /// `null` when unset or not a schema value; `attrs` holds the original text.
+  public @Nullable TextAlign align() {
+    return TextAlign.fromValue(attrs.text("align"));
   }
 }

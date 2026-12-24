@@ -1,6 +1,7 @@
 package dev.nthings.adf4j.ast;
 
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /// A block-level embedded smart link: an iframe-style preview of a URL, read through
 /// {@link AdfCard}. It renders as a Markdown link when it has a `url` or a title, and as a
@@ -24,5 +25,10 @@ public record EmbedCard(Attributes attrs, List<AdfMark> marks)
   @Override
   public String type() {
     return "embedCard";
+  }
+
+  /// `null` when unset or not a schema value; `attrs` holds the original text.
+  public @Nullable MediaLayout layout() {
+    return MediaLayout.fromValue(attrs.text("layout"));
   }
 }

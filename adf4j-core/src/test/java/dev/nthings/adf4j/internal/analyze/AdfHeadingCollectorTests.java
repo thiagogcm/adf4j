@@ -8,10 +8,10 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 import dev.nthings.adf4j.AdfJson;
-import dev.nthings.adf4j.ast.Adf.PanelType;
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.ast.AdfInline;
 import dev.nthings.adf4j.ast.Heading;
+import dev.nthings.adf4j.ast.PanelType;
 import dev.nthings.adf4j.ast.Paragraph;
 import dev.nthings.adf4j.ast.Text;
 import dev.nthings.adf4j.internal.AttachmentInventory;

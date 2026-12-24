@@ -132,6 +132,42 @@ class AstRecordContractTests {
   }
 
   @Test
+  void closed_attributes_read_as_the_constants_that_build_them() {
+    assertThat(Adf.panel(PanelType.TIP, "x").panelType()).isEqualTo(PanelType.TIP);
+    assertThat(Adf.taskItem(TaskState.DONE, "x").state()).isEqualTo(TaskState.DONE);
+    assertThat(Adf.blockTaskItem(TaskState.TODO, Adf.paragraph("x")).state())
+        .isEqualTo(TaskState.TODO);
+    assertThat(Adf.status("x", StatusColor.GREEN).color()).isEqualTo(StatusColor.GREEN);
+    assertThat(Adf.mediaSingle(Adf.media("f", "c")).layout()).isEqualTo(MediaLayout.CENTER);
+    assertThat(Adf.embedCard("https://e.example", MediaLayout.FULL_WIDTH).layout())
+        .isEqualTo(MediaLayout.FULL_WIDTH);
+    assertThat(
+            Adf.table(Adf.tableRow(Adf.tableCell("x"))).withLayout(TableLayout.ALIGN_END).layout())
+        .isEqualTo(TableLayout.ALIGN_END);
+    assertThat(Adf.alignment(TextAlign.END).align()).isEqualTo(TextAlign.END);
+  }
+
+  @Test
+  void closed_attributes_ignore_case_and_leave_other_values_in_attrs() {
+    var upper = new Panel(new Attributes(Map.of("panelType", "Warning")), List.of(), List.of());
+    var other = new Panel(new Attributes(Map.of("panelType", "sparkle")), List.of(), List.of());
+    var unset = new Panel(Attributes.empty(), List.of(), List.of());
+
+    assertThat(upper.panelType()).isEqualTo(PanelType.WARNING);
+    assertThat(other.panelType()).isNull();
+    assertThat(other.attrs().text("panelType")).isEqualTo("sparkle");
+    assertThat(unset.panelType()).isNull();
+  }
+
+  @Test
+  void enum_values_are_the_spelling_in_adf_json() {
+    assertThat(MediaLayout.WRAP_LEFT.value()).isEqualTo("wrap-left");
+    assertThat(TaskState.DONE.value()).isEqualTo("DONE");
+    assertThat(TableLayout.values())
+        .allSatisfy(layout -> assertThat(TableLayout.fromValue(layout.value())).isEqualTo(layout));
+  }
+
+  @Test
   void filtered_accessors_hide_off_schema_children_that_content_keeps() {
     var stray = new UnknownBlock("mystery", "{}");
     var item = new ListItem(Attributes.empty(), List.of(), List.of());

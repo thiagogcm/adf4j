@@ -65,6 +65,7 @@ var result = converter.convert(adfJson, DocumentContext.of(title, attachments));
 import static dev.nthings.adf4j.ast.Adf.*;
 
 import dev.nthings.adf4j.AdfJson;
+import dev.nthings.adf4j.ast.PanelType;
 
 var document =
     doc(

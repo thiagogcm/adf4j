@@ -9,7 +9,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -21,6 +20,8 @@ import org.jspecify.annotations.Nullable;
 ///
 /// {@snippet :
 /// import static dev.nthings.adf4j.ast.Adf.*;
+///
+/// import dev.nthings.adf4j.ast.PanelType;
 ///
 /// var document =
 ///     doc(
@@ -52,80 +53,6 @@ public final class Adf {
   private static final int VERSION = 1;
 
   private Adf() {}
-
-  /// The `panelType` of a {@link Panel}.
-  public enum PanelType {
-    INFO,
-    NOTE,
-    TIP,
-    WARNING,
-    ERROR,
-    SUCCESS,
-    CUSTOM;
-
-    String value() {
-      return name().toLowerCase(Locale.ROOT);
-    }
-  }
-
-  /// The `state` of a {@link TaskItem} or {@link BlockTaskItem}.
-  public enum TaskState {
-    TODO,
-    DONE
-  }
-
-  /// The `color` of a {@link Status}.
-  public enum StatusColor {
-    NEUTRAL,
-    PURPLE,
-    BLUE,
-    RED,
-    YELLOW,
-    GREEN;
-
-    String value() {
-      return name().toLowerCase(Locale.ROOT);
-    }
-  }
-
-  /// The `layout` of a {@link MediaSingle} or {@link EmbedCard}.
-  public enum MediaLayout {
-    WIDE,
-    FULL_WIDTH,
-    CENTER,
-    WRAP_RIGHT,
-    WRAP_LEFT,
-    ALIGN_END,
-    ALIGN_START;
-
-    String value() {
-      return name().toLowerCase(Locale.ROOT).replace('_', '-');
-    }
-  }
-
-  /// The `layout` of a {@link Table}.
-  public enum TableLayout {
-    DEFAULT,
-    WIDE,
-    FULL_WIDTH,
-    CENTER,
-    ALIGN_END,
-    ALIGN_START;
-
-    String value() {
-      return name().toLowerCase(Locale.ROOT).replace('_', '-');
-    }
-  }
-
-  /// The `align` of an {@link Alignment} mark.
-  public enum TextAlign {
-    CENTER,
-    END;
-
-    String value() {
-      return name().toLowerCase(Locale.ROOT);
-    }
-  }
 
   public static AdfDocument doc(DocContent... content) {
     return doc(List.of(content));
@@ -667,7 +594,7 @@ public final class Adf {
   }
 
   private static Attributes task(TaskState state) {
-    return Attributes.empty().with("state", state.name());
+    return Attributes.empty().with("state", state.value());
   }
 
   private static Attributes decided() {

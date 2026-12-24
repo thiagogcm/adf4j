@@ -496,7 +496,9 @@ if (parsed.isSuccess()) {
 
 Keep a `default` arm, or handle the `Unknown*` variants explicitly. New ADF node types can expand the sealed `permits` lists in future releases.
 
-A record keeps its node's complete `attrs`, `content`, and `marks`, so `AdfJson.write(doc)` writes a parsed document back without loss. Typed accessors are lenient views that hide off-schema children: `MediaSingle.media()` and `captions()`, `MediaGroup.items()`, and `TaskList.items()`, which returns `List<TaskListContent>` because it holds task items and nested task lists. `AdfMedia`, `AdfCard`, and `AdfExtension` carry the accessors shared across node types, and `AdfUnknown` covers `UnknownBlock`, `UnknownInline`, and `UnknownMark`, with `type()` and `rawJson()`.
+A record keeps its node's complete `attrs`, `content`, and `marks`, so `AdfJson.write(doc)` writes a parsed document back without loss. Closed attribute sets read as the enums that [build them](#building-documents): `Panel.panelType()` is a `PanelType`, or `null` when the document states another value. `attrs().text("panelType")` still has the original text, and each enum converts with `value()` and `fromValue(...)`.
+
+Typed accessors also hide off-schema children: `MediaSingle.media()` and `captions()`, `MediaGroup.items()`, and `TaskList.items()`, which returns `List<TaskListContent>` because it holds task items and nested task lists. `AdfMedia`, `AdfCard`, and `AdfExtension` carry the accessors shared across node types, and `AdfUnknown` covers `UnknownBlock`, `UnknownInline`, and `UnknownMark`, with `type()` and `rawJson()`.
 
 ## Building documents
 
@@ -506,6 +508,7 @@ A record keeps its node's complete `attrs`, `content`, and `marks`, so `AdfJson.
 import static dev.nthings.adf4j.ast.Adf.*;
 
 import dev.nthings.adf4j.AdfJson;
+import dev.nthings.adf4j.ast.*;
 import java.time.LocalDate;
 
 var document =
@@ -532,7 +535,7 @@ var document =
 String json = AdfJson.write(document);
 ```
 
-The static import also brings in the enums for closed attribute sets, such as `PanelType`, `TaskState`, and `StatusColor`. A method with the same name as a factory hides the import, including a record component's accessor, so inside `record Report(String status)`, qualify the call as `Adf.status(...)`.
+Closed attribute sets are enums in `dev.nthings.adf4j.ast`, such as `PanelType`, `TaskState`, and `StatusColor`. A method with the same name as a factory hides the import, including a record component's accessor, so inside `record Report(String status)`, qualify the call as `Adf.status(...)`.
 
 The signatures carry the schema's rules, so these don't compile:
 

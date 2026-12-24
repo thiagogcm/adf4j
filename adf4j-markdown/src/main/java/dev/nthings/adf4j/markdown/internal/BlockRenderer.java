@@ -28,6 +28,7 @@ import dev.nthings.adf4j.ast.MultiBodiedExtension;
 import dev.nthings.adf4j.ast.NestedExpand;
 import dev.nthings.adf4j.ast.OrderedList;
 import dev.nthings.adf4j.ast.Panel;
+import dev.nthings.adf4j.ast.PanelType;
 import dev.nthings.adf4j.ast.Paragraph;
 import dev.nthings.adf4j.ast.Rule;
 import dev.nthings.adf4j.ast.SyncBlock;
@@ -42,7 +43,6 @@ import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.Located;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.analyze.HeadingContent;
-import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
 /// Renders blocks: dispatches each to its delegate and renders simple containers itself.
@@ -192,15 +192,13 @@ final class BlockRenderer {
   }
 
   /// Panel type to GFM alert: warning -> WARNING, error -> CAUTION, tip/success -> TIP, else NOTE.
-  private static String gfmAlert(@Nullable String panelType) {
-    if (panelType == null) {
-      return "NOTE";
-    }
-    return switch (panelType.toLowerCase(Locale.ROOT)) {
-      case "warning" -> "WARNING";
-      case "error" -> "CAUTION";
-      case "tip", "success" -> "TIP";
-      default -> "NOTE";
+  private static String gfmAlert(@Nullable PanelType panelType) {
+    return switch (panelType) {
+      case WARNING -> "WARNING";
+      case ERROR -> "CAUTION";
+      case TIP, SUCCESS -> "TIP";
+      case INFO, NOTE, CUSTOM -> "NOTE";
+      case null -> "NOTE";
     };
   }
 
