@@ -1,12 +1,11 @@
-// Import order matters: the loader must set the globals that adf4j-wasm.js reads while evaluating.
-import { adf4jReady } from './adf4j-loader.js';
+// A service worker cannot load scripts later, so the image is imported here for the loader to start.
 import './adf4j-wasm.js';
-import { conversionResponse, createListener } from './messaging.js';
+import { loadAdf4j } from './adf4j-wasm.mjs';
+import { createListener } from './messaging.js';
 
-chrome.runtime.onMessage.addListener(createListener(convert));
+// Start at once. A failure is reported when a page asks for a conversion, which loads again.
+loadAdf4j().catch(() => {});
 
-async function convert(adfJson, context) {
-  // The image may have become ready after the loader timed out; use it if so.
-  const adf4j = globalThis.adf4j?.ready ? globalThis.adf4j : await adf4jReady;
-  return conversionResponse(adf4j.convert(adfJson, { context }));
-}
+chrome.runtime.onMessage.addListener(
+  createListener(async (json, config) => (await loadAdf4j()).convert(json, config)),
+);

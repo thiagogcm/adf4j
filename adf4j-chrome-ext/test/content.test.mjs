@@ -50,6 +50,29 @@ test('navigation invalidates a result before the debounced DOM update runs', asy
   assert.deepEqual(page.clipboard, []);
 });
 
+test('a new address for the same page does not cancel its copy', async () => {
+  const page = browser();
+  const copy = page.click();
+  await tick();
+  page.navigate('123#Plan');
+  page.conversions[0].resolve({ ok: true, markdown: 'Body' });
+  await copy;
+  assert.deepEqual(page.clipboard, ['Body']);
+  assert.equal(page.button.dataset.state, 'copied');
+});
+
+test('leaving for a page without an id removes the button and cancels the copy', async () => {
+  const page = browser();
+  const copy = page.click();
+  await tick();
+  page.navigate('');
+  assert.equal(page.button, undefined);
+  assert.equal(page.signals.get('123').aborted, true);
+  page.conversions[0].resolve({ ok: true, markdown: 'Body' });
+  await copy;
+  assert.deepEqual(page.clipboard, []);
+});
+
 test('a clipboard completion from an old operation cannot update the new button state', async () => {
   const written = Promise.withResolvers();
   const page = browser(() => written.promise);
@@ -128,6 +151,7 @@ function browser(writeClipboard = async () => {}) {
   const timers = new Map();
   let timerId = 0;
   let button;
+  let mutate;
   const conversions = [];
   const clipboard = [];
   const signals = new Map();
@@ -138,7 +162,6 @@ function browser(writeClipboard = async () => {}) {
     documentElement: {
       append(value) {
         button = value;
-        button.isConnected = true;
       },
     },
     getElementById: () => button,
@@ -149,7 +172,6 @@ function browser(writeClipboard = async () => {}) {
         this[type] = callback;
       },
       remove() {
-        this.isConnected = false;
         button = undefined;
       },
     }),
@@ -167,8 +189,10 @@ function browser(writeClipboard = async () => {}) {
       },
       addEventListener() {},
     },
-    history: { pushState(_state, _title, href) { location.href = href; }, replaceState() {} },
-    MutationObserver: class { observe() {} },
+    MutationObserver: class {
+      constructor(callback) { mutate = callback; }
+      observe() {}
+    },
     navigator: {
       clipboard: {
         async writeText(value) {
@@ -212,8 +236,10 @@ function browser(writeClipboard = async () => {}) {
     conversions, clipboard, signals, timerIds, fire,
     get button() { return button; },
     click: () => button.click(),
+    // Confluence changes the URL and then the DOM, without loading a document.
     navigate(id, synchronize = true) {
-      sandbox.history.pushState(null, '', `https://example.atlassian.net/wiki/pages/${id}`);
+      location.href = `https://example.atlassian.net/wiki/pages/${id}`;
+      mutate();
       if (synchronize) sync();
     },
   };

@@ -3,6 +3,7 @@ import test from 'node:test';
 import '../src/confluence.js';
 
 const helpers = globalThis.Adf4jChromeExt;
+const SITE = 'https://example.atlassian.net';
 
 test('detects Confluence Cloud wiki URLs only', () => {
   assert.equal(
@@ -14,68 +15,33 @@ test('detects Confluence Cloud wiki URLs only', () => {
 });
 
 test('extracts page ids from modern and legacy URLs', () => {
-  assert.equal(
-    helpers.extractPageIdFromUrl('https://example.atlassian.net/wiki/spaces/ABC/pages/123/Page'),
-    '123',
-  );
-  assert.equal(
-    helpers.extractPageIdFromUrl(
-      'https://example.atlassian.net/wiki/pages/viewpage.action?pageId=456',
-    ),
-    '456',
-  );
-  assert.equal(
-    helpers.extractPageIdFromUrl('https://example.atlassian.net/wiki/spaces/ABC/overview'),
-    '',
-  );
+  const pageId = (path) => helpers.currentPageId(fakeDocument({}), `${SITE}${path}`);
+  assert.equal(pageId('/wiki/spaces/ABC/pages/123/Page'), '123');
+  assert.equal(pageId('/wiki/pages/viewpage.action?pageId=456'), '456');
+  assert.equal(pageId('/wiki/spaces/ABC/overview'), '');
 });
 
 test('extracts page ids from canonical links and metadata', () => {
-  assert.equal(
-    helpers.extractPageIdFromDocument(
-      fakeDocument({
-        'link[rel="canonical"]': element({ href: 'https://example.atlassian.net/wiki/spaces/X/pages/789/Title' }),
-      }),
-      'https://example.atlassian.net/wiki/spaces/X/overview',
-    ),
-    '789',
-  );
-
-  assert.equal(
-    helpers.extractPageIdFromDocument(
-      fakeDocument({
-        'meta[name="ajs-page-id"]': element({ content: '987' }),
-      }),
-      'https://example.atlassian.net/wiki/spaces/X/overview',
-    ),
-    '987',
-  );
-});
-
-test('detects Confluence page context only when a page id is available', () => {
-  assert.equal(
-    helpers.isConfluencePageContext(
-      fakeDocument({}),
-      'https://example.atlassian.net/wiki/spaces/ABC/pages/123/Page',
-    ),
-    true,
-  );
-  assert.equal(
-    helpers.isConfluencePageContext(fakeDocument({}), 'https://example.atlassian.net/wiki/spaces/ABC/overview'),
-    false,
-  );
+  const pageId = (selector, attributes, url = `${SITE}/wiki/spaces/X/overview`) =>
+    helpers.currentPageId(fakeDocument({ [selector]: element(attributes) }), url);
+  const canonical = { href: `${SITE}/wiki/spaces/X/pages/789/Title` };
+  assert.equal(pageId('link[rel="canonical"]', canonical), '789');
+  assert.equal(pageId('meta[name="ajs-page-url"]', { content: canonical.href }), '789');
+  assert.equal(pageId('meta[name="ajs-page-id"]', { content: '987' }), '987');
+  assert.equal(pageId('meta[name="ajs-page-id"]', { content: 'new' }), '');
+  assert.equal(pageId('link[rel="canonical"]', canonical, 'https://example.com/wiki/home'), '');
 });
 
 test('builds the Confluence REST v2 ADF URL', () => {
   assert.equal(
-    helpers.buildPageApiUrl('123', 'https://example.atlassian.net/wiki/spaces/ABC/pages/123/Page'),
+    helpers.pageApiUrl('123', 'https://example.atlassian.net/wiki/spaces/ABC/pages/123/Page'),
     'https://example.atlassian.net/wiki/api/v2/pages/123?body-format=atlas_doc_format',
   );
 });
 
 test('builds the Confluence REST v2 attachments URL', () => {
   assert.equal(
-    helpers.buildAttachmentsApiUrl('123', 'https://example.atlassian.net/wiki/spaces/ABC/pages/123/Page'),
+    helpers.attachmentsApiUrl('123', 'https://example.atlassian.net/wiki/spaces/ABC/pages/123/Page'),
     'https://example.atlassian.net/wiki/api/v2/pages/123/attachments?limit=250',
   );
 });
@@ -104,6 +70,7 @@ test('extracts attachments with absolute download URLs', () => {
             mediaType: 'image/png',
             downloadLink: 'https://cdn.example.com/absolute.png',
           },
+          { fileId: 'uuid-4' },
           { title: 'no file id, skipped', downloadLink: '/rest/whatever' },
         ],
       },
@@ -129,6 +96,7 @@ test('extracts attachments with absolute download URLs', () => {
         mediaType: 'image/png',
         downloadUrl: 'https://cdn.example.com/absolute.png',
       },
+      { fileId: 'uuid-4', title: undefined, mediaType: undefined, downloadUrl: undefined },
     ],
   );
   assert.deepEqual(helpers.extractAttachments({}, baseUrl), []);
@@ -150,10 +118,6 @@ test('resolves the next attachments page URL against the site origin', () => {
 test('extracts ADF JSON body from Confluence responses', () => {
   assert.equal(
     helpers.extractAdfBody({ body: { atlas_doc_format: { value: '{"type":"doc"}' } } }),
-    '{"type":"doc"}',
-  );
-  assert.equal(
-    helpers.extractAdfBody({ body: { atlas_doc_format: { value: { type: 'doc' } } } }),
     '{"type":"doc"}',
   );
   assert.throws(() => helpers.extractAdfBody({ body: {} }), /atlas_doc_format/);
@@ -181,10 +145,5 @@ function fakeDocument(selectors, title = '') {
 }
 
 function element(attributes) {
-  return {
-    ...attributes,
-    getAttribute(name) {
-      return attributes[name] ?? null;
-    },
-  };
+  return { getAttribute: (name) => attributes[name] ?? null };
 }

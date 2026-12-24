@@ -1,6 +1,7 @@
 (function installConfluenceHelpers(global) {
   'use strict';
 
+  const CONVERT_MESSAGE = 'adf4j.convert';
   const PAGE_PATH_PATTERN = /\/wiki\/(?:spaces\/[^/?#]+\/pages|pages)\/(\d+)(?:[/?#]|$)/;
 
   function isConfluenceCloudUrl(url) {
@@ -13,196 +14,125 @@
     );
   }
 
-  function extractPageIdFromUrl(url) {
-    const parsed = parseUrl(url);
-    if (!parsed) {
+  // The id of the page that the document shows, or '' when it is not a Confluence Cloud page.
+  function currentPageId(document, url) {
+    if (!isConfluenceCloudUrl(url)) {
       return '';
     }
-
-    const queryPageId = normalizePageId(parsed.searchParams.get('pageId'));
-    if (queryPageId && parsed.pathname.startsWith('/wiki/')) {
-      return queryPageId;
-    }
-
-    const pathMatch = parsed.pathname.match(PAGE_PATH_PATTERN);
-    return normalizePageId(pathMatch?.[1]);
-  }
-
-  function extractPageIdFromDocument(documentRef, url) {
-    const fromUrl = extractPageIdFromUrl(url);
-    if (fromUrl) {
-      return fromUrl;
-    }
-
-    const canonicalUrl = readDomValue(documentRef, ['link[rel="canonical"]'], 'href');
-    const fromCanonical = extractPageIdFromUrl(canonicalUrl);
-    if (fromCanonical) {
-      return fromCanonical;
-    }
-
-    const metadataUrl = readDomValue(
-      documentRef,
-      ['meta[property="og:url"]', 'meta[name="ajs-page-url"]'],
-      'content',
-    );
-    const fromMetadataUrl = extractPageIdFromUrl(metadataUrl);
-    if (fromMetadataUrl) {
-      return fromMetadataUrl;
-    }
-
-    return normalizePageId(
-      readDomValue(
-        documentRef,
-        [
+    return (
+      pageIdFromUrl(url)
+      || pageIdFromUrl(readDomValue(document, 'href', 'link[rel="canonical"]'))
+      || pageIdFromUrl(
+        readDomValue(document, 'content', 'meta[property="og:url"]', 'meta[name="ajs-page-url"]'),
+      )
+      || numericId(
+        readDomValue(
+          document,
+          'content',
           'meta[name="ajs-page-id"]',
           'meta[name="ajs-content-id"]',
           'meta[name="ajs-draft-id"]',
-        ],
-        'content',
-      ),
+        ),
+      )
     );
   }
 
-  function isConfluencePageContext(documentRef, url) {
-    return isConfluenceCloudUrl(url) && Boolean(extractPageIdFromDocument(documentRef, url));
-  }
-
-  function buildPageApiUrl(pageId, baseUrl) {
-    const parsed = parseUrl(baseUrl);
-    if (!parsed) {
-      throw new Error(`Invalid Confluence URL: ${baseUrl}`);
-    }
-    const apiUrl = new URL(`/wiki/api/v2/pages/${encodeURIComponent(pageId)}`, parsed.origin);
-    apiUrl.searchParams.set('body-format', 'atlas_doc_format');
-    return apiUrl.href;
-  }
-
-  function buildAttachmentsApiUrl(pageId, baseUrl) {
-    const parsed = parseUrl(baseUrl);
-    if (!parsed) {
-      throw new Error(`Invalid Confluence URL: ${baseUrl}`);
-    }
-    const apiUrl = new URL(
-      `/wiki/api/v2/pages/${encodeURIComponent(pageId)}/attachments`,
-      parsed.origin,
-    );
-    apiUrl.searchParams.set('limit', '250');
-    return apiUrl.href;
-  }
-
-  function extractAttachments(attachmentsResponse, baseUrl) {
-    const origin = parseUrl(baseUrl)?.origin ?? '';
-    const results = Array.isArray(attachmentsResponse?.results) ? attachmentsResponse.results : [];
-    const attachments = [];
-    for (const item of results) {
-      const fileId = typeof item?.fileId === 'string' ? item.fileId.trim() : '';
-      if (!fileId) {
-        continue;
-      }
-      attachments.push({
-        fileId,
-        title: typeof item.title === 'string' ? item.title : '',
-        mediaType: typeof item.mediaType === 'string' ? item.mediaType : '',
-        downloadUrl: absoluteDownloadUrl(item.downloadLink, origin),
-      });
-    }
-    return attachments;
-  }
-
-  function nextAttachmentsPageUrl(attachmentsResponse, baseUrl) {
-    const next = attachmentsResponse?._links?.next;
-    const origin = parseUrl(baseUrl)?.origin;
-    if (typeof next !== 'string' || !next.trim() || !origin) {
+  function pageIdFromUrl(url) {
+    const parsed = parseUrl(url);
+    if (!parsed?.pathname.startsWith('/wiki/')) {
       return '';
     }
-    return new URL(next, origin).href;
+    return (
+      numericId(parsed.searchParams.get('pageId'))
+      || (parsed.pathname.match(PAGE_PATH_PATTERN)?.[1] ?? '')
+    );
+  }
+
+  function pageApiUrl(pageId, baseUrl) {
+    return new URL(`/wiki/api/v2/pages/${pageId}?body-format=atlas_doc_format`, baseUrl).href;
+  }
+
+  function attachmentsApiUrl(pageId, baseUrl) {
+    return new URL(`/wiki/api/v2/pages/${pageId}/attachments?limit=250`, baseUrl).href;
+  }
+
+  // The attachment inventory of the conversion context. Attachments without a file id cannot be
+  // matched to media.
+  function extractAttachments({ results = [] }, baseUrl) {
+    return results
+      .filter(({ fileId }) => fileId)
+      .map(({ fileId, title, mediaType, downloadLink }) => ({
+        fileId,
+        title,
+        mediaType,
+        downloadUrl: downloadLink && absoluteDownloadUrl(downloadLink, baseUrl),
+      }));
+  }
+
+  function nextAttachmentsPageUrl({ _links }, baseUrl) {
+    return _links?.next ? new URL(_links.next, baseUrl).href : '';
   }
 
   // v2 downloadLink is relative to /wiki, unlike _links.next.
-  function absoluteDownloadUrl(downloadLink, origin) {
-    const link = typeof downloadLink === 'string' ? downloadLink.trim() : '';
-    if (!link || !origin) {
-      return '';
-    }
-    if (/^https?:/i.test(link)) {
-      return link;
-    }
-    const path = link.startsWith('/wiki/') ? link : `/wiki${link.startsWith('/') ? '' : '/'}${link}`;
-    return new URL(path, origin).href;
+  function absoluteDownloadUrl(link, baseUrl) {
+    const path = /^(?:https?:|\/wiki\/)/i.test(link) ? link : `/wiki/${link.replace(/^\//, '')}`;
+    return new URL(path, baseUrl).href;
   }
 
-  function extractAdfBody(pageResponse) {
-    const adf = pageResponse?.body?.atlas_doc_format;
-    const value = typeof adf === 'string' ? adf : adf?.value;
-    if (typeof value === 'string' && value.trim()) {
-      return value;
+  function extractAdfBody(page) {
+    const adf = page.body?.atlas_doc_format?.value;
+    if (!adf) {
+      throw new Error('Confluence response did not include body.atlas_doc_format.value');
     }
-    if (value && typeof value === 'object') {
-      return JSON.stringify(value);
-    }
-    throw new Error('Confluence response did not include body.atlas_doc_format.value');
+    return adf;
   }
 
-  function extractPageTitle(documentRef, pageResponse) {
-    const responseTitle = pageResponse?.title;
-    if (typeof responseTitle === 'string' && responseTitle.trim()) {
-      return collapseWhitespace(responseTitle);
-    }
-
-    const metadataTitle = readDomValue(
-      documentRef,
-      ['meta[name="ajs-page-title"]', 'meta[property="og:title"]'],
-      'content',
-    );
-    if (metadataTitle) {
-      return collapseWhitespace(metadataTitle);
-    }
-
-    const documentTitle = typeof documentRef?.title === 'string' ? documentRef.title : '';
-    return collapseWhitespace(documentTitle.replace(/\s+-\s+Confluence\s*$/i, ''));
+  function extractPageTitle(document, page) {
+    const title =
+      page.title?.trim()
+      || readDomValue(
+        document,
+        'content',
+        'meta[name="ajs-page-title"]',
+        'meta[property="og:title"]',
+      )
+      || document.title.replace(/\s+-\s+Confluence\s*$/i, '');
+    return title.replace(/\s+/g, ' ').trim();
   }
 
-  function readDomValue(documentRef, selectors, attribute) {
+  // The attribute of the first element that has it.
+  function readDomValue(document, attribute, ...selectors) {
     for (const selector of selectors) {
-      const element = documentRef?.querySelector?.(selector);
-      const rawValue =
-        typeof element?.getAttribute === 'function'
-          ? element.getAttribute(attribute)
-          : element?.[attribute];
-      if (typeof rawValue === 'string' && rawValue.trim()) {
-        return rawValue.trim();
+      const value = document.querySelector(selector)?.getAttribute(attribute)?.trim();
+      if (value) {
+        return value;
       }
     }
     return '';
   }
 
-  function normalizePageId(value) {
-    const text = typeof value === 'string' ? value.trim() : '';
+  function numericId(value) {
+    const text = value?.trim() ?? '';
     return /^\d+$/.test(text) ? text : '';
-  }
-
-  function collapseWhitespace(value) {
-    return String(value ?? '').replace(/\s+/g, ' ').trim();
   }
 
   function parseUrl(url) {
     try {
-      return new URL(String(url));
+      return new URL(url);
     } catch {
       return undefined;
     }
   }
 
   global.Adf4jChromeExt = Object.freeze({
-    buildAttachmentsApiUrl,
-    buildPageApiUrl,
+    CONVERT_MESSAGE,
+    attachmentsApiUrl,
+    currentPageId,
     extractAdfBody,
     extractAttachments,
-    extractPageIdFromDocument,
-    extractPageIdFromUrl,
     extractPageTitle,
     isConfluenceCloudUrl,
-    isConfluencePageContext,
     nextAttachmentsPageUrl,
+    pageApiUrl,
   });
 })(globalThis);

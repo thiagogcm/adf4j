@@ -1,165 +1,68 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  MESSAGE_TYPE,
-  conversionResponse,
-  createListener,
-  sanitizeConversionContext,
-  validateConversionRequest,
-} from '../src/messaging.js';
+import { createListener } from '../src/messaging.js';
 
-test('accepts well-formed conversion requests from Confluence Cloud wiki pages', () => {
-  const request = validateConversionRequest(
-    {
-      type: MESSAGE_TYPE,
-      adfJson: '{"type":"doc","content":[]}',
-      context: {
-        attachments: [
-          {
-            fileId: 'file-1',
-            title: 'Report.pdf',
-            mediaType: 'application/pdf',
-            downloadUrl: 'https://example.atlassian.net/wiki/download/attachments/123/Report.pdf',
-          },
-        ],
-      },
-    },
-    confluenceSender(),
-  );
+const { CONVERT_MESSAGE } = globalThis.Adf4jChromeExt;
+const PAGE = 'https://example.atlassian.net/wiki/spaces/ABC/pages/123/Page';
+const REQUEST = { type: CONVERT_MESSAGE, adfJson: '{"type":"doc"}', context: { title: 'Page' } };
 
-  assert.equal(request.handled, true);
-  assert.equal(request.ok, true);
-  assert.equal(request.context.attachments[0].fileId, 'file-1');
-});
-
-test('rejects conversion requests from non-Confluence sender tab URLs', () => {
-  const request = validateConversionRequest(
-    { type: MESSAGE_TYPE, adfJson: '{"type":"doc"}' },
-    { tab: { url: 'https://example.com/wiki/spaces/ABC/pages/123/Page' } },
-  );
-
-  assert.equal(request.handled, true);
-  assert.equal(request.ok, false);
-  assert.match(request.error, /Confluence Cloud wiki page/);
-});
-
-test('rejects malformed conversion payloads', () => {
-  const missingAdf = validateConversionRequest(
-    { type: MESSAGE_TYPE, adfJson: '' },
-    confluenceSender(),
-  );
-  assert.equal(missingAdf.ok, false);
-  assert.match(missingAdf.error, /Missing ADF JSON/);
-
-  const badContext = validateConversionRequest(
-    { type: MESSAGE_TYPE, adfJson: '{"type":"doc"}', context: { unexpected: true } },
-    confluenceSender(),
-  );
-  assert.equal(badContext.ok, false);
-  assert.match(badContext.error, /Invalid conversion context/);
-
-  const badAttachment = validateConversionRequest(
-    { type: MESSAGE_TYPE, adfJson: '{"type":"doc"}', context: { attachments: [{}] } },
-    confluenceSender(),
-  );
-  assert.equal(badAttachment.ok, false);
-  assert.match(badAttachment.error, /Invalid attachment metadata/);
-});
-
-test('passes the page title through the conversion context', () => {
-  assert.deepEqual(sanitizeConversionContext({ title: 'My Page' }), {
-    ok: true,
-    value: { title: 'My Page' },
+// Sends a message from a tab. Resolves to what the listener returned, the reply, and the arguments
+// of `convert`.
+async function send(convert, { message = REQUEST, url = PAGE } = {}) {
+  const calls = [];
+  const reply = Promise.withResolvers();
+  const listener = createListener(async (...args) => {
+    calls.push(args);
+    return convert();
   });
-  const both = sanitizeConversionContext({ title: 'My Page', attachments: [{ fileId: 'f1' }] });
-  assert.deepEqual(both.value, {
-    title: 'My Page',
-    attachments: [{ fileId: 'f1', title: '', mediaType: '', downloadUrl: '' }],
-  });
+  const keepsChannelOpen = listener(message, { tab: { url } }, reply.resolve);
+  return { calls, keepsChannelOpen, reply: message.type ? await reply.promise : undefined };
+}
+
+test('a successful result forwards only the Markdown', async () => {
+  const result = { ok: true, body: '# Page\n\nBody', hasWarnings: true, diagnostics: [{}] };
+  const { calls, keepsChannelOpen, reply } = await send(() => result);
+
+  assert.equal(keepsChannelOpen, true);
+  assert.deepEqual(calls, [[REQUEST.adfJson, { context: REQUEST.context }]]);
+  assert.deepEqual(reply, { ok: true, markdown: '# Page\n\nBody' });
 });
 
-test('rejects a non-string title', () => {
-  for (const title of [1, null, { a: 1 }]) {
-    assert.equal(sanitizeConversionContext({ title }).ok, false);
+test('a failed result forwards only the error', async () => {
+  const result = { ok: false, body: '', error: 'Failed to parse ADF JSON payload.', diagnostics: [] };
+
+  assert.deepEqual((await send(() => result)).reply, { ok: false, error: result.error });
+});
+
+test('a conversion that throws answers with the error', async () => {
+  const { reply } = await send(() => {
+    throw new Error('wasm not ready');
+  });
+
+  assert.deepEqual(reply, { ok: false, error: 'wasm not ready' });
+});
+
+test('a message cannot configure anything but the context', async () => {
+  const message = { ...REQUEST, context: undefined, resolvers: { extensions: [] } };
+  const { calls } = await send(() => ({ ok: true, body: '' }), { message });
+
+  assert.deepEqual(calls[0][1], { context: undefined });
+});
+
+test('only a Confluence Cloud wiki page can ask for a conversion', async () => {
+  for (const url of ['https://example.com/wiki/spaces/ABC/pages/123/Page', undefined]) {
+    const { calls, keepsChannelOpen, reply } = await send(() => ({}), { url: url ?? '' });
+
+    assert.equal(keepsChannelOpen, false);
+    assert.deepEqual(calls, []);
+    assert.equal(reply.ok, false);
+    assert.match(reply.error, /Confluence Cloud wiki page/);
   }
 });
 
-test('an empty context stays empty', () => {
-  assert.deepEqual(sanitizeConversionContext({}), { ok: true, value: {} });
-  assert.deepEqual(sanitizeConversionContext(undefined), { ok: true, value: undefined });
+test('other messages are left alone', async () => {
+  const { calls, keepsChannelOpen } = await send(() => ({}), { message: {} });
+
+  assert.equal(keepsChannelOpen, false);
+  assert.deepEqual(calls, []);
 });
-
-test('a successful result forwards only the Markdown', () => {
-  assert.deepEqual(
-    conversionResponse({ ok: true, body: '# T\n\nBody', hasWarnings: true, diagnostics: [{}] }),
-    { ok: true, markdown: '# T\n\nBody' },
-  );
-});
-
-test('a failed result forwards the error, never the lone title body', () => {
-  assert.deepEqual(
-    conversionResponse({
-      ok: false,
-      body: '# Page',
-      hasWarnings: true,
-      diagnostics: [{ code: 'INVALID_JSON', severity: 'ERROR', message: 'bad' }],
-      error: 'Failed to parse ADF JSON payload.',
-    }),
-    { ok: false, error: 'Failed to parse ADF JSON payload.' },
-  );
-  assert.deepEqual(conversionResponse(undefined), { ok: false, error: 'adf4j conversion failed.' });
-});
-
-test('ignores unsupported message types', () => {
-  const request = validateConversionRequest({ type: 'unknown' }, confluenceSender());
-
-  assert.equal(request.handled, false);
-});
-
-test('listener responds synchronously to invalid handled requests', () => {
-  let response;
-  const keepChannelOpen = createListener(async () => ({ ok: true }))(
-    { type: MESSAGE_TYPE, adfJson: '{"type":"doc"}' },
-    { tab: { url: 'https://example.com/' } },
-    (payload) => {
-      response = payload;
-    },
-  );
-
-  assert.equal(keepChannelOpen, false);
-  assert.equal(response.ok, false);
-  assert.match(response.error, /Confluence Cloud wiki page/);
-});
-
-test('listener keeps the channel open and forwards conversion results', async () => {
-  const responded = Promise.withResolvers();
-  const keepChannelOpen = createListener(async (adfJson) => ({ ok: true, markdown: adfJson }))(
-    { type: MESSAGE_TYPE, adfJson: '{"type":"doc"}' },
-    confluenceSender(),
-    responded.resolve,
-  );
-
-  assert.equal(keepChannelOpen, true);
-  assert.deepEqual(await responded.promise, { ok: true, markdown: '{"type":"doc"}' });
-});
-
-test('listener reports a rejected conversion in-band', async () => {
-  const responded = Promise.withResolvers();
-  createListener(async () => {
-    throw new Error('wasm not ready');
-  })(
-    { type: MESSAGE_TYPE, adfJson: '{"type":"doc"}' },
-    confluenceSender(),
-    responded.resolve,
-  );
-
-  assert.deepEqual(await responded.promise, { ok: false, error: 'wasm not ready' });
-});
-
-function confluenceSender() {
-  return {
-    tab: {
-      url: 'https://example.atlassian.net/wiki/spaces/ABC/pages/123/Page',
-    },
-  };
-}

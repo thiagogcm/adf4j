@@ -3,32 +3,31 @@
 
   const helpers = globalThis.Adf4jChromeExt;
   const BUTTON_ID = 'adf4j-copy-markdown-button';
-  const MESSAGE_TYPE = 'adf4j.convert';
   const RESET_DELAY_MS = 2200;
+  const LABELS = {
+    idle: 'Copy as markdown',
+    copying: 'Copying...',
+    copied: 'Copied',
+    failed: 'Failed',
+  };
+  const DESCRIPTIONS = {
+    idle: 'Copy this Confluence page as Markdown',
+    copying: 'Fetching and converting this Confluence page',
+    copied: 'Markdown copied to clipboard',
+  };
 
-  let lastHref = location.href;
   let scheduled = false;
   let activeController;
   let resetTimer;
 
-  patchHistory('pushState');
-  patchHistory('replaceState');
-  window.addEventListener('popstate', scheduleSync, { passive: true });
+  // Confluence navigates without loading a document. A content script cannot see its calls to
+  // history.pushState, but each page changes the DOM.
   new MutationObserver(scheduleSync).observe(document.documentElement, {
     childList: true,
     subtree: true,
   });
-
+  window.addEventListener('popstate', scheduleSync, { passive: true });
   scheduleSync();
-
-  function patchHistory(methodName) {
-    const original = history[methodName];
-    history[methodName] = function patchedHistoryMethod(...args) {
-      const result = original.apply(this, args);
-      scheduleSync();
-      return result;
-    };
-  }
 
   function scheduleSync() {
     if (scheduled) {
@@ -41,103 +40,76 @@
     }, 100);
   }
 
+  // Makes the button match the page on screen, and cancels the copy of any other page.
   function syncButton() {
-    const href = location.href;
-    const pageId = helpers.extractPageIdFromDocument(document, href);
-    if (!helpers.isConfluenceCloudUrl(href) || !pageId) {
-      removeButton();
-      lastHref = href;
+    const pageId = helpers.currentPageId(document, location.href);
+    if (!pageId) {
+      document.getElementById(BUTTON_ID)?.remove();
+      cancelCopy();
       return;
     }
-
-    const button = ensureButton();
-    const pageChanged = button.dataset.pageId !== pageId;
-    button.dataset.pageId = pageId;
-    if (href !== lastHref || pageChanged) {
-      activeController?.abort();
-      activeController = undefined;
+    const button = document.getElementById(BUTTON_ID) ?? createButton();
+    if (button.dataset.pageId !== pageId) {
+      cancelCopy();
+      button.dataset.pageId = pageId;
       setButtonState(button, 'idle');
     }
-    lastHref = href;
   }
 
-  function ensureButton() {
-    const existing = document.getElementById(BUTTON_ID);
-    if (existing) {
-      return existing;
-    }
-
+  function createButton() {
     const button = document.createElement('button');
     button.id = BUTTON_ID;
     button.type = 'button';
     button.setAttribute('aria-live', 'polite');
     button.setAttribute('aria-atomic', 'true');
-    button.addEventListener('click', () => copyCurrentPage(button));
-    setButtonState(button, 'idle');
+    button.addEventListener('click', () => copyPage(button));
     document.documentElement.append(button);
     return button;
   }
 
-  function removeButton() {
-    document.getElementById(BUTTON_ID)?.remove();
+  function cancelCopy() {
     activeController?.abort();
     activeController = undefined;
   }
 
-  async function copyCurrentPage(button) {
-    if (button.dataset.state === 'copying') {
-      return;
-    }
-
-    activeController?.abort();
+  async function copyPage(button) {
+    syncButton();
+    const { pageId } = button.dataset;
     const controller = new AbortController();
     activeController = controller;
-    const href = location.href;
-    const pageId = helpers.extractPageIdFromDocument(document, href);
-    const isCurrent = () => activeController === controller
-      && !controller.signal.aborted
-      && button.isConnected
-      && location.href === href
-      && helpers.extractPageIdFromDocument(document, href) === pageId;
+    const isCurrent = () => {
+      syncButton();
+      return activeController === controller;
+    };
     setButtonState(button, 'copying');
 
     try {
-      if (!pageId) {
-        throw new Error('Could not identify a Confluence page id.');
-      }
-
-      // Best-effort: without the inventory, links fall back to placeholders.
       const [page, attachments] = await Promise.all([
-        fetchJson(helpers.buildPageApiUrl(pageId, href), controller.signal),
-        fetchAttachments(pageId, href, controller.signal).catch((error) => {
-          if (error?.name === 'AbortError') {
-            throw error;
-          }
-          return undefined;
-        }),
+        fetchJson(helpers.pageApiUrl(pageId, location.href), controller.signal),
+        // Best-effort: without the inventory, links fall back to placeholders.
+        fetchAttachments(pageId, controller.signal).catch(() => undefined),
       ]);
       if (!isCurrent()) return;
-      const conversion = await sendConvertMessage(helpers.extractAdfBody(page), {
-        title: helpers.extractPageTitle(document, page),
-        ...(attachments && { attachments }),
+      const conversion = await chrome.runtime.sendMessage({
+        type: helpers.CONVERT_MESSAGE,
+        adfJson: helpers.extractAdfBody(page),
+        context: { title: helpers.extractPageTitle(document, page), attachments },
       });
       if (!isCurrent()) return;
       if (!conversion?.ok) {
         throw new Error(conversion?.error || 'adf4j conversion failed.');
       }
-
       await navigator.clipboard.writeText(conversion.markdown);
-      if (isCurrent()) setButtonState(button, 'copied');
+      if (isCurrent()) finish(button, 'copied');
     } catch (error) {
-      if (!isCurrent()) return;
-      if (error?.name === 'AbortError') {
-        setButtonState(button, 'idle');
-        return;
-      }
-      setButtonState(button, 'failed', error);
-    } finally {
-      if (activeController === controller) activeController = undefined;
+      if (isCurrent()) finish(button, 'failed', `Copy failed: ${error?.message || 'unknown error'}`);
     }
+  }
+
+  function finish(button, state, description) {
+    activeController = undefined;
+    setButtonState(button, state, description);
+    resetTimer = window.setTimeout(() => setButtonState(button, 'idle'), RESET_DELAY_MS);
   }
 
   async function fetchJson(url, signal) {
@@ -152,59 +124,26 @@
     return response.json();
   }
 
-  async function fetchAttachments(pageId, href, signal) {
+  async function fetchAttachments(pageId, signal) {
+    const baseUrl = location.href;
     const attachments = [];
-    let url = helpers.buildAttachmentsApiUrl(pageId, href);
+    let url = helpers.attachmentsApiUrl(pageId, baseUrl);
     // Cap guards only against a runaway pagination loop.
     for (let fetched = 0; url && fetched < 20; fetched++) {
       const inventoryPage = await fetchJson(url, signal);
-      attachments.push(...helpers.extractAttachments(inventoryPage, href));
-      url = helpers.nextAttachmentsPageUrl(inventoryPage, href);
+      attachments.push(...helpers.extractAttachments(inventoryPage, baseUrl));
+      url = helpers.nextAttachmentsPageUrl(inventoryPage, baseUrl);
     }
     return attachments;
   }
 
-  function sendConvertMessage(adfJson, context) {
-    // Promise form rejects; the callback form would set chrome.runtime.lastError instead.
-    return chrome.runtime.sendMessage({ type: MESSAGE_TYPE, adfJson, context });
-  }
-
-  function setButtonState(button, state, error) {
+  function setButtonState(button, state, description = DESCRIPTIONS[state]) {
     window.clearTimeout(resetTimer);
     button.dataset.state = state;
     button.disabled = state === 'copying';
-    button.setAttribute('aria-busy', state === 'copying' ? 'true' : 'false');
-    switch (state) {
-      case 'copying':
-        button.textContent = 'Copying...';
-        button.title = 'Fetching and converting the Confluence page';
-        button.setAttribute('aria-label', 'Fetching and converting this Confluence page');
-        break;
-      case 'copied':
-        button.textContent = 'Copied';
-        button.title = 'Markdown copied to clipboard';
-        button.setAttribute('aria-label', 'Markdown copied to clipboard');
-        resetButtonSoon(button);
-        break;
-      case 'failed':
-        button.textContent = 'Failed';
-        button.title = `Copy failed: ${error?.message || 'unknown error'}`;
-        button.setAttribute('aria-label', button.title);
-        resetButtonSoon(button);
-        break;
-      default:
-        button.textContent = 'Copy as markdown';
-        button.title = 'Copy this Confluence page as Markdown';
-        button.setAttribute('aria-label', 'Copy this Confluence page as Markdown');
-        break;
-    }
-  }
-
-  function resetButtonSoon(button) {
-    resetTimer = window.setTimeout(() => {
-      if (button.isConnected && button.dataset.state !== 'copying') {
-        setButtonState(button, 'idle');
-      }
-    }, RESET_DELAY_MS);
+    button.setAttribute('aria-busy', String(state === 'copying'));
+    button.textContent = LABELS[state];
+    button.title = description;
+    button.setAttribute('aria-label', description);
   }
 })();
