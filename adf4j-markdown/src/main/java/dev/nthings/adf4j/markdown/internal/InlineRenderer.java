@@ -27,10 +27,18 @@ final class InlineRenderer {
 
   private InlineRenderer() {}
 
+  static String renderInlineNodes(List<Located<AdfInline>> nodes, RenderContext context) {
+    return BlockRenderer.join(renderParagraphs(nodes, context), context);
+  }
+
+  /// One paragraph, unless an excerpt among `nodes` holds whole blocks: those stand between the
+  /// paragraphs around them.
+  ///
   /// The first node sits where `context` does, and each later one at its real column, past
   /// whitespace-only inlines. In a heading an image takes a space from adjacent text
   /// (`![icon](src) Title`).
-  static String renderInlineNodes(List<Located<AdfInline>> nodes, RenderContext context) {
+  static List<InlineFragment> renderParagraphs(
+      List<Located<AdfInline>> nodes, RenderContext context) {
     var inHeading = context.site() == InlineSite.HEADING;
     var joiner = new InlineJoiner();
     var lineStart = context.lineStart();
@@ -102,8 +110,7 @@ final class InlineRenderer {
       case Placeholder placeholder -> literal(placeholder.text(), context);
       case Status status ->
           InlineFragment.of(context.session().writer().label(AdfText.statusLabel(status)));
-      case InlineExtension extension ->
-          InlineFragment.of(MacroRenderer.renderExtension(extension, context));
+      case InlineExtension extension -> MacroRenderer.renderInlineExtension(extension, context);
       case UnknownInline unknown -> InlineFragment.of(renderUnknown(unknown, context));
     };
   }

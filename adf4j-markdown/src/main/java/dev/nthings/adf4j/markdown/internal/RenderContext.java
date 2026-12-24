@@ -22,6 +22,11 @@ record RenderContext(
     return new RenderContext(session, value, lineStart, path, included);
   }
 
+  /// The position of whole blocks here. They end a heading, and stay in a cell.
+  RenderContext outsideHeading() {
+    return site == InlineSite.HEADING ? withSite(InlineSite.BODY) : this;
+  }
+
   RenderContext withLineStart(boolean value) {
     return new RenderContext(session, site, value, path, included);
   }
