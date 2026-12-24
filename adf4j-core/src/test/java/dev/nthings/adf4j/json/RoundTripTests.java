@@ -14,7 +14,6 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -30,26 +29,6 @@ import tools.jackson.databind.node.ObjectNode;
 class RoundTripTests {
 
   private static final Diagnostic.Code UNPRESERVED = Diagnostic.Code.UNPRESERVED_JSON;
-  private static final Set<String> MARK_TYPES =
-      Set.of(
-          "strong",
-          "em",
-          "code",
-          "strike",
-          "underline",
-          "subsup",
-          "link",
-          "textColor",
-          "backgroundColor",
-          "alignment",
-          "indentation",
-          "fontSize",
-          "border",
-          "annotation",
-          "breakout",
-          "fragment",
-          "dataConsumer",
-          "probeMark");
 
   private static final Path ADF = Path.of("src/test/resources/adf");
 
@@ -75,7 +54,7 @@ class RoundTripTests {
   @FieldSource("fixtures")
   void every_attribute_and_mark_survives_on_every_node(Path file) throws IOException {
     var probed = MAPPER.readTree(Files.readString(file));
-    probe(probed.get("content"));
+    probe(probed.get("content"), false);
     var input = MAPPER.writeValueAsString(probed);
 
     var parsed = AdfJson.parse(input);
@@ -138,18 +117,18 @@ class RoundTripTests {
     }
   }
 
-  // Adds an attribute and a mark to every node and mark below `nodes`, unknown types included.
-  private static void probe(JsonNode nodes) {
+  // Adds an attribute to every node and mark below `nodes`, and a mark to every node.
+  private static void probe(JsonNode nodes, boolean areMarks) {
     if (nodes == null || !nodes.isArray()) {
       return;
     }
     for (var child : nodes) {
       if (child instanceof ObjectNode node) {
-        probe(node.get("marks"));
-        probe(node.get("content"));
+        probe(node.get("marks"), true);
+        probe(node.get("content"), false);
         var attrs = node.get("attrs") instanceof ObjectNode found ? found : node.putObject("attrs");
         attrs.put("probe", 1).putArray("probeList").add("x").addNull().add(2.5);
-        if (!MARK_TYPES.contains(node.path("type").asString(""))) {
+        if (!areMarks) {
           var marks = node.get("marks") instanceof ArrayNode found ? found : node.putArray("marks");
           marks.addObject().put("type", "probeMark");
         }

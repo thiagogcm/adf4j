@@ -275,7 +275,7 @@ headings: []
 schema: off-schema
 body:
 warnings: false
-diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node '1.0E8' rejected.|{type=1.0E8}
+diagnostic: UNKNOWN_NODE_REJECTED|ERROR|NONE|/content/0|Unknown node '1E+8' rejected.|{type=1E+8}
 unresolved: []
 pages: []
 links: []

@@ -159,13 +159,15 @@ Unknown block and inline nodes keep their raw JSON in `Unknown*` nodes. The pars
 
 ### Writing
 
-`AdfJson.write` turns an `AdfDocument` back into ADF JSON with `AdfJsonWriter`, in Jackson tree mode. A parsed document writes back as the same JSON, ignoring key order, null-valued keys, and empty `attrs`, `content`, or `marks`, and comparing numbers by value. Unknown nodes and marks write their raw JSON.
+`AdfJson.write` turns an `AdfDocument` back into ADF JSON with `AdfJsonWriter`. A parsed document writes back as the same JSON, ignoring key order, null-valued keys, and empty `attrs`, `content`, or `marks`, and comparing numbers by value. Unknown nodes and marks write their raw JSON.
 
 The parser reports anything that guarantee cannot cover as one `UNPRESERVED_JSON` warning: non-object array elements, unknown keys, and values of the wrong JSON type on structural fields. These occur only in malformed input. Duplicate keys are the one silent exception: Jackson keeps the last value before the AST sees the node.
 
 ### Validation
 
 `AdfValidation` checks the JSON tree, not the AST, so it sees what the parser would tolerate. The schema lists every node that a place allows in one `anyOf`, and a standard validator reports the errors of every branch: dozens for one mistake, or thousands when it is deeply nested. `TypedAnyOf` replaces that keyword. It evaluates only the branches whose `type` matches the node and reports the closest one. This also keeps the time to validate from doubling with each level of nesting. It never changes whether a document is valid.
+
+`validate(AdfDocument)` checks the JSON that `AdfJson.write` gives, so a document nested past the parser's limit is `INVALID_JSON`: nothing could read that JSON back.
 
 ## Phase 2: Analysis
 
@@ -288,7 +290,7 @@ They are apart because a configuration names Markdown options, while a result ca
 
 ## Concurrency and lifecycle
 
-`AdfToMarkdown` is immutable and thread-safe. An instance is just its options and callbacks over the one static `AdfPipeline`. A `Builder` is mutable and not thread-safe, and a converter keeps no reference to it. `AdfJson` and `AdfAnalysis` are static in the same way: the first holds one parser and one writer, and the second one analyzer. The pipeline, parser, analyzer, and renderer are stateless, and per-call mutable state, such as a `RenderSession`, is created fresh and never shared.
+`AdfToMarkdown` is immutable and thread-safe. An instance is just its options and callbacks over the one static `AdfPipeline`. A `Builder` is mutable and not thread-safe, and a converter keeps no reference to it. `AdfJson` and `AdfAnalysis` are static in the same way. The pipeline, parser, analyzer, and renderer are stateless, and per-call mutable state, such as a `RenderSession` or the report of an `AdfAstParser`, is created fresh and never shared.
 
 Recommended lifecycle:
 

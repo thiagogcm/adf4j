@@ -68,25 +68,21 @@ import dev.nthings.adf4j.ast.Underline;
 import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.result.Diagnostic;
-import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /// Maps ADF JSON onto the AST without interpreting it. Records keep `attrs`, `content`, and
 /// `marks`; an unknown `type` keeps its raw JSON. Anything the AST cannot hold (non-object
 /// elements, unknown keys, non-array `content`, non-string `text`) is one `UNPRESERVED_JSON`
-/// warning: writing it back drops it. Stateless and thread-safe; each parse keeps its own report.
-public final class AdfAstParser {
+/// warning: writing it back drops it. Holds the report of one parse, so each parse takes its own.
+final class AdfAstParser {
 
   private static final Set<String> NODE_FIELDS = Set.of("attrs", "content", "marks");
   private static final Set<String> ROOT_KEYS = Set.of("type", "version", "content");
@@ -95,283 +91,217 @@ public final class AdfAstParser {
   private static final Set<String> TEXT_KEYS = Set.of("type", "attrs", "text", "marks");
   private static final Set<String> MARK_KEYS = Set.of("type", "attrs");
 
-  private final JsonMapper mapper;
+  // The JSON Pointer of the node or mark being read.
+  private final StringBuilder path = new StringBuilder();
+  private final List<Diagnostic> issues = new ArrayList<>();
 
-  public AdfAstParser(JsonMapper mapper) {
-    this.mapper = Objects.requireNonNull(mapper, "mapper");
+  List<Diagnostic> issues() {
+    return List.copyOf(issues);
   }
 
-  /// A parsed document with what it could not preserve.
-  public record ParsedDocument(AdfDocument document, List<Diagnostic> issues) {}
+  /// `root` has passed {@link RootValidator}.
+  AdfDocument document(JsonNode root) {
+    checkKeys(root, "doc", ROOT_KEYS);
+    var version = root.path("version");
+    if (!version.isNumber()) {
+      unpreserved("/version", "doc", "version", "is not an integer");
+    }
+    return new AdfDocument(
+        Objects.requireNonNull(RootValidator.versionOf(version)), blocks(root, "doc"));
+  }
 
-  public ParsedDocument parse(@Nullable JsonNode root) {
-    var run = new Run(root);
-    var document = run.document(root);
-    return new ParsedDocument(document, run.issues());
+  // `field` of the `type` object at `path` holds JSON the AST cannot, at `location` below it.
+  // `problem` completes "type.field ...".
+  private void unpreserved(String location, String type, String field, String problem) {
+    issues.add(
+        DiagnosticRecord.of(
+                Diagnostic.Code.UNPRESERVED_JSON,
+                path + location,
+                "Malformed JSON is lost on write: " + type + "." + field + " " + problem + ".")
+            .withDetail("type", type)
+            .withDetail("field", field));
+  }
+
+  private List<AdfBlock> blocks(JsonNode parent, String parentType) {
+    return children(parent, parentType, "content", this::block);
+  }
+
+  private List<AdfMark> marks(JsonNode parent, String parentType) {
+    return children(parent, parentType, "marks", this::mark);
+  }
+
+  // Maps the field's object elements through fn. The only array traversal.
+  private <T> List<T> children(
+      JsonNode parent, String parentType, String field, Function<JsonNode, T> fn) {
+    var arrayNode = parent.get(field);
+    if (arrayNode == null || isAbsent(arrayNode)) {
+      return List.of();
+    }
+    if (!arrayNode.isArray()) {
+      unpreserved("/" + field, parentType, field, "is not an array");
+      return List.of();
+    }
+    var result = new ArrayList<T>(arrayNode.size());
+    var parentLength = path.length();
+    for (var i = 0; i < arrayNode.size(); i++) {
+      var child = arrayNode.get(i);
+      if (child.isObject()) {
+        path.append('/').append(field).append('/').append(i);
+        result.add(fn.apply(child));
+        path.setLength(parentLength);
+      } else {
+        unpreserved("/" + field + "/" + i, parentType, field, "has a non-object element");
+      }
+    }
+    return result;
+  }
+
+  private AdfBlock withBlocks(JsonNode node, String type, ContainerFactory<AdfBlock> factory) {
+    return factory.create(attrs(node, type, CONTAINER_KEYS), blocks(node, type), marks(node, type));
+  }
+
+  private AdfBlock withInlines(JsonNode node, String type, ContainerFactory<AdfInline> factory) {
+    return factory.create(
+        attrs(node, type, CONTAINER_KEYS),
+        children(node, type, "content", this::inline),
+        marks(node, type));
+  }
+
+  private <N> N leaf(JsonNode node, String type, BiFunction<Attributes, List<AdfMark>, N> factory) {
+    return factory.apply(attrs(node, type, LEAF_KEYS), marks(node, type));
+  }
+
+  private AdfMark markOf(JsonNode node, String type, Function<Attributes, AdfMark> factory) {
+    return factory.apply(attrs(node, type, MARK_KEYS));
   }
 
   AdfBlock block(JsonNode node) {
-    return new Run(node).block(node);
+    var type = scalar(node, "type");
+    return switch (type) {
+      case "paragraph" -> withInlines(node, type, Paragraph::new);
+      case "heading" -> withInlines(node, type, Heading::new);
+      case "blockquote" -> withBlocks(node, type, Blockquote::new);
+      case "codeBlock" -> withInlines(node, type, CodeBlock::new);
+      case "panel" -> withBlocks(node, type, Panel::new);
+      case "rule" -> leaf(node, type, Rule::new);
+      case "bulletList" -> withBlocks(node, type, BulletList::new);
+      case "orderedList" -> withBlocks(node, type, OrderedList::new);
+      case "listItem" -> withBlocks(node, type, ListItem::new);
+      case "taskList" -> withBlocks(node, type, TaskList::new);
+      case "taskItem" -> withInlines(node, type, TaskItem::new);
+      case "blockTaskItem" -> withBlocks(node, type, BlockTaskItem::new);
+      case "decisionList" -> withBlocks(node, type, DecisionList::new);
+      case "decisionItem" -> withInlines(node, type, DecisionItem::new);
+      case "table" -> withBlocks(node, type, Table::new);
+      case "tableRow" -> withBlocks(node, type, TableRow::new);
+      case "tableCell" ->
+          withBlocks(
+              node, type, (attrs, content, marks) -> new TableCell(false, attrs, content, marks));
+      case "tableHeader" ->
+          withBlocks(
+              node, type, (attrs, content, marks) -> new TableCell(true, attrs, content, marks));
+      case "mediaSingle" -> withBlocks(node, type, MediaSingle::new);
+      case "mediaGroup" -> withBlocks(node, type, MediaGroup::new);
+      case "media" -> leaf(node, type, Media::new);
+      case "caption" -> withInlines(node, type, Caption::new);
+      case "expand" -> withBlocks(node, type, Expand::new);
+      case "nestedExpand" -> withBlocks(node, type, NestedExpand::new);
+      case "layoutSection" -> withBlocks(node, type, LayoutSection::new);
+      case "layoutColumn" -> withBlocks(node, type, LayoutColumn::new);
+      case "extension" -> leaf(node, type, Extension::new);
+      case "bodiedExtension" -> withBlocks(node, type, BodiedExtension::new);
+      case "multiBodiedExtension" -> withBlocks(node, type, MultiBodiedExtension::new);
+      case "extensionFrame" -> withBlocks(node, type, ExtensionFrame::new);
+      case "syncBlock" -> leaf(node, type, SyncBlock::new);
+      case "bodiedSyncBlock" -> withBlocks(node, type, BodiedSyncBlock::new);
+      case "blockCard" -> leaf(node, type, BlockCard::new);
+      case "embedCard" -> leaf(node, type, EmbedCard::new);
+      default -> new UnknownNodes.Block(type, rawAttributes(node), node.toString());
+    };
   }
 
   AdfInline inline(JsonNode node) {
-    return new Run(node).inline(node);
+    var type = scalar(node, "type");
+    return switch (type) {
+      case "text" -> text(node);
+      case "hardBreak" -> leaf(node, type, HardBreak::new);
+      case "inlineCard" -> leaf(node, type, InlineCard::new);
+      case "embedCard" -> leaf(node, type, EmbedCard::new);
+      case "blockCard" -> leaf(node, type, BlockCard::new);
+      case "mediaInline" -> leaf(node, type, MediaInline::new);
+      case "date" -> leaf(node, type, Date::new);
+      case "emoji" -> leaf(node, type, Emoji::new);
+      case "mention" -> leaf(node, type, Mention::new);
+      case "placeholder" -> leaf(node, type, Placeholder::new);
+      case "status" -> leaf(node, type, Status::new);
+      case "inlineExtension" -> leaf(node, type, InlineExtension::new);
+      default -> new UnknownNodes.Inline(type, rawAttributes(node), node.toString());
+    };
+  }
+
+  private Text text(JsonNode node) {
+    checkKeys(node, "text", TEXT_KEYS);
+    var text = node.get("text");
+    if (text == null || !text.isString()) {
+      unpreserved("/text", "text", "text", "is not a string");
+    }
+    return new Text(scalar(node, "text"), attributes(node, "text"), marks(node, "text"));
   }
 
   AdfMark mark(JsonNode node) {
-    return new Run(node).mark(node);
+    var type = scalar(node, "type");
+    return switch (type) {
+      case "strong" -> markOf(node, type, Strong::new);
+      case "em" -> markOf(node, type, Em::new);
+      case "code" -> markOf(node, type, Code::new);
+      case "strike" -> markOf(node, type, Strike::new);
+      case "underline" -> markOf(node, type, Underline::new);
+      case "subsup" -> markOf(node, type, SubSup::new);
+      case "link" -> markOf(node, type, Link::new);
+      case "textColor" -> markOf(node, type, TextColor::new);
+      case "backgroundColor" -> markOf(node, type, BackgroundColor::new);
+      case "alignment" -> markOf(node, type, Alignment::new);
+      case "indentation" -> markOf(node, type, Indentation::new);
+      case "fontSize" -> markOf(node, type, FontSize::new);
+      case "border" -> markOf(node, type, Border::new);
+      case "annotation" -> markOf(node, type, Annotation::new);
+      case "breakout" -> markOf(node, type, Breakout::new);
+      case "fragment" -> markOf(node, type, Fragment::new);
+      case "dataConsumer" -> markOf(node, type, DataConsumer::new);
+      default -> new UnknownNodes.Mark(type, rawAttributes(node), node.toString());
+    };
   }
 
-  // Per-parse traversal: the report never crosses documents or threads.
-  private final class Run {
+  private Attributes attrs(JsonNode node, String type, Set<String> allowedKeys) {
+    checkKeys(node, type, allowedKeys);
+    return attributes(node, type);
+  }
 
-    private final @Nullable JsonNode root;
-    // Built lazily: well-formed documents never need paths.
-    private @Nullable Map<JsonNode, String> locations;
-    private final List<Diagnostic> issues = new ArrayList<>();
-
-    Run(@Nullable JsonNode root) {
-      this.root = root;
-    }
-
-    private static void index(JsonNode node, String path, Map<JsonNode, String> locations) {
-      if (node.isObject()) {
-        locations.put(node, path);
-        for (var entry : node.properties()) {
-          index(entry.getValue(), path + "/" + Strings.pointerToken(entry.getKey()), locations);
-        }
-      } else if (node.isArray()) {
-        locations.put(node, path);
-        for (var i = 0; i < node.size(); i++) {
-          index(node.get(i), path + "/" + i, locations);
-        }
+  private void checkKeys(JsonNode node, String type, Set<String> allowed) {
+    for (var property : node.properties()) {
+      var key = property.getKey();
+      var value = property.getValue();
+      var keptOrEquivalent =
+          allowed.contains(key)
+              || value.isNull()
+              || (key.equals("attrs") && hasOnlyNulls(value))
+              || (NODE_FIELDS.contains(key) && isAbsent(value));
+      if (!keptOrEquivalent) {
+        unpreserved("/" + Strings.pointerToken(key), type, key, "is not an expected key");
       }
     }
+  }
 
-    private String path(JsonNode node) {
-      var index = locations;
-      if (index == null) {
-        index = new IdentityHashMap<>();
-        if (root != null) {
-          index(root, "", index);
-        }
-        locations = index;
-      }
-      return index.getOrDefault(node, "");
+  private Attributes attributes(JsonNode owner, String type) {
+    var attrs = owner.get("attrs");
+    if (attrs == null || isAbsent(attrs)) {
+      return Attributes.empty();
     }
-
-    // `field` of the `type` object holds JSON the AST cannot; `problem` completes "type.field ...".
-    private void unpreserved(String path, String type, String field, String problem) {
-      issues.add(
-          DiagnosticRecord.of(
-                  Diagnostic.Code.UNPRESERVED_JSON,
-                  path,
-                  "Malformed JSON is lost on write: " + type + "." + field + " " + problem + ".")
-              .withDetail("type", type)
-              .withDetail("field", field));
+    if (!attrs.isObject()) {
+      unpreserved("/attrs", type, "attrs", "is not an object");
+      return Attributes.empty();
     }
-
-    List<Diagnostic> issues() {
-      return List.copyOf(issues);
-    }
-
-    AdfDocument document(@Nullable JsonNode root) {
-      if (root == null || !root.isObject()) {
-        return new AdfDocument(1, List.of());
-      }
-      checkKeys(root, "doc", ROOT_KEYS);
-      var declared = root.get("version");
-      var version = declared == null ? 1 : declared.asInt(1);
-      if (declared != null
-          && !(declared.isNumber()
-              && declared.decimalValue().compareTo(new BigDecimal(version)) == 0)) {
-        unpreserved("/version", "doc", "version", "is not an integer");
-      }
-      return new AdfDocument(version, blocks(root, "doc"));
-    }
-
-    private List<AdfBlock> blocks(JsonNode parent, String parentType) {
-      return children(parent, parentType, "content", this::block);
-    }
-
-    private List<AdfMark> marks(JsonNode parent, String parentType) {
-      return children(parent, parentType, "marks", this::mark);
-    }
-
-    // Maps the field's object elements through fn. The only array traversal.
-    private <T> List<T> children(
-        JsonNode parent, String parentType, String field, Function<JsonNode, T> fn) {
-      var arrayNode = parent.get(field);
-      if (arrayNode == null || isAbsent(arrayNode)) {
-        return List.of();
-      }
-      if (!arrayNode.isArray()) {
-        unpreserved(path(parent) + "/" + field, parentType, field, "is not an array");
-        return List.of();
-      }
-      var result = new ArrayList<T>(arrayNode.size());
-      for (var i = 0; i < arrayNode.size(); i++) {
-        var child = arrayNode.get(i);
-        if (child.isObject()) {
-          result.add(fn.apply(child));
-        } else {
-          unpreserved(
-              path(parent) + "/" + field + "/" + i, parentType, field, "has a non-object element");
-        }
-      }
-      return result;
-    }
-
-    private AdfBlock withBlocks(JsonNode node, String type, ContainerFactory<AdfBlock> factory) {
-      return factory.create(
-          attrs(node, type, CONTAINER_KEYS), blocks(node, type), marks(node, type));
-    }
-
-    private AdfBlock withInlines(JsonNode node, String type, ContainerFactory<AdfInline> factory) {
-      return factory.create(
-          attrs(node, type, CONTAINER_KEYS),
-          children(node, type, "content", this::inline),
-          marks(node, type));
-    }
-
-    private <N> N leaf(
-        JsonNode node, String type, BiFunction<Attributes, List<AdfMark>, N> factory) {
-      return factory.apply(attrs(node, type, LEAF_KEYS), marks(node, type));
-    }
-
-    private AdfMark markOf(JsonNode node, String type, Function<Attributes, AdfMark> factory) {
-      return factory.apply(attrs(node, type, MARK_KEYS));
-    }
-
-    AdfBlock block(JsonNode node) {
-      var type = JsonFields.text(node, "type");
-      return switch (type) {
-        case "paragraph" -> withInlines(node, type, Paragraph::new);
-        case "heading" -> withInlines(node, type, Heading::new);
-        case "blockquote" -> withBlocks(node, type, Blockquote::new);
-        case "codeBlock" -> withInlines(node, type, CodeBlock::new);
-        case "panel" -> withBlocks(node, type, Panel::new);
-        case "rule" -> leaf(node, type, Rule::new);
-        case "bulletList" -> withBlocks(node, type, BulletList::new);
-        case "orderedList" -> withBlocks(node, type, OrderedList::new);
-        case "listItem" -> withBlocks(node, type, ListItem::new);
-        case "taskList" -> withBlocks(node, type, TaskList::new);
-        case "taskItem" -> withInlines(node, type, TaskItem::new);
-        case "blockTaskItem" -> withBlocks(node, type, BlockTaskItem::new);
-        case "decisionList" -> withBlocks(node, type, DecisionList::new);
-        case "decisionItem" -> withInlines(node, type, DecisionItem::new);
-        case "table" -> withBlocks(node, type, Table::new);
-        case "tableRow" -> withBlocks(node, type, TableRow::new);
-        case "tableCell" ->
-            withBlocks(
-                node, type, (attrs, content, marks) -> new TableCell(false, attrs, content, marks));
-        case "tableHeader" ->
-            withBlocks(
-                node, type, (attrs, content, marks) -> new TableCell(true, attrs, content, marks));
-        case "mediaSingle" -> withBlocks(node, type, MediaSingle::new);
-        case "mediaGroup" -> withBlocks(node, type, MediaGroup::new);
-        case "media" -> leaf(node, type, Media::new);
-        case "caption" -> withInlines(node, type, Caption::new);
-        case "expand" -> withBlocks(node, type, Expand::new);
-        case "nestedExpand" -> withBlocks(node, type, NestedExpand::new);
-        case "layoutSection" -> withBlocks(node, type, LayoutSection::new);
-        case "layoutColumn" -> withBlocks(node, type, LayoutColumn::new);
-        case "extension" -> leaf(node, type, Extension::new);
-        case "bodiedExtension" -> withBlocks(node, type, BodiedExtension::new);
-        case "multiBodiedExtension" -> withBlocks(node, type, MultiBodiedExtension::new);
-        case "extensionFrame" -> withBlocks(node, type, ExtensionFrame::new);
-        case "syncBlock" -> leaf(node, type, SyncBlock::new);
-        case "bodiedSyncBlock" -> withBlocks(node, type, BodiedSyncBlock::new);
-        case "blockCard" -> leaf(node, type, BlockCard::new);
-        case "embedCard" -> leaf(node, type, EmbedCard::new);
-        default -> new UnknownNodes.Block(type, rawAttributes(node), rawJson(node));
-      };
-    }
-
-    AdfInline inline(JsonNode node) {
-      var type = JsonFields.text(node, "type");
-      return switch (type) {
-        case "text" -> text(node);
-        case "hardBreak" -> leaf(node, type, HardBreak::new);
-        case "inlineCard" -> leaf(node, type, InlineCard::new);
-        case "embedCard" -> leaf(node, type, EmbedCard::new);
-        case "blockCard" -> leaf(node, type, BlockCard::new);
-        case "mediaInline" -> leaf(node, type, MediaInline::new);
-        case "date" -> leaf(node, type, Date::new);
-        case "emoji" -> leaf(node, type, Emoji::new);
-        case "mention" -> leaf(node, type, Mention::new);
-        case "placeholder" -> leaf(node, type, Placeholder::new);
-        case "status" -> leaf(node, type, Status::new);
-        case "inlineExtension" -> leaf(node, type, InlineExtension::new);
-        default -> new UnknownNodes.Inline(type, rawAttributes(node), rawJson(node));
-      };
-    }
-
-    private Text text(JsonNode node) {
-      checkKeys(node, "text", TEXT_KEYS);
-      var text = node.get("text");
-      if (text == null || !text.isString()) {
-        unpreserved(path(node) + "/text", "text", "text", "is not a string");
-      }
-      return new Text(JsonFields.text(node, "text"), attributes(node, "text"), marks(node, "text"));
-    }
-
-    AdfMark mark(JsonNode node) {
-      var type = JsonFields.text(node, "type");
-      return switch (type) {
-        case "strong" -> markOf(node, type, Strong::new);
-        case "em" -> markOf(node, type, Em::new);
-        case "code" -> markOf(node, type, Code::new);
-        case "strike" -> markOf(node, type, Strike::new);
-        case "underline" -> markOf(node, type, Underline::new);
-        case "subsup" -> markOf(node, type, SubSup::new);
-        case "link" -> markOf(node, type, Link::new);
-        case "textColor" -> markOf(node, type, TextColor::new);
-        case "backgroundColor" -> markOf(node, type, BackgroundColor::new);
-        case "alignment" -> markOf(node, type, Alignment::new);
-        case "indentation" -> markOf(node, type, Indentation::new);
-        case "fontSize" -> markOf(node, type, FontSize::new);
-        case "border" -> markOf(node, type, Border::new);
-        case "annotation" -> markOf(node, type, Annotation::new);
-        case "breakout" -> markOf(node, type, Breakout::new);
-        case "fragment" -> markOf(node, type, Fragment::new);
-        case "dataConsumer" -> markOf(node, type, DataConsumer::new);
-        default -> new UnknownNodes.Mark(type, rawAttributes(node), rawJson(node));
-      };
-    }
-
-    private Attributes attrs(JsonNode node, String type, Set<String> allowedKeys) {
-      checkKeys(node, type, allowedKeys);
-      return attributes(node, type);
-    }
-
-    private void checkKeys(JsonNode node, String type, Set<String> allowed) {
-      for (var property : node.properties()) {
-        var key = property.getKey();
-        var value = property.getValue();
-        var keptOrEquivalent =
-            allowed.contains(key)
-                || value.isNull()
-                || (key.equals("attrs") && hasOnlyNulls(value))
-                || (NODE_FIELDS.contains(key) && isAbsent(value));
-        if (!keptOrEquivalent) {
-          unpreserved(
-              path(node) + "/" + Strings.pointerToken(key), type, key, "is not an expected key");
-        }
-      }
-    }
-
-    private Attributes attributes(JsonNode owner, String type) {
-      var attrs = owner.get("attrs");
-      if (attrs == null || isAbsent(attrs)) {
-        return Attributes.empty();
-      }
-      if (!attrs.isObject()) {
-        unpreserved(path(owner) + "/attrs", type, "attrs", "is not an object");
-        return Attributes.empty();
-      }
-      return new Attributes(plainObject(attrs));
-    }
+    return new Attributes(plainObject(attrs));
   }
 
   @FunctionalInterface
@@ -418,7 +348,7 @@ public final class AdfAstParser {
     if (node.isBoolean()) {
       return node.booleanValue();
     }
-    return node.isNumber() ? JsonFields.number(node) : node.stringValue();
+    return node.isNumber() ? node.numberValue() : node.stringValue();
   }
 
   // Nothing to report: `rawJson` keeps what `attrs` cannot hold.
@@ -429,7 +359,8 @@ public final class AdfAstParser {
         : Attributes.empty();
   }
 
-  private String rawJson(JsonNode node) {
-    return mapper.writeValueAsString(node);
+  // "" for absent, null or a container.
+  private static String scalar(JsonNode node, String field) {
+    return node.path(field).asString("");
   }
 }

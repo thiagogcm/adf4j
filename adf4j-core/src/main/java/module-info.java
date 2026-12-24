@@ -24,6 +24,4 @@ module dev.nthings.adf4j.core {
       dev.nthings.adf4j.markdown;
   exports dev.nthings.adf4j.internal.resource to
       dev.nthings.adf4j.markdown;
-  exports dev.nthings.adf4j.internal.writer to
-      dev.nthings.adf4j.validation;
 }

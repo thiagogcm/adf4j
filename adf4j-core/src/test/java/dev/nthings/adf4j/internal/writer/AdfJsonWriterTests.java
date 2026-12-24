@@ -22,8 +22,6 @@ import org.junit.jupiter.api.Test;
 
 class AdfJsonWriterTests {
 
-  private final AdfJsonWriter writer = AdfJsonWriter.createDefault();
-
   @Test
   void writes_type_attrs_content_and_marks_omitting_empty_attrs_and_marks() {
     var text = new Text("hi", List.of(new Strong(Attributes.empty())));
@@ -31,7 +29,7 @@ class AdfJsonWriterTests {
         new AdfDocument(
             1, List.of(new Paragraph(new Attributes(Map.of("a", 1)), List.of(text), List.of())));
 
-    assertThat(writer.write(document))
+    assertThat(AdfJsonWriter.write(document))
         .isEqualTo(
             "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\","
                 + "\"attrs\":{\"a\":1},\"content\":[{\"type\":\"text\",\"text\":\"hi\","
@@ -50,7 +48,7 @@ class AdfJsonWriterTests {
                     List.of(new HardBreak(Attributes.empty(), List.of())),
                     List.of())));
 
-    assertThat(writer.write(document))
+    assertThat(AdfJsonWriter.write(document))
         .isEqualTo(
             "{\"type\":\"doc\",\"version\":2,\"content\":[{\"type\":\"tableHeader\",\"content\":[]},"
                 + "{\"type\":\"paragraph\",\"content\":[{\"type\":\"hardBreak\"}]}]}");
@@ -76,7 +74,7 @@ class AdfJsonWriterTests {
     var document = new AdfDocument(1, List.of(new Paragraph(attrs, List.of(), List.of())));
 
     // Map.of iterates in a per-JVM order, so compare key-order-insensitively.
-    assertThat(canonical(writer.write(document)))
+    assertThat(canonical(AdfJsonWriter.write(document)))
         .isEqualTo(
             canonical(
                 """
@@ -100,7 +98,7 @@ class AdfJsonWriterTests {
                     List.of(inline, UnknownInline.of("{\"type\":\"i\"}")),
                     List.of())));
 
-    assertThat(writer.write(document))
+    assertThat(AdfJsonWriter.write(document))
         .isEqualTo(
             "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"b\",\"x\":[1]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"x\",\"marks\":[{\"type\":\"m\",\"a\":1}]},{\"type\":\"i\"}]}]}");
   }

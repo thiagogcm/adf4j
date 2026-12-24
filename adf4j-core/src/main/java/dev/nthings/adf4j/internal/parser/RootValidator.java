@@ -51,8 +51,8 @@ final class RootValidator {
     return List.copyOf(issues);
   }
 
-  // Accepts a whole number or numeric string; anything else is null.
-  private static @Nullable Integer versionOf(JsonNode versionNode) {
+  /// Accepts a whole number or numeric string; anything else is null.
+  static @Nullable Integer versionOf(JsonNode versionNode) {
     if (versionNode.isNumber()) {
       return versionNode.canConvertToExactIntegral() ? versionNode.asInt() : null;
     }

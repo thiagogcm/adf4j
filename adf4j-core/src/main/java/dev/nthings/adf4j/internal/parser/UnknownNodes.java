@@ -9,8 +9,6 @@ import dev.nthings.adf4j.ast.UnknownMark;
 /// The only implementations of {@link AdfUnknown}, and the readers behind their public factories.
 public final class UnknownNodes {
 
-  private static final AdfParsingService PARSER = AdfParsingService.createDefault();
-
   private UnknownNodes() {}
 
   public record Block(String type, Attributes attrs, String rawJson) implements UnknownBlock {}
@@ -20,17 +18,17 @@ public final class UnknownNodes {
   public record Mark(String type, Attributes attrs, String rawJson) implements UnknownMark {}
 
   public static UnknownBlock block(String rawJson) {
-    var block = PARSER.element(rawJson, AdfAstParser::block);
+    var block = new AdfAstParser().block(AdfParsingService.element(rawJson));
     return unknown(block, block.type(), UnknownBlock.class, "block");
   }
 
   public static UnknownInline inline(String rawJson) {
-    var inline = PARSER.element(rawJson, AdfAstParser::inline);
+    var inline = new AdfAstParser().inline(AdfParsingService.element(rawJson));
     return unknown(inline, inline.type(), UnknownInline.class, "inline");
   }
 
   public static UnknownMark mark(String rawJson) {
-    var mark = PARSER.element(rawJson, AdfAstParser::mark);
+    var mark = new AdfAstParser().mark(AdfParsingService.element(rawJson));
     return unknown(mark, mark.type(), UnknownMark.class, "mark");
   }
 

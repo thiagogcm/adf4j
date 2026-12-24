@@ -223,7 +223,7 @@ headings: []
 schema: off-schema
 body:
 warnings: true
-diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node '1.0E8' dropped from the output.|{type=1.0E8}
+diagnostic: UNKNOWN_NODE_SKIPPED|WARNING|CONTENT_DROPPED|/content/0|Unknown node '1E+8' dropped from the output.|{type=1E+8}
 unresolved: []
 pages: []
 links: []

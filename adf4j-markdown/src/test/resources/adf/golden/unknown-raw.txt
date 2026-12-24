@@ -223,7 +223,7 @@ headings: []
 schema: off-schema
 body: ```json\n{"type":1E+8}\n```
 warnings: false
-diagnostic: UNKNOWN_NODE_PRESERVED|INFO|NONE|/content/0|Unknown node '1.0E8' preserved as raw JSON.|{type=1.0E8}
+diagnostic: UNKNOWN_NODE_PRESERVED|INFO|NONE|/content/0|Unknown node '1E+8' preserved as raw JSON.|{type=1E+8}
 unresolved: []
 pages: []
 links: []

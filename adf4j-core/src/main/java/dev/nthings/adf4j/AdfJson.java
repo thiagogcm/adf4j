@@ -17,19 +17,16 @@ import org.jspecify.annotations.Nullable;
 /// Duplicate keys keep the last value, with no diagnostic.
 public final class AdfJson {
 
-  private static final AdfParsingService PARSER = AdfParsingService.createDefault();
-  private static final AdfJsonWriter WRITER = AdfJsonWriter.createDefault();
-
   private AdfJson() {}
 
   /// Parses ADF JSON with diagnostics. Bad input never throws. Blank or invalid JSON yields no
   /// document.
   public static ParseResult parse(@Nullable String adfJson) {
-    return PARSER.parse(adfJson);
+    return AdfParsingService.parse(adfJson);
   }
 
   /// Writes ADF JSON on one line.
   public static String write(AdfDocument document) {
-    return WRITER.write(Objects.requireNonNull(document, "document"));
+    return AdfJsonWriter.write(Objects.requireNonNull(document, "document"));
   }
 }

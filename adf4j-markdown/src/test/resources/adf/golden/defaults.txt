@@ -7873,7 +7873,7 @@ excerptIncludes: []
 headings: []
 ### shape-text-float
 schema: conforms
-body: 1\\.0E8
+body: 1E+8
 warnings: true
 diagnostic: UNPRESERVED_JSON|WARNING|NONE|/content/0/content/0/text|Malformed JSON is lost on write: text.text is not a string.|{field=text, type=text}
 unresolved: []
@@ -7951,9 +7951,9 @@ excerptIncludes: []
 headings: []
 ### shape-type-float
 schema: off-schema
-body: \\[Unsupported: 1.0E8\\]
+body: \\[Unsupported: 1E+8\\]
 warnings: true
-diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node '1.0E8' rendered as a placeholder.|{type=1.0E8}
+diagnostic: UNKNOWN_NODE_PLACEHOLDER|WARNING|PLACEHOLDER|/content/0|Unknown node '1E+8' rendered as a placeholder.|{type=1E+8}
 unresolved: []
 pages: []
 links: []
