@@ -406,7 +406,7 @@ The `ExtensionContext` offers what a renderer needs from the conversion:
 
 ## Controlling unknown nodes
 
-Unknown ADF node types are preserved in the AST as `Unknown*` records. `UnknownNodePolicy` controls rendering:
+Unknown ADF node types are preserved in the AST as `Unknown*` nodes. `UnknownNodePolicy` controls rendering:
 
 ```java
 import dev.nthings.adf4j.options.UnknownNodePolicy;
@@ -498,7 +498,7 @@ Keep a `default` arm, or handle the `Unknown*` variants explicitly. New ADF node
 
 A record keeps its node's complete `attrs`, `content`, and `marks`, so `AdfJson.write(doc)` writes a parsed document back without loss. Closed attribute sets read as the enums that [build them](#building-documents): `Panel.panelType()` is a `PanelType`, or `null` when the document states another value. `attrs().text("panelType")` still has the original text, and each enum converts with `value()` and `fromValue(...)`.
 
-Typed accessors also hide off-schema children: `MediaSingle.media()` and `captions()`, `MediaGroup.items()`, and `TaskList.items()`, which returns `List<TaskListContent>` because it holds task items and nested task lists. `AdfMedia`, `AdfCard`, and `AdfExtension` carry the accessors shared across node types, and `AdfUnknown` covers `UnknownBlock`, `UnknownInline`, and `UnknownMark`, with `type()` and `rawJson()`.
+Typed accessors also hide off-schema children: `MediaSingle.media()` and `captions()`, `MediaGroup.items()`, and `TaskList.items()`, which returns `List<TaskListContent>` because it holds task items and nested task lists. `AdfMedia`, `AdfCard`, and `AdfExtension` carry the accessors shared across node types, and `AdfUnknown` covers `UnknownBlock`, `UnknownInline`, and `UnknownMark`, with `type()`, `attrs()`, and `rawJson()`.
 
 ## Building documents
 
@@ -580,6 +580,17 @@ Every container also takes a `List`, for content built from data. A container th
 var rows = people.stream().map(p -> tableRow(tableCell(p.name()), tableCell(p.role()))).toList();
 var roster = table(rows);
 ```
+
+For a node type that the library doesn't model yet, `UnknownBlock.of`, `UnknownInline.of`, and `UnknownMark.of` take its JSON object. They throw `IllegalArgumentException` when the text isn't a JSON object with a `type`, or when the type is already modeled:
+
+```java
+var future = UnknownBlock.of("""
+    {"type": "futureBlock", "attrs": {"size": 2}}
+    """);
+var document = new AdfDocument(1, List.of(future));
+```
+
+The factories don't take these nodes, because the schema has no rule for them. The record constructors do.
 
 Empty text is no node at all, wherever it appears, because the schema forbids it and Jira rejects it. `paragraph(text("Phone: "), text(phone))` is safe when `phone` is empty, and so is a `status` with no text.
 

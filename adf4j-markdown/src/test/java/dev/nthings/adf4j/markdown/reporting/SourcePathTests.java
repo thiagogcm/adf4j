@@ -24,9 +24,9 @@ import org.junit.jupiter.api.Test;
 /// each of them.
 class SourcePathTests {
 
-  private static final UnknownBlock UNKNOWN = new UnknownBlock("mystery", "{\"type\":\"mystery\"}");
+  private static final UnknownBlock UNKNOWN = UnknownBlock.of("{\"type\":\"mystery\"}");
   private static final Text MARKED =
-      new Text("hi", List.of(new UnknownMark("futureMark", "{\"type\":\"futureMark\"}")));
+      new Text("hi", List.of(UnknownMark.of("{\"type\":\"futureMark\"}")));
 
   @Test
   void a_reused_unknown_block_is_reported_at_every_position() {

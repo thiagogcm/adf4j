@@ -116,7 +116,7 @@ flowchart TB
     validate -->|any ERROR| invalid
     validate --> ast["AdfAstParser"]
     ast --> known["Known type -> typed record"]
-    ast --> unknown["Unknown type -> Unknown* record with raw JSON"]
+    ast --> unknown["Unknown type -> Unknown* node with raw JSON"]
     ast --> unpreserved["Malformed JSON -> UNPRESERVED_JSON warning"]
     known --> result["ParseResult"]
     unknown --> result
@@ -138,7 +138,7 @@ The AST is a sealed hierarchy of immutable records:
 - `AdfBlock` covers paragraphs, headings, lists, tables, media, cards, layout, extensions, and `UnknownBlock`.
 - `AdfInline` covers text-adjacent inline constructs and `UnknownInline`.
 - `AdfMark` is a separate hierarchy for marks that decorate text and media, including `UnknownMark`.
-- `AdfUnknown` covers `UnknownBlock`, `UnknownInline`, and `UnknownMark`, with their `type()` and `rawJson()`.
+- `AdfUnknown` covers `UnknownBlock`, `UnknownInline`, and `UnknownMark`, with their `type()`, `attrs()`, and `rawJson()`.
 - `BlockCard` and `EmbedCard` are both blocks and inlines, because they occur inside paragraphs too.
 - Sealed `*Content` interfaces such as `PanelContent` name the node types the schema allows inside each container. They are stricter than the schema in the places it leaves open: `blockTaskItem` children after the second, and `mediaSingle` and the column count of `layoutSection` inside `bodiedSyncBlock`. `Adf` takes them as parameter types, so built documents get their nesting checked at compile time, and non-empty containers take their first child as a separate parameter. `TextMark`, `ParagraphMark`, `HeadingMark`, and `MediaMark` do the same for marks.
 
@@ -148,7 +148,7 @@ Records defensively copy collections. `Adf` is the way to construct them: its fa
 
 ### Unknown node handling
 
-Unknown block and inline nodes are preserved as raw JSON in `Unknown*` records. Rendering behavior is deferred to `UnknownNodePolicy`. Unknown marks have no standalone rendering form, so they are always dropped with a warning.
+Unknown block and inline nodes keep their raw JSON in `Unknown*` nodes. The parser is the only code that decides what is unknown: `UnknownBlock.of(rawJson)` and its siblings read the JSON through it, so a node built in code equals the one that parsing returns, and it always holds writable JSON. Rendering behavior is deferred to `UnknownNodePolicy`. Unknown marks have no standalone rendering form, so they are always dropped with a warning.
 
 ### Writing
 

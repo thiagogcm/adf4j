@@ -153,7 +153,7 @@ These describe the input, so their impact is always `NONE`.
 | Code | Severity | Raised when | Details |
 | --- | --- | --- | --- |
 | `EMPTY_INPUT` | `ERROR` | Input is blank. | |
-| `INVALID_JSON` | `ERROR` | Payload is not valid JSON, exceeds the depth-100 nesting cap, or holds a number too large to read. Writing or validating a document also raises it for an unknown node whose raw text is not JSON. | `line`, `column` when known; `type` of the unknown node |
+| `INVALID_JSON` | `ERROR` | Payload is not valid JSON, exceeds the depth-100 nesting cap, or holds a number too large to read. | `line`, `column` when known |
 | `INVALID_ROOT_TYPE` | `ERROR` | Root is not a JSON object. | |
 | `INVALID_ROOT_NODE` | `ERROR` | Root `type` is not `"doc"`. | `type` when present |
 | `INVALID_VERSION` | `ERROR` | Root `version` is missing, fractional, or neither a number nor a numeric string. | |
@@ -189,7 +189,7 @@ Only a conversion reports these.
 | `TABLE_RESTRUCTURED` | `INFO` | `STRUCTURE_CHANGED` | A headerless table gets a header row. | `header`: `synthesized` or `promoted` |
 | `LAYOUT_FLATTENED` | `INFO` | `STRUCTURE_CHANGED` | Two or more layout columns render one after another. | `columns` |
 
-`id` appears only when the document names one. `requireSuccess()`, and methods that return a value instead of a result, such as `AdfJson.write(...)`, throw `AdfException` with these diagnostics.
+`id` appears only when the document names one. `requireSuccess()`, and methods that return a value instead of a result, such as `AdfValidation.requireValid(...)`, throw `AdfException` with these diagnostics.
 
 ## Lossy and by-design behaviours
 

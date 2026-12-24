@@ -65,9 +65,6 @@ import dev.nthings.adf4j.ast.TaskList;
 import dev.nthings.adf4j.ast.Text;
 import dev.nthings.adf4j.ast.TextColor;
 import dev.nthings.adf4j.ast.Underline;
-import dev.nthings.adf4j.ast.UnknownBlock;
-import dev.nthings.adf4j.ast.UnknownInline;
-import dev.nthings.adf4j.ast.UnknownMark;
 import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.result.Diagnostic;
@@ -111,6 +108,18 @@ public final class AdfAstParser {
     var run = new Run(root);
     var document = run.document(root);
     return new ParsedDocument(document, run.issues());
+  }
+
+  AdfBlock block(JsonNode node) {
+    return new Run(node).block(node);
+  }
+
+  AdfInline inline(JsonNode node) {
+    return new Run(node).inline(node);
+  }
+
+  AdfMark mark(JsonNode node) {
+    return new Run(node).mark(node);
   }
 
   // Per-parse traversal: the report never crosses documents or threads.
@@ -275,7 +284,7 @@ public final class AdfAstParser {
         case "bodiedSyncBlock" -> withBlocks(node, type, BodiedSyncBlock::new);
         case "blockCard" -> leaf(node, type, BlockCard::new);
         case "embedCard" -> leaf(node, type, EmbedCard::new);
-        default -> new UnknownBlock(type, rawJson(node));
+        default -> new UnknownNodes.Block(type, rawAttributes(node), rawJson(node));
       };
     }
 
@@ -294,7 +303,7 @@ public final class AdfAstParser {
         case "placeholder" -> leaf(node, type, Placeholder::new);
         case "status" -> leaf(node, type, Status::new);
         case "inlineExtension" -> leaf(node, type, InlineExtension::new);
-        default -> new UnknownInline(type, rawJson(node));
+        default -> new UnknownNodes.Inline(type, rawAttributes(node), rawJson(node));
       };
     }
 
@@ -327,7 +336,7 @@ public final class AdfAstParser {
         case "breakout" -> markOf(node, type, Breakout::new);
         case "fragment" -> markOf(node, type, Fragment::new);
         case "dataConsumer" -> markOf(node, type, DataConsumer::new);
-        default -> new UnknownMark(type, rawJson(node));
+        default -> new UnknownNodes.Mark(type, rawAttributes(node), rawJson(node));
       };
     }
 
@@ -410,6 +419,14 @@ public final class AdfAstParser {
       return node.booleanValue();
     }
     return node.isNumber() ? JsonFields.number(node) : node.stringValue();
+  }
+
+  // Nothing to report: `rawJson` keeps what `attrs` cannot hold.
+  private static Attributes rawAttributes(JsonNode node) {
+    var attrs = node.get("attrs");
+    return attrs != null && attrs.isObject()
+        ? new Attributes(plainObject(attrs))
+        : Attributes.empty();
   }
 
   private String rawJson(JsonNode node) {

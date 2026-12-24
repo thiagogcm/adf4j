@@ -3,8 +3,8 @@ package dev.nthings.adf4j.result;
 import java.util.List;
 
 /// A failed operation. {@link OperationResult#requireSuccess()} throws it, and so do the methods
-/// that return a value instead of a result, such as `AdfJson.write`. It carries the diagnostics of
-/// the failure.
+/// that return a value instead of a result, such as `AdfValidation.requireValid`. It carries the
+/// diagnostics of the failure.
 ///
 /// It reports bad data. A misused API, such as a heading level out of range, throws
 /// `IllegalArgumentException` instead.
