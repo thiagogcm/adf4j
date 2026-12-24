@@ -55,7 +55,6 @@ class OperationResultTests {
   void a_parse_has_a_document_exactly_when_it_succeeds(String json) {
     var result = AdfJson.parse(json);
 
-    assertThat(result.isSuccess()).isEqualTo(!result.hasErrors());
     assertThat(result.document() != null).isEqualTo(result.isSuccess());
   }
 

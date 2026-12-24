@@ -14,7 +14,6 @@ import java.util.Map;
 import java.util.function.Function;
 import tools.jackson.core.util.DefaultIndenter;
 import tools.jackson.core.util.DefaultPrettyPrinter;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -30,6 +29,10 @@ public final class ResultJson {
       "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json";
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
+
+  /// The keys of the `metadata` object, in output order.
+  public static final List<String> METADATA_SECTIONS =
+      List.copyOf(metadata(ContentMetadata.empty()).propertyNames());
 
   // `\n` newlines, not System.lineSeparator(): pretty output matches across platforms.
   private static final DefaultPrettyPrinter PRETTY =
@@ -69,32 +72,19 @@ public final class ResultJson {
         : JSON.writeValueAsString(output);
   }
 
-  private record Section(String name, Function<ContentMetadata, JsonNode> project) {}
-
-  private static final List<Section> SECTIONS =
-      List.of(
-          new Section("pages", metadata -> strings(metadata.pages())),
-          new Section("links", metadata -> strings(metadata.links())),
-          new Section("mentions", metadata -> nodes(metadata.mentions(), ResultJson::node)),
-          new Section("attachments", metadata -> nodes(metadata.attachments(), ResultJson::node)),
-          new Section("referencedFileIds", metadata -> strings(metadata.referencedFileIds())),
-          new Section("pageTrees", metadata -> nodes(metadata.pageTrees(), ResultJson::node)),
-          new Section(
-              "excerptIncludes", metadata -> nodes(metadata.excerptIncludes(), ResultJson::node)),
-          new Section("excerpts", metadata -> nodes(metadata.excerpts(), ResultJson::node)),
-          new Section("headings", metadata -> nodes(metadata.headings(), ResultJson::node)));
-
-  /// The keys of the `metadata` object, in output order.
-  public static final List<String> METADATA_SECTIONS =
-      SECTIONS.stream().map(Section::name).toList();
-
   private ResultJson() {}
 
   private static ObjectNode metadata(ContentMetadata metadata) {
     var node = JSON.createObjectNode();
-    for (var section : SECTIONS) {
-      node.set(section.name(), section.project().apply(metadata));
-    }
+    node.set("pages", strings(metadata.pages()));
+    node.set("links", strings(metadata.links()));
+    node.set("mentions", nodes(metadata.mentions(), ResultJson::node));
+    node.set("attachments", nodes(metadata.attachments(), ResultJson::node));
+    node.set("referencedFileIds", strings(metadata.referencedFileIds()));
+    node.set("pageTrees", nodes(metadata.pageTrees(), ResultJson::node));
+    node.set("excerptIncludes", nodes(metadata.excerptIncludes(), ResultJson::node));
+    node.set("excerpts", nodes(metadata.excerpts(), ResultJson::node));
+    node.set("headings", nodes(metadata.headings(), ResultJson::node));
     return node;
   }
 

@@ -188,7 +188,7 @@ A `Diagnostic` reports one occurrence of an issue. `MarkdownResult.diagnostics()
 | `WARNING` | Content was dropped or replaced, a dependency is missing, or the input is off-spec. | Unsupported macro replaced with a placeholder. |
 | `ERROR` | The operation failed. Empty output can also be a successful result. | Invalid JSON. |
 
-A result succeeds exactly when it has no `ERROR` diagnostic, so `isSuccess()` is the opposite of `hasErrors()`. `hasWarnings()` is true when any diagnostic is a `WARNING`.
+A result succeeds exactly when it has no `ERROR` diagnostic, as `isSuccess()` tells. `hasWarnings()` is true when any diagnostic is a `WARNING`.
 
 ### Impact
 
