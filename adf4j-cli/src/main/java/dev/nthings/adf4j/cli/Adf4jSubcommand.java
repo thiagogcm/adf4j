@@ -69,6 +69,8 @@ abstract class Adf4jSubcommand implements Command<CommandInvocation> {
   }
 
   static String describe(Diagnostic diagnostic) {
-    return "[%s] %s: %s".formatted(diagnostic.severity(), diagnostic.code(), diagnostic.message());
+    var place = diagnostic.path().isEmpty() ? "" : " at " + diagnostic.path();
+    return "[%s] %s%s: %s"
+        .formatted(diagnostic.severity(), diagnostic.code(), place, diagnostic.message());
   }
 }

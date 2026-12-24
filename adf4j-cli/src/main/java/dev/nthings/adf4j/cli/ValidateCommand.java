@@ -6,8 +6,8 @@ import dev.nthings.adf4j.validation.AdfValidation;
 import org.aesh.command.CommandDefinition;
 import org.aesh.command.option.Option;
 
-/// `adf4j validate`: parse-checks ADF JSON and reports diagnostics. Exit codes: 0 valid;
-/// 3 invalid root; 4 when `--fail-on-warning` trips.
+/// `adf4j validate` checks ADF JSON against the bundled schema and reports diagnostics. Exit codes:
+/// 0 valid; 3 invalid; 4 when `--fail-on-warning` trips.
 @CommandDefinition(
     name = "validate",
     description = "Validate ADF JSON against the bundled schema",
@@ -24,7 +24,7 @@ public class ValidateCommand extends Adf4jSubcommand {
   @Option(
       name = "fail-on-warning",
       hasValue = false,
-      description = "Exit 4 when a WARNING is present (else 0 on a valid root)")
+      description = "Exit 4 when --parse-only finds a WARNING. Schema violations always exit 3")
   boolean failOnWarning;
 
   @Option(
@@ -36,34 +36,34 @@ public class ValidateCommand extends Adf4jSubcommand {
   @Override
   int run() {
     var input = readInput();
-    OperationResult parsed = parseOnly ? AdfJson.parse(input) : AdfValidation.validate(input);
+    OperationResult result = parseOnly ? AdfJson.parse(input) : AdfValidation.validate(input);
 
     String output;
     if (format.equals("json")) {
-      output = AdfJson.writeResult(parsed, !common.compact) + "\n";
+      output = AdfJson.writeResult(result, !common.compact) + "\n";
     } else {
-      output = validateText(parsed);
+      output = validateText(result);
     }
     CliIo.writeOutput(common.output, output);
 
-    if (!parsed.isSuccess()) {
+    if (!result.isSuccess()) {
       return ExitCodes.CONTENT_FAILURE;
     }
-    if (failOnWarning && parsed.hasWarnings()) {
+    if (failOnWarning && result.hasWarnings()) {
       return ExitCodes.QUALITY_GATE;
     }
     return ExitCodes.OK;
   }
 
-  private String validateText(OperationResult parsed) {
+  private String validateText(OperationResult result) {
     var sb = new StringBuilder();
-    sb.append("valid: ").append(parsed.isSuccess()).append('\n');
-    if (parsed.diagnostics().isEmpty()) {
+    sb.append("valid: ").append(result.isSuccess()).append('\n');
+    if (result.diagnostics().isEmpty()) {
       sb.append("diagnostics: none\n");
       return sb.toString();
     }
     sb.append("diagnostics:\n");
-    for (var diagnostic : parsed.diagnostics()) {
+    for (var diagnostic : result.diagnostics()) {
       sb.append("  ").append(describe(diagnostic)).append('\n');
     }
     return sb.toString();
