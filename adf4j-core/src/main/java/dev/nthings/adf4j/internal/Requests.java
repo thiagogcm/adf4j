@@ -1,0 +1,36 @@
+package dev.nthings.adf4j.internal;
+
+import dev.nthings.adf4j.ast.AdfMedia;
+import dev.nthings.adf4j.metadata.AttachmentReference;
+import dev.nthings.adf4j.metadata.PageTreeReference;
+import dev.nthings.adf4j.options.FileRequest;
+import dev.nthings.adf4j.options.PageLinkRequest;
+import dev.nthings.adf4j.options.PageTreeRequest;
+import org.jspecify.annotations.Nullable;
+
+/// The only implementations of the resolver requests.
+public final class Requests {
+
+  private Requests() {}
+
+  public record File(
+      String fileId,
+      @Nullable AdfMedia media,
+      @Nullable AttachmentReference attachment,
+      String path)
+      implements FileRequest {}
+
+  public record PageLink(String pageId, @Nullable String href, String path)
+      implements PageLinkRequest {
+
+    @Override
+    public String fragment() {
+      var hash = href == null ? -1 : href.indexOf('#');
+      var fragment = href == null || hash < 0 ? "" : href.substring(hash).stripTrailing();
+      // A bare "#" points nowhere.
+      return fragment.length() == 1 ? "" : fragment;
+    }
+  }
+
+  public record PageTree(PageTreeReference reference, String path) implements PageTreeRequest {}
+}

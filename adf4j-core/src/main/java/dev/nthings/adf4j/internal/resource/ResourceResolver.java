@@ -4,8 +4,11 @@ import dev.nthings.adf4j.ast.AdfBlock;
 import dev.nthings.adf4j.ast.AdfMedia;
 import dev.nthings.adf4j.ast.Attributes;
 import dev.nthings.adf4j.internal.AttachmentInventory;
+import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
 import dev.nthings.adf4j.internal.ConfluenceMetadata;
 import dev.nthings.adf4j.internal.ConfluenceSupport;
+import dev.nthings.adf4j.internal.Requests;
+import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.metadata.AttachmentReference;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
@@ -49,7 +52,7 @@ public final class ResourceResolver {
   /// Resolved destination for an internal page href; the original href if there is no
   /// `PageLinkResolver`, it is not a page reference, or the resolver declines.
   public String pageHref(String href, Attributes attrs, String path) {
-    var resolved = pageId(linkedPageId(href, attrs), path);
+    var resolved = pageLink(linkedPageId(href, attrs), href, path);
     return resolved == null ? href : resolved;
   }
 
@@ -60,22 +63,26 @@ public final class ResourceResolver {
         : ConfluenceSupport.pageNodeId(href, ConfluenceMetadata.from(attrs));
   }
 
-  /// Resolver destination for a page node id; `null` when absent or declined.
-  public @Nullable String pageId(@Nullable String pageNodeId, String path) {
+  /// Resolver destination for a page node id, which the document links with `href` if it has one;
+  /// `null` when absent or declined.
+  public @Nullable String pageLink(@Nullable String pageId, @Nullable String href, String path) {
     var resolver = hooks.pageLinkResolver();
-    if (resolver == null || pageNodeId == null || pageNodeId.isBlank()) {
+    if (resolver == null || pageId == null || pageId.isBlank()) {
       return null;
     }
-    return nonBlank("PageLinkResolver", path, () -> resolver.resolve(pageNodeId));
+    var request = new Requests.PageLink(pageId, href, path);
+    return nonBlank("PageLinkResolver", path, () -> resolver.resolve(request));
   }
 
   /// Page hierarchy entries, or `null` when absent or declined. An empty list is a resolved,
   /// empty hierarchy rather than a missing answer.
   public @Nullable List<PageTreeEntry> pageTree(PageTreeReference reference, String path) {
     var resolver = hooks.pageTreeResolver();
-    return resolver == null
-        ? null
-        : callbacks.call("PageTreeResolver", path, () -> resolver.resolve(reference));
+    if (resolver == null) {
+      return null;
+    }
+    var request = new Requests.PageTree(reference, path);
+    return callbacks.call("PageTreeResolver", path, () -> resolver.resolve(request));
   }
 
   /// Parsed excerpt AST blocks, or `null` when absent or declined. Answers are memoized per
@@ -120,52 +127,36 @@ public final class ResourceResolver {
     }
   }
 
-  /// Media destination: the node's own URL, then the media hook, then the file hook, then the
-  /// inventory download URL. `null` when none answers.
+  /// Media destination: the node's own URL, then the file hook, then the inventory download URL.
+  /// `null` when none answers. A node without a file id names no file, so nothing is asked.
   public @Nullable String mediaSource(AdfMedia media, String path) {
     var url = blankToNull(media.url());
-    if (url != null) {
+    var id = Strings.trimToNull(media.id());
+    if (url != null || id == null) {
       return url;
     }
-    var resolved = resolveMedia(media, path);
-    if (resolved != null) {
-      return resolved;
-    }
-    var attachment = attachments.byFileId(media.id());
-    return attachment == null ? null : blankToNull(attachment.downloadUrl());
+    var entry = attachments.byFileId(id);
+    return entry == null
+        ? file(new Requests.File(id, media, null, path))
+        : file(new Requests.File(entry.fileId(), media, AttachmentReferenceRecord.of(entry), path));
   }
 
-  /// Attachment destination: the attachment hook, then the file hook, then the reference's
-  /// inventory download URL. `null` when none answers.
+  /// Attachment destination: the file hook, then the reference's inventory download URL. `null`
+  /// when none answers.
   public @Nullable String attachmentSource(AttachmentReference reference, String path) {
-    var resolved = resolveAttachment(reference, path);
-    if (resolved != null) {
-      return resolved;
-    }
-    return blankToNull(reference.downloadUrl());
+    return file(new Requests.File(reference.fileId(), null, reference, path));
   }
 
-  private @Nullable String resolveMedia(AdfMedia media, String path) {
-    var resolver = hooks.mediaResolver();
-    var resolved =
-        resolver == null ? null : nonBlank("MediaResolver", path, () -> resolver.resolve(media));
-    return resolved != null ? resolved : file(media.id(), path);
-  }
-
-  private @Nullable String resolveAttachment(AttachmentReference reference, String path) {
-    var resolver = hooks.attachmentResolver();
+  private @Nullable String file(Requests.File request) {
+    var resolver = hooks.fileResolver();
     var resolved =
         resolver == null
             ? null
-            : nonBlank("AttachmentResolver", path, () -> resolver.resolve(reference));
-    return resolved != null ? resolved : file(reference.fileId(), path);
-  }
-
-  private @Nullable String file(@Nullable String id, String path) {
-    var resolver = hooks.fileResolver();
-    return resolver == null || id == null
-        ? null
-        : nonBlank("FileResolver", path, () -> resolver.resolve(id));
+            : nonBlank("FileResolver", request.path(), () -> resolver.resolve(request));
+    var attachment = request.attachment();
+    return resolved != null || attachment == null
+        ? resolved
+        : blankToNull(attachment.downloadUrl());
   }
 
   private @Nullable String nonBlank(String hook, String path, Supplier<@Nullable String> callback) {

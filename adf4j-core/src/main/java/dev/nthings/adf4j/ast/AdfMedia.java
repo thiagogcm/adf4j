@@ -4,7 +4,7 @@ import org.jspecify.annotations.Nullable;
 
 /// A media node, {@link Media} or {@link MediaInline}, with fields read from `attrs`. `file` and
 /// `link` media are identified by {@link #id()} and {@link #collection()} and resolved by a
-/// `MediaResolver`. `external` media is identified by {@link #url()}.
+/// `FileResolver`. `external` media is identified by {@link #url()}.
 public sealed interface AdfMedia extends AdfNode permits Media, MediaInline {
 
   /// The `type` attribute (`file`, `link` or `external`), not {@link AdfNode#type()}.

@@ -83,10 +83,13 @@ class ConversionGoldenTests {
                 ? ExtensionOutput.header(describe(ExtensionView.of(extension)))
                 : ExtensionOutput.defer();
     return ConversionOptions.defaults()
-        .withMediaResolver(media -> "https://media.example/" + media.id())
-        .withAttachmentResolver(reference -> "https://attach.example/" + reference.fileId())
-        .withPageLinkResolver(id -> "https://page.example/" + id)
-        .withPageTreeResolver(reference -> List.of(new PageTreeEntry(0, "Child", "1")))
+        .withFileResolver(
+            request ->
+                (request.media() == null ? "https://attach.example/" : "https://media.example/")
+                    + request.fileId())
+        .withPageLinkResolver(
+            request -> "https://page.example/" + request.pageId() + request.fragment())
+        .withPageTreeResolver(request -> List.of(PageTreeEntry.of(0, "Child").withPageId("1")))
         .withExcerptResolver(reference -> "excerpt:" + reference.page())
         .withExtensionRenderers(List.of(dumpingRenderer))
         .withAttachments(
@@ -240,10 +243,10 @@ class ConversionGoldenTests {
         AdfToMarkdown.with(
             ConversionOptions.defaults()
                 .withPageTreeResolver(
-                    reference ->
-                        reference.root() == null
+                    request ->
+                        request.reference().root() == null
                             ? null
-                            : List.of(new PageTreeEntry(0, "Child", "1"))));
+                            : List.of(PageTreeEntry.of(0, "Child").withPageId("1"))));
     var violations = new ArrayList<String>();
 
     checkContract(

@@ -413,13 +413,13 @@ class MacroRenderingTests {
   }
 
   @Test
-  void a_media_resolver_turns_it_into_a_local_image_link() {
+  void a_file_resolver_turns_it_into_a_local_image_link() {
     var seen = new AdfMedia[1];
     var options =
         ConversionOptions.defaults()
-            .withMediaResolver(
-                media -> {
-                  seen[0] = media;
+            .withFileResolver(
+                request -> {
+                  seen[0] = request.media();
                   return "images/logo.png";
                 });
 

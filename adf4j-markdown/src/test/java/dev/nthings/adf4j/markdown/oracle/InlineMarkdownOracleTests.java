@@ -226,9 +226,9 @@ class InlineMarkdownOracleTests {
         AdfToMarkdown.with(
             ConversionOptions.defaults()
                 .withPageLinkResolver(
-                    id -> {
-                      calls.add(id);
-                      return "https://page/" + id;
+                    request -> {
+                      calls.add(request.pageId());
+                      return "https://page/" + request.pageId();
                     }));
 
     assertThat(CONVERTER.toMarkdown(document)).isEqualTo("[ab](/x)");
@@ -243,9 +243,9 @@ class InlineMarkdownOracleTests {
         AdfToMarkdown.with(
             ConversionOptions.defaults()
                 .withPageLinkResolver(
-                    id -> {
-                      calls.add(id);
-                      return "https://page/" + id;
+                    request -> {
+                      calls.add(request.pageId());
+                      return "https://page/" + request.pageId();
                     }));
     var page = "https://x.atlassian.net/wiki/spaces/S/pages/123/T";
 

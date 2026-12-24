@@ -2,11 +2,9 @@ package dev.nthings.adf4j.markdown;
 
 import dev.nthings.adf4j.markdown.internal.ConversionConfig;
 import dev.nthings.adf4j.options.AttachmentEntry;
-import dev.nthings.adf4j.options.AttachmentResolver;
 import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.ExcerptContentResolver;
 import dev.nthings.adf4j.options.FileResolver;
-import dev.nthings.adf4j.options.MediaResolver;
 import dev.nthings.adf4j.options.PageLinkResolver;
 import dev.nthings.adf4j.options.PageTreeResolver;
 import dev.nthings.adf4j.options.ResourceResolvers;
@@ -124,22 +122,6 @@ public record ConversionOptions(
 
   public ConversionOptions withDocumentTitle(@Nullable String value) {
     return withContext(new DocumentContext(context.attachments(), value));
-  }
-
-  public @Nullable MediaResolver mediaResolver() {
-    return resolvers.mediaResolver();
-  }
-
-  public ConversionOptions withMediaResolver(@Nullable MediaResolver value) {
-    return withResourceResolvers(resolvers.resources().withMediaResolver(value));
-  }
-
-  public @Nullable AttachmentResolver attachmentResolver() {
-    return resolvers.attachmentResolver();
-  }
-
-  public ConversionOptions withAttachmentResolver(@Nullable AttachmentResolver value) {
-    return withResourceResolvers(resolvers.resources().withAttachmentResolver(value));
   }
 
   public @Nullable FileResolver fileResolver() {

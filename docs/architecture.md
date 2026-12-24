@@ -233,16 +233,17 @@ URL destinations are scheme-sanitized before output. `htmlVisualMarks` allowlist
 
 `ConversionOptions` exposes functional hooks for caller-owned data:
 
-| Hook                 | Caller supplies            |
-| -------------------- | -------------------------- |
-| `MediaResolver`      | Media URLs.                |
-| `AttachmentResolver` | Attachment URLs.           |
-| `PageLinkResolver`   | Page URLs.                 |
-| `PageTreeResolver`   | Page hierarchy entries.    |
-| `ExcerptResolver`    | Rendered excerpt Markdown. |
-| `ExtensionRenderer`  | Custom extension Markdown. |
+| Hook                | Caller supplies            |
+| ------------------- | -------------------------- |
+| `FileResolver`      | Media and attachment URLs. |
+| `PageLinkResolver`  | Page URLs.                 |
+| `PageTreeResolver`  | Page hierarchy entries.    |
+| `ExcerptResolver`   | Rendered excerpt Markdown. |
+| `ExtensionRenderer` | Custom extension Markdown. |
 
-Hooks that throw emit `CALLBACK_FAILED` and use normal fallback. Returning `null` or a blank URL declines a resource lookup. Extension handlers return `ExtensionOutput.defer()`, `replace(markdown)`, or `header(markdown)`. Non-null answers are authoritative. `ExtensionRenderer` receives the `AdfExtension` node, and `MediaResolver` the `AdfMedia` node. The attachment inventory is data rather than a hook: `ConversionOptions.withAttachments(...)`, where `null` means unknown and a list is authoritative.
+`FileResolver`, `PageLinkResolver`, and `PageTreeResolver` each take one request, a sealed interface that only `internal.Requests` implements, so a request can gain accessors without breaking a resolver. Every request carries the JSON Pointer of the node that needs the answer.
+
+Hooks that throw emit `CALLBACK_FAILED` and use normal fallback. Returning `null` or a blank URL declines a resource lookup. Extension handlers return `ExtensionOutput.defer()`, `replace(markdown)`, or `header(markdown)`. Non-null answers are authoritative. `ExtensionRenderer` receives the `AdfExtension` node. The attachment inventory is data rather than a hook: `ConversionOptions.withAttachments(...)`, where `null` means unknown and a list is authoritative.
 
 ## Error handling and diagnostics
 

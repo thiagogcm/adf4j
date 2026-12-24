@@ -168,12 +168,13 @@ class ReportingTests {
           scenario(
               "a declined page link rewrite keeps the original link",
               doc(PAGE_LINK),
-              ConversionOptions.defaults().withPageLinkResolver(id -> null),
+              ConversionOptions.defaults().withPageLinkResolver(request -> null),
               "[spec](https://x.example/wiki/spaces/S/pages/12345/Spec)"),
           scenario(
               "a resolved page link is rewritten",
               doc(PAGE_LINK),
-              ConversionOptions.defaults().withPageLinkResolver(id -> "pages/" + id + ".md"),
+              ConversionOptions.defaults()
+                  .withPageLinkResolver(request -> "pages/" + request.pageId() + ".md"),
               "[spec](pages/12345.md)"),
           scenario(
               "a page tree without a resolver leaves its token",
@@ -206,7 +207,8 @@ class ReportingTests {
                   .withPageTreeResolver(
                       request ->
                           List.of(
-                              new PageTreeEntry(0, "Intro", "1"), new PageTreeEntry(0, "", "2"))),
+                              PageTreeEntry.of(0, "Intro").withPageId("1"),
+                              PageTreeEntry.of(0, "").withPageId("2"))),
               """
               - Intro
               == diagnostics

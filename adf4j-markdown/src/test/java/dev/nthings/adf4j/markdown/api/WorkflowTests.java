@@ -39,7 +39,7 @@ class WorkflowTests {
                     AttachmentEntry.of("file-1")
                         .withTitle("guide.pdf")
                         .withMediaType("application/pdf")))
-            .withFileResolver(id -> "downloads/" + id);
+            .withFileResolver(request -> "downloads/" + request.fileId());
     var doc =
         doc(
             mediaSingle(media("file-1", "collection")),
@@ -63,7 +63,7 @@ class WorkflowTests {
     var options =
         ConversionOptions.defaults()
             .withFileResolver(
-                id -> {
+                request -> {
                   throw new IllegalStateException("offline");
                 });
     var result = AdfToMarkdown.with(options).convert(doc);
@@ -116,7 +116,7 @@ class WorkflowTests {
         case UnresolvedResource.Attachment attachment ->
             urls.put(attachment.reference().fileId(), "files/2");
         case UnresolvedResource.PageTree tree ->
-            trees.put(tree.reference(), List.of(new PageTreeEntry(0, "Child", null)));
+            trees.put(tree.reference(), List.of(PageTreeEntry.of(0, "Child")));
         case UnresolvedResource.Excerpt excerpt -> excerpts.put(excerpt.reference(), "shared");
         default -> throw new AssertionError(missing);
       }
@@ -124,8 +124,8 @@ class WorkflowTests {
     var second =
         AdfToMarkdown.with(
                 ConversionOptions.defaults()
-                    .withFileResolver(urls::get)
-                    .withPageTreeResolver(trees::get)
+                    .withFileResolver(request -> urls.get(request.fileId()))
+                    .withPageTreeResolver(request -> trees.get(request.reference()))
                     .withExcerptResolver(excerpts::get))
             .convert(doc);
 
@@ -193,17 +193,17 @@ class WorkflowTests {
     var options =
         ConversionOptions.defaults()
             .withPageTreeResolver(
-                ref ->
+                request ->
                     List.of(
-                        new PageTreeEntry(0, "Offline", "1"),
-                        new PageTreeEntry(0, "Missing", "2"),
-                        new PageTreeEntry(0, "Available", "3")))
+                        PageTreeEntry.of(0, "Offline").withPageId("1"),
+                        PageTreeEntry.of(0, "Missing").withPageId("2"),
+                        PageTreeEntry.of(0, "Available").withPageId("3")))
             .withPageLinkResolver(
-                id -> {
-                  if (id.equals("1")) {
+                request -> {
+                  if (request.pageId().equals("1")) {
                     throw new IllegalStateException("offline");
                   }
-                  return id.equals("3") ? "pages/3" : null;
+                  return request.pageId().equals("3") ? "pages/3" : null;
                 });
     var result =
         AdfToMarkdown.with(options)

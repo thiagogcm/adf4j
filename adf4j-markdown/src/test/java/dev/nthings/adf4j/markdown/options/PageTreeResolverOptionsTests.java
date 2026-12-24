@@ -136,16 +136,16 @@ class PageTreeResolverOptionsTests {
   }
 
   @Test
-  void resolver_expands_the_tree_resolving_each_page_node_id_via_the_page_link_resolver() {
+  void resolver_expands_the_tree_resolving_each_page_id_via_the_page_link_resolver() {
     var options =
         ConversionOptions.defaults()
             .withPageTreeResolver(
                 request ->
                     List.of(
-                        new PageTreeEntry(0, "Getting Started", "111"),
-                        new PageTreeEntry(1, "Install", "222"),
-                        new PageTreeEntry(0, "API Reference", "333")))
-            .withPageLinkResolver(pageNodeId -> "pages/" + pageNodeId + ".md");
+                        PageTreeEntry.of(0, "Getting Started").withPageId("111"),
+                        PageTreeEntry.of(1, "Install").withPageId("222"),
+                        PageTreeEntry.of(0, "API Reference").withPageId("333")))
+            .withPageLinkResolver(link -> "pages/" + link.pageId() + ".md");
 
     assertThat(AdfToMarkdown.with(options).toMarkdown(PAGETREE))
         .isEqualTo(
@@ -159,8 +159,9 @@ class PageTreeResolverOptionsTests {
   void resolver_expands_an_inline_pagetree_into_a_block_list() {
     var options =
         ConversionOptions.defaults()
-            .withPageTreeResolver(request -> List.of(new PageTreeEntry(0, "Home", "home")))
-            .withPageLinkResolver(pageNodeId -> "h.md");
+            .withPageTreeResolver(
+                request -> List.of(PageTreeEntry.of(0, "Home").withPageId("home")))
+            .withPageLinkResolver(link -> "h.md");
 
     assertThat(AdfToMarkdown.with(options).toMarkdown(INLINE_PAGETREE)).isEqualTo("- [Home](h.md)");
   }
@@ -169,8 +170,9 @@ class PageTreeResolverOptionsTests {
   void resolver_escapes_entry_labels() {
     var options =
         ConversionOptions.defaults()
-            .withPageTreeResolver(request -> List.of(new PageTreeEntry(0, "A & B", "111")))
-            .withPageLinkResolver(pageNodeId -> "https://x/a");
+            .withPageTreeResolver(
+                request -> List.of(PageTreeEntry.of(0, "A & B").withPageId("111")))
+            .withPageLinkResolver(link -> "https://x/a");
 
     assertThat(AdfToMarkdown.with(options).toMarkdown(PAGETREE))
         .isEqualTo("- [A \\& B](https://x/a)");
@@ -181,8 +183,8 @@ class PageTreeResolverOptionsTests {
     // A resolved destination is untrusted: a dangerous scheme is neutralized.
     var options =
         ConversionOptions.defaults()
-            .withPageTreeResolver(request -> List.of(new PageTreeEntry(0, "x", "111")))
-            .withPageLinkResolver(pageNodeId -> "javascript:alert(1)");
+            .withPageTreeResolver(request -> List.of(PageTreeEntry.of(0, "x").withPageId("111")))
+            .withPageLinkResolver(link -> "javascript:alert(1)");
 
     assertThat(AdfToMarkdown.with(options).toMarkdown(PAGETREE))
         .isEqualTo("- [x](javascript%3Aalert(1))");
@@ -190,10 +192,11 @@ class PageTreeResolverOptionsTests {
 
   @Test
   void an_entry_without_a_resolvable_destination_renders_as_plain_text() {
-    // A page node id with no PageLinkResolver to resolve it leaves the (escaped) title, not a link.
+    // A page id with no PageLinkResolver to resolve it leaves the (escaped) title, not a link.
     var options =
         ConversionOptions.defaults()
-            .withPageTreeResolver(request -> List.of(new PageTreeEntry(0, "Orphan", "999")));
+            .withPageTreeResolver(
+                request -> List.of(PageTreeEntry.of(0, "Orphan").withPageId("999")));
 
     assertThat(AdfToMarkdown.with(options).toMarkdown(PAGETREE)).isEqualTo("- Orphan");
   }
@@ -205,8 +208,9 @@ class PageTreeResolverOptionsTests {
             .withPageTreeResolver(
                 request ->
                     List.of(
-                        new PageTreeEntry(2, "Top", "top"), new PageTreeEntry(3, "Child", "child")))
-            .withPageLinkResolver(pageNodeId -> pageNodeId.equals("top") ? "t" : "c");
+                        PageTreeEntry.of(2, "Top").withPageId("top"),
+                        PageTreeEntry.of(3, "Child").withPageId("child")))
+            .withPageLinkResolver(link -> link.pageId().equals("top") ? "t" : "c");
 
     assertThat(AdfToMarkdown.with(options).toMarkdown(PAGETREE))
         .isEqualTo(
@@ -222,8 +226,8 @@ class PageTreeResolverOptionsTests {
         ConversionOptions.defaults()
             .withPageTreeResolver(
                 request -> {
-                  captured[0] = request;
-                  return List.of(new PageTreeEntry(0, "x", "x"));
+                  captured[0] = request.reference();
+                  return List.of(PageTreeEntry.of(0, "x").withPageId("x"));
                 });
 
     AdfToMarkdown.with(options).toMarkdown(ROOTED_PAGETREE);
@@ -242,7 +246,7 @@ class PageTreeResolverOptionsTests {
         ConversionOptions.defaults()
             .withPageTreeResolver(
                 request -> {
-                  captured[0] = request;
+                  captured[0] = request.reference();
                   return List.of();
                 });
 
@@ -317,8 +321,9 @@ class PageTreeResolverOptionsTests {
             .withPageTreeResolver(
                 request ->
                     List.of(
-                        new PageTreeEntry(0, "First", "1"), new PageTreeEntry(0, "Second", "2")))
-            .withPageLinkResolver(pageNodeId -> pageNodeId + ".md");
+                        PageTreeEntry.of(0, "First").withPageId("1"),
+                        PageTreeEntry.of(0, "Second").withPageId("2")))
+            .withPageLinkResolver(link -> link.pageId() + ".md");
 
     assertThat(AdfToMarkdown.with(options).toMarkdown(CHILDREN))
         .isEqualTo(
@@ -334,8 +339,8 @@ class PageTreeResolverOptionsTests {
         ConversionOptions.defaults()
             .withPageTreeResolver(
                 request -> {
-                  captured[0] = request;
-                  return List.of(new PageTreeEntry(0, "x", "x"));
+                  captured[0] = request.reference();
+                  return List.of(PageTreeEntry.of(0, "x").withPageId("x"));
                 });
 
     AdfToMarkdown.with(options).toMarkdown(ROOTED_CHILDREN);
@@ -384,10 +389,10 @@ class PageTreeResolverOptionsTests {
   void a_null_title_from_a_resolver_does_not_abort_the_conversion() {
     var options =
         ConversionOptions.defaults()
-            .withPageLinkResolver(id -> "https://page/" + id)
+            .withPageLinkResolver(link -> "https://page/" + link.pageId())
             .withPageTreeResolver(
                 request ->
-                    List.of(new PageTreeEntry(0, null, "1"), new PageTreeEntry(0, null, null)));
+                    List.of(PageTreeEntry.of(0, null).withPageId("1"), PageTreeEntry.of(0, null)));
 
     assertThat(AdfToMarkdown.with(options).toMarkdown(PAGETREE))
         .isEqualTo("- [https://page/1](https://page/1)");
