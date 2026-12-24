@@ -31,7 +31,6 @@ class AdfPipelineTests {
 
   @Test
   void custom_renderer_shares_pipeline_analysis_and_json_serialization() {
-    var pipeline = AdfPipeline.createDefault();
     AdfDocumentRenderer htmlStub =
         (document, env) -> {
           var firstHeading = env.headingOutline().headings().getFirst();
@@ -45,7 +44,7 @@ class AdfPipelineTests {
 
     var document = doc(heading(2, "Overview"), paragraph("Body"));
     var result =
-        pipeline.render(
+        AdfPipeline.render(
             new Results.Parsed(document, List.of()),
             DocumentContext.empty(),
             UnknownNodePolicy.PLACEHOLDER,

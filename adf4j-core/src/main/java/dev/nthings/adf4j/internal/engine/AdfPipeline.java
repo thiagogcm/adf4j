@@ -17,8 +17,7 @@ import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.ArrayList;
 import java.util.List;
 
-/// Analyzes and renders a parsed document. Stateless and thread-safe: one instance serves every
-/// renderer backend.
+/// Analyzes and renders a parsed document, for every renderer backend.
 public final class AdfPipeline {
 
   /// Builds a backend's public result; failures get an empty body and nothing unresolved.
@@ -31,17 +30,9 @@ public final class AdfPipeline {
         List<UnresolvedResource> unresolved);
   }
 
-  private final AdfDocumentAnalyzer analyzer;
+  private AdfPipeline() {}
 
-  private AdfPipeline(AdfDocumentAnalyzer analyzer) {
-    this.analyzer = analyzer;
-  }
-
-  public static AdfPipeline createDefault() {
-    return new AdfPipeline(AdfDocumentAnalyzer.createDefault());
-  }
-
-  public <R> R render(
+  public static <R> R render(
       ParseResult parsed,
       DocumentContext context,
       UnknownNodePolicy unknownNodePolicy,
@@ -55,7 +46,7 @@ public final class AdfPipeline {
       return failed(factory, ContentMetadata.empty(), diagnostics);
     }
     var attachments = AttachmentInventory.from(context.attachments());
-    var facts = analyzer.analyze(document, unknownNodePolicy, attachments);
+    var facts = AdfDocumentAnalyzer.analyze(document, unknownNodePolicy, attachments);
     var events = new RenderEvents();
     var resources = new ResourceResolver(resolvers, attachments, events.callbacks());
     var environment =
