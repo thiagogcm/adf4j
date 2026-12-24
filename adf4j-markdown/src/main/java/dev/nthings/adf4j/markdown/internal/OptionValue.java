@@ -23,11 +23,11 @@ record OptionValue(JsonNode node, String pointer, String key) {
     return new OptionValue(node, "", "");
   }
 
-  static AdfException invalid(String pointer, String problem, @Nullable Exception cause) {
-    var diagnostic =
-        DiagnosticRecord.of(
-            Diagnostic.Code.INVALID_OPTIONS, pointer, "Invalid configuration: " + problem);
-    return new AdfException(List.of(cause == null ? diagnostic : diagnostic.withCause(cause)));
+  private static AdfException invalid(String pointer, String problem) {
+    return new AdfException(
+        List.of(
+            DiagnosticRecord.of(
+                Diagnostic.Code.INVALID_OPTIONS, pointer, "Invalid configuration: " + problem)));
   }
 
   /// This value, once it is known to be an object without any key besides `keys`.
@@ -39,7 +39,7 @@ record OptionValue(JsonNode node, String pointer, String key) {
     for (var name : node.propertyNames()) {
       if (!known.contains(name)) {
         var unknown = child(name, node);
-        throw invalid(unknown.pointer, "unknown key " + unknown.key, null);
+        throw invalid(unknown.pointer, "unknown key " + unknown.key);
       }
     }
     return this;
@@ -54,7 +54,7 @@ record OptionValue(JsonNode node, String pointer, String key) {
     var value = node.get(name);
     if (value == null || value.isNull()) {
       var missing = child(name, node);
-      throw invalid(missing.pointer, missing.key + " is required", null);
+      throw invalid(missing.pointer, missing.key + " is required");
     }
     return child(name, value);
   }
@@ -148,7 +148,7 @@ record OptionValue(JsonNode node, String pointer, String key) {
   }
 
   private AdfException rejected(String problem) {
-    return invalid(pointer, (key.isEmpty() ? "it" : key) + " " + problem, null);
+    return invalid(pointer, (key.isEmpty() ? "it" : key) + " " + problem);
   }
 
   private OptionValue child(String name, JsonNode value) {

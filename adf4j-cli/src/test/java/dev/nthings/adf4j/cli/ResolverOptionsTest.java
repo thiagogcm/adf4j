@@ -118,7 +118,9 @@ class ResolverOptionsTest {
     var map = write(dir, "bad.json", "{ this is not json");
     var result = convert(SIMPLE_DOC, "--media-map", map.toString());
     assertThat(result.exitCode()).isEqualTo(ExitCodes.USAGE);
-    assertThat(result.err()).contains("invalid JSON in --media-map");
+    assertThat(result.err())
+        .contains("invalid JSON in --media-map file")
+        .contains("line 1, column 3");
     assertThat(result.out()).isEmpty();
     assertThat(result.err()).doesNotContain("\tat "); // no stack trace without -v
   }

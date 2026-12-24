@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.markdown.internal;
 
+import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.TableFallback;
@@ -8,6 +9,9 @@ import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
+import dev.nthings.adf4j.result.AdfException;
+import dev.nthings.adf4j.result.Diagnostic;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
@@ -28,7 +32,12 @@ public final class OptionsReader {
     try {
       return options(OptionValue.root(JSON.readTree(json)));
     } catch (JacksonException malformed) {
-      throw OptionValue.invalid("", malformed.getOriginalMessage(), malformed);
+      throw new AdfException(
+          List.of(
+              DiagnosticRecord.unreadableJson(
+                  Diagnostic.Code.INVALID_OPTIONS,
+                  "Invalid configuration: not readable as JSON",
+                  malformed)));
     }
   }
 
