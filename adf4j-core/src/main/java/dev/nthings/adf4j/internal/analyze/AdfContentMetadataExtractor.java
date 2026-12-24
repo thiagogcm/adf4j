@@ -104,7 +104,7 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
 
   private void collectMention(Mention mention) {
     var id = Strings.firstNonBlankStripped(mention.id(), mention.localId());
-    mentions.add(new MentionReference(id, mention.text()));
+    mentions.add(new MentionReference(id, Strings.trimToNull(mention.text())));
   }
 
   private void collectLinkMarks(List<AdfMark> marks) {
@@ -181,13 +181,12 @@ final class AdfContentMetadataExtractor implements NodeVisitor {
     }
   }
 
-  private void collectAttachment(AttachmentReference attachmentReference) {
+  // A macro names a file but never states its media type, so the type here is only a guess.
+  private void collectAttachment(AttachmentReference reference) {
+    var title = Strings.firstNonBlank(reference.title());
     mergeAttachment(
-        attachmentReference.fileId(),
-        new AttachmentFacts(
-            Strings.firstNonBlank(attachmentReference.title()),
-            Strings.firstNonBlank(attachmentReference.mediaType()),
-            null));
+        reference.fileId(),
+        new AttachmentFacts(title, null, AttachmentReferences.inferMediaType(title)));
   }
 
   // One entry per file, keyed by the inventory's spelling of the id when there is one.

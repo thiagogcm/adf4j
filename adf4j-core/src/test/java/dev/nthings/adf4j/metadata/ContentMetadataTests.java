@@ -179,6 +179,37 @@ class ContentMetadataTests {
             new AttachmentReferenceRecord("f1", "guide.pdf", "application/pdf", "https://x/1"));
   }
 
+  @Test
+  void attachment_macros_infer_the_media_type_that_the_inventory_lacks() {
+    var inventory = List.of(AttachmentEntry.of("f1").withTitle("guide.pdf"));
+
+    var metadata = metadata(viewPdf("guide.pdf"), inventory);
+
+    assertThat(metadata.attachments())
+        .containsExactly(new AttachmentReferenceRecord("f1", "guide.pdf", "application/pdf", null));
+  }
+
+  @Test
+  void a_media_type_inferred_for_a_macro_does_not_replace_one_that_a_media_node_states() {
+    var document =
+        """
+        {"type": "doc", "version": 1, "content": [
+          {"type": "mediaGroup", "content": [
+            {"type": "media", "attrs": {"type": "file", "id": "f1", "__fileMimeType": "text/x-own"}}
+          ]},
+          {"type": "extension", "attrs": {
+            "extensionType": "com.atlassian.confluence.macro.core", "extensionKey": "viewpdf",
+            "parameters": {"macroParams": {
+              "name": {"value": "guide.pdf"}, "fileId": {"value": "f1"}}}}}
+        ]}
+        """;
+
+    var metadata = metadata(document, List.of());
+
+    assertThat(metadata.attachments())
+        .containsExactly(new AttachmentReferenceRecord("f1", "guide.pdf", "text/x-own", null));
+  }
+
   private static String media(String id, String extraAttrs) {
     return """
         {"type": "doc", "version": 1, "content": [

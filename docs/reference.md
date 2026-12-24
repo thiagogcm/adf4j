@@ -349,7 +349,7 @@ The CLI warns on stderr when `--excerpt-map` or `--extension-map` is used becaus
 | --- | --- |
 | `diagnostics[]` | `{ code, severity, impact, path, message, details }` |
 | `pages`, `links`, `referencedFileIds` | Arrays of strings: page node ids, URLs, and file ids. |
-| `mentions[]` | `{ id, text }` |
+| `mentions[]` | `{ id, text }`. `text` is `null` when the mention states none. |
 | `attachments[]` | `{ fileId, title, mediaType, downloadUrl }` |
 | `pageTrees[]` | `{ macro, root, depth, all, parameters }`. `macro` is `pagetree` or `children`. `depth` appears only when the macro sets one. |
 | `excerptIncludes[]` | `{ page, excerptName, parameters }`. `page` is the macro's unnamed parameter; `parameters` holds the named ones. |
