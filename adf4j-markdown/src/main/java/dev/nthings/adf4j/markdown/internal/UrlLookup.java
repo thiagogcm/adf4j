@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.markdown.internal;
 
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
@@ -11,8 +12,6 @@ import org.jspecify.annotations.Nullable;
 record UrlLookup(Map<String, String> urls, @Nullable String template) {
 
   static final UrlLookup NONE = new UrlLookup(Map.of(), null);
-
-  private static final char[] HEX = "0123456789ABCDEF".toCharArray();
 
   /// The URL listed for `id`, unless it is blank, else the template filled with `values`. `null`
   /// when neither answers. A template does not answer when one of its placeholders has no value,
@@ -37,26 +36,11 @@ record UrlLookup(Map<String, String> urls, @Nullable String template) {
   }
 
   // Keeps only the RFC 3986 unreserved characters, so that a value from the document cannot change
-  // the structure of the URL.
+  // the structure of the URL. URLEncoder treats three characters as a form does.
   private static String percentEncoded(String value) {
-    var out = new StringBuilder(value.length());
-    for (var b : value.getBytes(StandardCharsets.UTF_8)) {
-      if (isUnreserved((char) (b & 0xFF))) {
-        out.append((char) b);
-      } else {
-        out.append('%').append(HEX[(b >> 4) & 0xF]).append(HEX[b & 0xF]);
-      }
-    }
-    return out.toString();
-  }
-
-  private static boolean isUnreserved(char ch) {
-    return (ch >= 'A' && ch <= 'Z')
-        || (ch >= 'a' && ch <= 'z')
-        || (ch >= '0' && ch <= '9')
-        || ch == '-'
-        || ch == '_'
-        || ch == '.'
-        || ch == '~';
+    return URLEncoder.encode(value, StandardCharsets.UTF_8)
+        .replace("+", "%20")
+        .replace("*", "%2A")
+        .replace("%7E", "~");
   }
 }

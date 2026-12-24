@@ -1,11 +1,20 @@
 package dev.nthings.adf4j.markdown.api;
 
-import static dev.nthings.adf4j.ast.Adf.paragraph;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.MACRO_TYPE;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.atom;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.doc;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.link;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.node;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.paragraph;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.quote;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.text;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.nthings.adf4j.ast.Adf;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.MarkdownResult;
+import dev.nthings.adf4j.markdown.testing.AdfSnippets;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.List;
@@ -18,17 +27,16 @@ import tools.jackson.databind.json.JsonMapper;
 /// The `resolvers` section of the portable configuration answers as the callbacks of Java do.
 class ConfiguredResolversTests {
 
-  private static final String CORE = "com.atlassian.confluence.macro.core";
-
   @Test
   void media_and_attachments_each_use_their_own_urls() {
     var document =
-        """
-        {"type":"mediaSingle","content":[
-          {"type":"media","attrs":{"type":"file","id":"f1","collection":"c/1"}}]},
-        {"type":"mediaSingle","content":[{"type":"media","attrs":{"type":"file","id":"f2"}}]},
-        %s"""
-            .formatted(macro("viewpdf", "\"fileId\":{\"value\":\"f1\"}"));
+        doc(
+            node(
+                "mediaSingle",
+                "{}",
+                atom("media", "{\"type\":\"file\",\"id\":\"f1\",\"collection\":\"c/1\"}")),
+            fileMedia("f2"),
+            macro("viewpdf", "\"fileId\":{\"value\":\"f1\"}"));
 
     assertThat(
             convert(
@@ -48,9 +56,7 @@ class ConfiguredResolversTests {
 
   @Test
   void a_blank_url_leaves_the_resource_to_the_template() {
-    var document =
-        """
-        {"type":"mediaSingle","content":[{"type":"media","attrs":{"type":"file","id":"f1"}}]}""";
+    var document = doc(fileMedia("f1"));
 
     assertThat(
             convert(
@@ -66,11 +72,12 @@ class ConfiguredResolversTests {
   @Test
   void a_template_declines_a_resource_that_lacks_one_of_its_values() {
     var document =
-        """
-        {"type":"mediaSingle","content":[
-          {"type":"media","attrs":{"type":"file","id":"f1","collection":""}}]},
-        %s"""
-            .formatted(macro("viewpdf", "\"fileId\":{\"value\":\"f2\"}"));
+        doc(
+            node(
+                "mediaSingle",
+                "{}",
+                atom("media", "{\"type\":\"file\",\"id\":\"f1\",\"collection\":\"\"}")),
+            macro("viewpdf", "\"fileId\":{\"value\":\"f2\"}"));
 
     var result =
         convert(
@@ -94,10 +101,7 @@ class ConfiguredResolversTests {
     "$1\uD83D\uDE00, https://cdn/%241%F0%9F%98%80"
   })
   void a_template_percent_encodes_its_values(String id, String url) {
-    var document =
-        """
-        {"type":"mediaSingle","content":[{"type":"media","attrs":{"type":"file","id":"%s"}}]}"""
-            .formatted(id);
+    var document = doc(fileMedia(id));
 
     assertThat(
             convert("{\"files\":{\"media\":{\"template\":\"https://cdn/{id}\"}}}", document).body())
@@ -106,9 +110,7 @@ class ConfiguredResolversTests {
 
   @Test
   void an_unsafe_scheme_in_a_configured_url_is_neutralized() {
-    var document =
-        """
-        {"type":"mediaSingle","content":[{"type":"media","attrs":{"type":"file","id":"f1"}}]}""";
+    var document = doc(fileMedia("f1"));
 
     assertThat(
             convert("{\"files\":{\"media\":{\"urls\":{\"f1\":\"javascript:alert(1)\"}}}}", document)
@@ -124,9 +126,9 @@ class ConfiguredResolversTests {
   })
   void a_page_link_keeps_its_fragment_unless_the_url_has_one(String pageLinks, String expected) {
     var document =
-        """
-        {"type":"paragraph","content":[{"type":"text","text":"plan","marks":[{"type":"link",
-          "attrs":{"href":"https://x.atlassian.net/wiki/spaces/S/pages/123/T#Plan"}}]}]}""";
+        doc(
+            paragraph(
+                text("plan", link("https://x.atlassian.net/wiki/spaces/S/pages/123/T#Plan"))));
 
     assertThat(convert("{\"pageLinks\":" + pageLinks + "}", document).body())
         .isEqualTo("[plan](" + expected + ")");
@@ -135,8 +137,7 @@ class ConfiguredResolversTests {
   @Test
   void page_trees_answer_for_one_macro_and_one_root() {
     var document =
-        String.join(
-            ",",
+        doc(
             macro("pagetree", ""),
             macro("pagetree", "\"root\":{\"value\":\"Home\"}"),
             macro("children", ""),
@@ -167,8 +168,7 @@ class ConfiguredResolversTests {
   @Test
   void excerpts_answer_for_one_page_and_one_name() {
     var document =
-        String.join(
-            ",",
+        doc(
             macro("excerpt-include", "\"\":{\"value\":\" Notices \"}"),
             macro(
                 "excerpt-include", "\"\":{\"value\":\"Notices\"},\"name\":{\"value\":\"summary\"}"),
@@ -193,10 +193,28 @@ class ConfiguredResolversTests {
   }
 
   @Test
+  void a_macro_with_a_body_keeps_it_instead_of_the_configured_excerpt() {
+    var params = "{\"\":{\"value\":\"Notices\"}}";
+    var body = paragraph(text("body"));
+    var document =
+        doc(
+            AdfSnippets.macro("bodiedExtension", "excerpt-include", params, body),
+            AdfSnippets.macro(
+                "multiBodiedExtension",
+                "excerpt-include",
+                params,
+                node("extensionFrame", "{}", body)));
+
+    var result =
+        convert("{\"excerpts\":[{\"page\":\"Notices\",\"markdown\":\"never\"}]}", document);
+
+    assertThat(result.body()).containsSubsequence("body", "body").doesNotContain("never");
+  }
+
+  @Test
   void extensions_answer_by_key_and_optional_type_before_excerpts() {
     var document =
-        String.join(
-            ",",
+        doc(
             macro("chart", "\"src\":{\"value\":\"a_b.png\"}"),
             macro("excerpt-include", "\"\":{\"value\":\"Notices\"}"));
 
@@ -209,7 +227,7 @@ class ConfiguredResolversTests {
                        {"extensionKey":"chart","template":"![chart]({src}){missing}"},
                        {"extensionType":"%s","extensionKey":"excerpt-include","template":"See {}"}]}
                     """
-                        .formatted(CORE),
+                        .formatted(MACRO_TYPE),
                     document)
                 .body())
         .isEqualTo("![chart](a_b.png)\n\nSee Notices");
@@ -225,10 +243,8 @@ class ConfiguredResolversTests {
             """);
     var document =
         doc(
-            """
-            {"type":"mediaSingle","content":[{"type":"media","attrs":{"type":"file","id":"f1"}}]},
-            {"type":"blockCard","attrs":{
-              "url":"https://x.atlassian.net/wiki/spaces/S/pages/123/T"}}""");
+            fileMedia("f1"),
+            atom("blockCard", "{\"url\":\"https://x.atlassian.net/wiki/spaces/S/pages/123/T\"}"));
 
     var converter = options.toBuilder().resolvers(r -> r.files(_ -> "callback")).build();
 
@@ -245,10 +261,9 @@ class ConfiguredResolversTests {
             """);
     var document =
         doc(
-            macro("excerpt-include", "\"\":{\"value\":\"Notices\"}")
-                + ","
-                + macro("chart", "\"src\":{\"value\":\"a.png\"}"));
-    var excerpt = new ExcerptDefinition(null, List.of(paragraph("callback excerpt")));
+            macro("excerpt-include", "\"\":{\"value\":\"Notices\"}"),
+            macro("chart", "\"src\":{\"value\":\"a.png\"}"));
+    var excerpt = new ExcerptDefinition(null, List.of(Adf.paragraph("callback excerpt")));
 
     assertThat(body(options, r -> r.excerpts(_ -> excerpt), document))
         .isEqualTo("callback excerpt\n\nconfigured chart");
@@ -269,21 +284,19 @@ class ConfiguredResolversTests {
     return options.toBuilder().resolvers(section).build().convert(document).body();
   }
 
-  private static MarkdownResult convert(String resolvers, String blocks) {
+  private static MarkdownResult convert(String resolvers, String document) {
     var json = "{\"resolvers\":" + resolvers + "}";
     assertThat(ConversionOptionsTests.SCHEMA.validate(JsonMapper.shared().readTree(json)))
         .isEmpty();
-    return ConversionOptions.fromJson(json).toBuilder().build().convert(doc(blocks));
+    return ConversionOptions.fromJson(json).toBuilder().build().convert(document);
   }
 
-  private static String doc(String blocks) {
-    return "{\"type\":\"doc\",\"version\":1,\"content\":[" + blocks + "]}";
+  private static String fileMedia(String id) {
+    var attrs = "{\"type\":\"file\",\"id\":" + quote(id) + "}";
+    return node("mediaSingle", "{}", atom("media", attrs));
   }
 
   private static String macro(String key, String params) {
-    return """
-        {"type":"extension","attrs":{"extensionType":"%s","extensionKey":"%s",
-          "parameters":{"macroParams":{%s}}}}"""
-        .formatted(CORE, key, params);
+    return AdfSnippets.macro("extension", key, "{" + params + "}");
   }
 }

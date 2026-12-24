@@ -4,6 +4,7 @@ import static java.util.Objects.requireNonNullElse;
 
 import dev.nthings.adf4j.ast.AdfExtension;
 import dev.nthings.adf4j.ast.BodiedExtension;
+import dev.nthings.adf4j.ast.MultiBodiedExtension;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro;
 import dev.nthings.adf4j.internal.resource.ResourceResolvers;
 import dev.nthings.adf4j.markdown.ExtensionContext;
@@ -118,7 +119,9 @@ public record ConfiguredResolvers(
   }
 
   private @Nullable String excerpt(AdfExtension node, ExtensionContext context) {
+    // A macro with a body never expands, so its body still renders.
     if (node instanceof BodiedExtension
+        || node instanceof MultiBodiedExtension
         || !(ConfluenceMacro.of(node) instanceof ConfluenceMacro.ExcerptInclude(var reference))) {
       return null;
     }
