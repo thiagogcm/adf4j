@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -44,6 +45,7 @@ final class AdfHeadingCollector {
   private final List<Located<Heading>> headings = new ArrayList<>();
   private final List<TocLevelRange> tocRanges = new ArrayList<>();
   private final Set<String> explicitAnchors = new HashSet<>();
+  private final Map<String, String> anchorsByLegacyId = new LinkedHashMap<>();
 
   AdfHeadingCollector(UnknownNodePolicy unknownNodePolicy) {
     this.unknownNodePolicy = unknownNodePolicy;
@@ -76,13 +78,18 @@ final class AdfHeadingCollector {
               text,
               explicit != null ? explicit : slugger.uniqueSlug(text)));
     }
-    return new HeadingOutline(headingsByPath, tocRanges);
+    return new HeadingOutline(headingsByPath, tocRanges, explicitAnchors, anchorsByLegacyId);
   }
 
   private void recordMacro(AdfExtension extension) {
     switch (ConfluenceMacro.of(extension)) {
       case Toc(var range) -> tocRanges.add(range);
-      case Anchor(var id) when id != null -> explicitAnchors.add(id);
+      case Anchor(var id, var legacyId) when id != null -> {
+        explicitAnchors.add(id);
+        if (legacyId != null) {
+          anchorsByLegacyId.putIfAbsent(legacyId, id);
+        }
+      }
       default -> {}
     }
   }

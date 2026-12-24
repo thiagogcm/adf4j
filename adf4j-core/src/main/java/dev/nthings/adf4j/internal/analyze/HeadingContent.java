@@ -17,7 +17,7 @@ public final class HeadingContent {
   public static @Nullable String extractAnchorId(List<AdfInline> content) {
     for (var node : content) {
       if (node instanceof InlineExtension extension
-          && ConfluenceMacro.of(extension) instanceof Anchor(var id)
+          && ConfluenceMacro.of(extension) instanceof Anchor(var id, _)
           && id != null) {
         return id;
       }

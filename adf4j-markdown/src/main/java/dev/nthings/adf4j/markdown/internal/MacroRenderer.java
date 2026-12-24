@@ -68,7 +68,7 @@ final class MacroRenderer {
       case Chart chart -> caption(chart.label(), context);
       case PageTree(var reference) -> renderPageTreeMacro(reference, context);
       case Toc(var range) -> renderTocMacro(range, context);
-      case Anchor(var id) -> HtmlFragments.anchor(id);
+      case Anchor(var id, _) -> HtmlFragments.anchor(id);
       case Iframe iframe -> renderIframeMacro(iframe, context);
       case ViewPdf pdf -> renderViewPdfMacro(pdf, context);
       case LegacyChart chart -> extensionFallback(node, chart.label(), context);

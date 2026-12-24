@@ -21,6 +21,7 @@ import dev.nthings.adf4j.ast.ListItem;
 import dev.nthings.adf4j.ast.PanelType;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
+import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -346,6 +347,40 @@ class HeadingOutlineOracleTests {
     assertThat(toc.select("li > a").eachText())
         .containsExactly("Preface", "One", "Deep", "Deeper", "Back", "Two");
     assertThat(toc.select("ul ul ul a").eachText()).containsExactly("Deeper");
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "#Known-issues-%26-fixes            | #known-issues--fixes",
+        "#known-issues--fixes               | #known-issues--fixes",
+        "#ReleaseNotes2.9-KnownIssues&Fixes | #known-issues--fixes",
+        "#ReleaseNotes2.9-demo              | #demo server",
+        "#demo server                       | #demo server",
+        "#Elsewhere-KnownIssues&Fixes       | #Elsewhere-KnownIssues&Fixes",
+        "#100%                              | #100%",
+        "#                                  | #",
+      })
+  void a_link_within_the_page_goes_to_the_section_that_confluence_means(
+      String href, String expected) {
+    var legacyAnchor =
+        macro(
+            "inlineExtension",
+            "anchor",
+            "{\"\":{\"value\":\"demo server\"},"
+                + "\"legacyAnchorId\":{\"value\":\"ReleaseNotes2.9-demo\"}}");
+    var document =
+        doc(
+            paragraph(text("go", link(href))),
+            paragraph(legacyAnchor),
+            heading(2, text("Known issues & fixes")));
+
+    var result =
+        CONVERTER.convert(document, DocumentContext.empty().withTitle("Release Notes 2.9"));
+
+    assertThat(CommonMarkTestSupport.parsed(result.body()).select("a[href]").attr("href"))
+        .isEqualTo(expected);
   }
 
   @Test
