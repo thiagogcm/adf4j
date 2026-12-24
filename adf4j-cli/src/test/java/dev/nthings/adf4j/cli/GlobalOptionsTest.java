@@ -18,6 +18,7 @@ import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class GlobalOptionsTest {
 
@@ -74,27 +75,23 @@ class GlobalOptionsTest {
     assertThat(withVerbose.err()).contains("\tat ");
   }
 
-  @Test
-  void invalidInputIsSilentUnderQuietInARealProcess() throws Exception {
-    for (var command : new String[] {"convert", "analyze", "validate"}) {
-      var result = runProcess("{ not json", command, "-q");
-      assertThat(result.exitCode()).isEqualTo(ExitCodes.CONTENT_FAILURE);
-      assertThat(result.err()).isEmpty();
-    }
+  @ParameterizedTest
+  @ValueSource(strings = {"convert", "analyze", "validate"})
+  void invalidInputIsSilentUnderQuiet(String command) {
+    var result = run("{ not json", command, "-q");
+    assertThat(result.exitCode()).isEqualTo(ExitCodes.CONTENT_FAILURE);
+    assertThat(result.err()).isEmpty();
   }
 
+  // Only the schema validator logs. SLF4J reports a missing binding once per JVM, so stderr needs a
+  // fresh process.
   @Test
-  void verboseAddsNoLogsInARealProcess() throws Exception {
-    var converted = runProcess(CliTestSupport.UNKNOWN_NODE_DOC, "convert", "-v");
-    assertThat(converted.exitCode()).isZero();
-    assertThat(converted.err()).isEqualToIgnoringNewLines("adf4j: 1 warning(s), 0 error(s)");
-
-    var validated = runProcess(SIMPLE_DOC, "validate", "-v");
-    assertThat(validated.exitCode()).isZero();
-    assertThat(validated.err()).isEmpty();
+  void validateLogsNothingInARealProcess() throws Exception {
+    var result = runProcess(SIMPLE_DOC, "validate", "-v");
+    assertThat(result.exitCode()).isZero();
+    assertThat(result.err()).isEmpty();
   }
 
-  // SLF4J reports a missing binding once per JVM, so stderr needs a fresh process.
   private static CliTestSupport.Result runProcess(String stdin, String... args) throws Exception {
     var command = new ArrayList<String>();
     command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
@@ -116,6 +113,13 @@ class GlobalOptionsTest {
     } catch (IOException exception) {
       throw new UncheckedIOException(exception);
     }
+  }
+
+  @Test
+  void mistakesInTheOptionsAreReportedBeforeTheInputIsRead() {
+    var result = convert("{ not json", "--media-url", "{bogus}");
+    assertThat(result.exitCode()).isEqualTo(ExitCodes.USAGE);
+    assertThat(result.out()).isEmpty();
   }
 
   @Test

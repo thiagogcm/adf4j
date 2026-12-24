@@ -85,13 +85,6 @@
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-resources-plugin</artifactId>
-                <configuration>
-                    <propertiesEncoding>${project.build.sourceEncoding}</propertiesEncoding>
-                </configuration>
-            </plugin>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
                 <configuration>
                     <archive>
@@ -126,17 +119,11 @@
                         <configuration>
                             <imageName>adf4j</imageName>
                             <mainClass>dev.nthings.adf4j.cli.Main</mainClass>
-                            <fallback>false</fallback>
                             <verbose>true</verbose>
                             <buildArgs>
                                 <buildArg>-H:IncludeResources=dev/nthings/adf4j/validation/adf-schema\\.json</buildArg>
-                                <buildArg>--no-fallback</buildArg>
-                                <buildArg>
-                                    -H:IncludeResources=dev/nthings/adf4j/cli/adf4j-cli\\.properties</buildArg>
+                                <buildArg>-H:IncludeResources=dev/nthings/adf4j/cli/adf4j-cli\\.properties</buildArg>
                             </buildArgs>
-                            <metadataRepository>
-                                <enabled>true</enabled>
-                            </metadataRepository>
                         </configuration>
                     </plugin>
                 </plugins>

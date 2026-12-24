@@ -302,7 +302,7 @@ Flags shared by every command:
 | --- | --- |
 | `-h, --help` | Show the command's help. |
 | `-v, --verbose` | Show stack traces on error. |
-| `-q, --quiet` | Suppress stderr diagnostics, the summary line, and warnings. `error:` lines for failures that abort the command still print. |
+| `-q, --quiet` | Suppress stderr diagnostics and warnings. `error:` lines for failures that abort the command still print. |
 | `-o, --output FILE` | Write output to `FILE` instead of stdout. |
 | `--compact` | Single-line JSON instead of pretty. |
 
@@ -312,7 +312,6 @@ The CLI is built on [aesh](https://aeshell.github.io/), which also provides shel
 
 | Flag | Effect |
 | --- | --- |
-| `--to md` | Target output format (`md` is the default). |
 | `-f, --format body\|json` | `body`, the default, prints the rendered output. `json` prints body, `hasWarnings`, diagnostics, metadata, and unresolved references. |
 | `--config FILE` | Read the [portable configuration](#portable-configuration) from `FILE`. The other flags override it. |
 | `--fail-on-warning` | Exit 4 when warnings are present. |

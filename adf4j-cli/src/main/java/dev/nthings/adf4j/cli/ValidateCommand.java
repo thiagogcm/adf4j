@@ -39,13 +39,9 @@ public class ValidateCommand extends Adf4jSubcommand {
     var input = readInput();
     OperationResult result = parseOnly ? AdfJson.parse(input) : AdfValidation.validate(input);
 
-    String output;
-    if (format.equals("json")) {
-      output = ResultJson.write(result, !common.compact) + "\n";
-    } else {
-      output = validateText(result);
-    }
-    CliIo.writeOutput(common.output, output);
+    var content =
+        format.equals("json") ? ResultJson.write(result, !compact) + "\n" : validateText(result);
+    CliIo.writeOutput(output, content);
 
     if (!result.isSuccess()) {
       return ExitCodes.CONTENT_FAILURE;

@@ -9,7 +9,7 @@ import org.aesh.command.Command;
 import org.aesh.command.CommandResult;
 import org.aesh.command.invocation.CommandInvocation;
 import org.aesh.command.option.Argument;
-import org.aesh.command.option.Mixin;
+import org.aesh.command.option.Option;
 import org.jspecify.annotations.Nullable;
 
 /// Base of every subcommand: shared options, the input argument, and the exit-code contract.
@@ -18,7 +18,28 @@ import org.jspecify.annotations.Nullable;
 /// fields by walking superclasses.
 abstract class Adf4jSubcommand implements Command<CommandInvocation> {
 
-  @Mixin CommonOptions common = new CommonOptions();
+  @Option(
+      shortName = 'o',
+      name = "output",
+      description = "Write to FILE (atomically) instead of stdout")
+  @Nullable String output;
+
+  @Option(name = "compact", hasValue = false, description = "Single-line JSON instead of pretty")
+  boolean compact;
+
+  @Option(
+      shortName = 'q',
+      name = "quiet",
+      hasValue = false,
+      description = "Suppress stderr diagnostics and warnings")
+  boolean quiet;
+
+  @Option(
+      shortName = 'v',
+      name = "verbose",
+      hasValue = false,
+      description = "Show stack traces on error")
+  boolean verbose;
 
   @Argument(description = "ADF JSON input file; stdin when omitted or '-'")
   @Nullable String file;
@@ -32,13 +53,13 @@ abstract class Adf4jSubcommand implements Command<CommandInvocation> {
       return CommandResult.valueOf(run());
     } catch (CliException exception) {
       System.err.println("error: " + exception.getMessage());
-      if (common.verbose && exception.getCause() != null) {
+      if (verbose && exception.getCause() != null) {
         exception.getCause().printStackTrace(System.err);
       }
       return CommandResult.valueOf(exception.exitCode());
     } catch (RuntimeException exception) {
       System.err.println("internal error: " + exception);
-      if (common.verbose) {
+      if (verbose) {
         exception.printStackTrace(System.err);
       }
       return CommandResult.valueOf(ExitCodes.INTERNAL);
@@ -58,7 +79,7 @@ abstract class Adf4jSubcommand implements Command<CommandInvocation> {
 
   /// Prints one line per cause on stderr, unless `--quiet`: its first occurrence and the count.
   void printDiagnostics(OperationResult result) {
-    if (common.quiet) {
+    if (quiet) {
       return;
     }
     for (var occurrences : result.diagnosticsByCode().values()) {

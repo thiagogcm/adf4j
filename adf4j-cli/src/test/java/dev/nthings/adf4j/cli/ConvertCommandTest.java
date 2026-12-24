@@ -28,20 +28,6 @@ class ConvertCommandTest {
   }
 
   @Test
-  void explicitToMdAndFormatBodyMatchDefaults() {
-    var result = convert(SIMPLE_DOC, "--to", "md", "-f", "body");
-    assertThat(result.exitCode()).isZero();
-    assertThat(result.out()).isEqualTo("# Hello\n\nWorld");
-  }
-
-  @Test
-  void invalidToTargetIsAUsageError() {
-    var result = convert(SIMPLE_DOC, "--to", "pdf");
-    assertThat(result.exitCode()).isEqualTo(ExitCodes.USAGE);
-    assertThat(result.err()).contains("--to");
-  }
-
-  @Test
   void readsFromFilePositional(@TempDir Path dir) {
     var input = CliTestSupport.write(dir, "doc.json", SIMPLE_DOC);
     var result = convert("", input.toString());
@@ -245,16 +231,15 @@ class ConvertCommandTest {
   }
 
   @Test
-  void diagnosticsSummaryGoesToStderrNotStdout() {
-    var result = convert(LOSSY_DOC, "-f", "json");
-    assertThat(result.out()).doesNotContain("warning(s)");
-    assertThat(result.err()).contains("warning(s)");
-  }
-
-  @Test
-  void quietSuppressesTheSummary() {
-    var result = convert(LOSSY_DOC, "-q");
-    assertThat(result.err()).isEmpty();
+  void diagnosticsGoToStderrUnlessQuiet() {
+    var result = convert(LOSSY_DOC);
+    assertThat(result.exitCode()).isZero();
+    assertThat(result.out()).isEqualTo("hi");
+    assertThat(result.err().lines())
+        .singleElement()
+        .asString()
+        .startsWith("[WARNING] UNKNOWN_MARK_DROPPED at /content/0/content/0");
+    assertThat(convert(LOSSY_DOC, "-q").err()).isEmpty();
   }
 
   @Test
@@ -262,7 +247,7 @@ class ConvertCommandTest {
     var result = convert("{ not json", "-t", "Page");
     assertThat(result.exitCode()).isEqualTo(ExitCodes.CONTENT_FAILURE);
     assertThat(result.out()).isEmpty();
-    assertThat(result.err()).contains("1 error(s)").contains("[ERROR] INVALID_JSON:");
+    assertThat(result.err()).startsWith("[ERROR] INVALID_JSON:");
   }
 
   @Test
@@ -403,6 +388,7 @@ class ConvertCommandTest {
     var gated = convert(styled, "--fail-on-changes");
     assertThat(gated.exitCode()).isEqualTo(ExitCodes.QUALITY_GATE);
     assertThat(gated.out()).isEqualTo("Important");
+    assertThat(gated.err()).startsWith("[INFO] VISUAL_MARK_OMITTED at ");
   }
 
   private static void assumePosix(Path dir) {

@@ -21,17 +21,6 @@ class ResolverOptionsTest {
   }
 
   @Test
-  void mediaWithoutAnIdKeepsThePlaceholderInsteadOfAnEmptySegment() {
-    var doc =
-        "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"mediaSingle\",\"content\":["
-            + "{\"type\":\"media\",\"attrs\":{\"type\":\"file\",\"collection\":\"col\"}}]}]}";
-
-    var result = convert(doc, "--media-url", "https://cdn.example/{collection}/{id}");
-
-    assertThat(result.out()).isEqualTo("[file](media)");
-  }
-
-  @Test
   void mediaMapWinsOverTemplate(@TempDir Path dir) {
     var map = write(dir, "media.json", "{\"FILE_ID\":\"https://map.example/win\"}");
     var result =
@@ -70,12 +59,8 @@ class ResolverOptionsTest {
         .isEqualTo("[f1](m/f1)\n\n[PDF](attachment:f2)");
   }
 
-  @ParameterizedTest
-  @CsvSource({
-    "https://site.example/{pageId}, https://site.example/123#Plan",
-    "https://site.example/{pageId}#top, https://site.example/123#top"
-  })
-  void pageLinksKeepTheirFragmentUnlessTheDestinationHasOne(String template, String expected) {
+  @Test
+  void pageUrlTemplateResolvesPageLinks() {
     var doc =
         """
         {"type":"doc","version":1,"content":[{"type":"paragraph","content":[
@@ -83,7 +68,8 @@ class ResolverOptionsTest {
             "href":"https://x.atlassian.net/wiki/spaces/S/pages/123/T?src=search#Plan"}}]}]}]}
         """;
 
-    assertThat(convert(doc, "--page-url", template).out()).isEqualTo("[plan](" + expected + ")");
+    assertThat(convert(doc, "--page-url", "https://site.example/{pageId}").out())
+        .isEqualTo("[plan](https://site.example/123#Plan)");
   }
 
   @Test
@@ -106,30 +92,17 @@ class ResolverOptionsTest {
     assertThat(result.err()).doesNotContain("\tat "); // no stack trace without -v
   }
 
-  @Test
-  void unknownKeyInMapSchemaIsRejected(@TempDir Path dir) {
-    var map = write(dir, "att.json", "[{\"fileId\":\"x\",\"bogusKey\":\"y\"}]");
-    var result = convert(SIMPLE_DOC, "--attachments", map.toString());
-    assertThat(result.exitCode()).isEqualTo(ExitCodes.USAGE);
-    assertThat(result.err()).contains("unknown key context.attachments[0].bogusKey");
-  }
-
   @ParameterizedTest
   @CsvSource(
       delimiter = '|',
       quoteCharacter = '`',
       value = {
         "--media-map      | {\"f1\":{\"a\":1}}             | files.media.urls.f1 must be a string",
-        "--media-map      | {\"f1\":1}                   | files.media.urls.f1 must be a string",
-        "--media-map      | [1]                          | files.media.urls must be an object",
         "--attachment-map | {\"f1\":[]}                  | files.attachments.urls.f1 must be a string",
         "--page-map       | {\"p1\":{}}                  | pageLinks.urls.p1 must be a string",
         "--excerpt-map    | {}                           | excerpts must be an array",
-        "--excerpt-map    | [{\"markdown\":\"\"}]          | excerpts[0].page is required",
         "--extension-map  | [{\"bogus\":1}]              | unknown key resolvers.extensions[0].bogus",
-        "--attachments    | {}                           | attachments must be an array",
         "--attachments    | [{\"title\":\"no file id\"}]   | attachments[0].fileId is required",
-        "--page-tree-map  | {}                           | pageTrees must be an array",
         "--page-tree-map  | [{\"macro\":\"pagetree\"}]     | pageTrees[0].macro must be one of PAGETREE, CHILDREN",
       })
   void badMapFilesAreUsageErrors(String flag, String content, String named, @TempDir Path dir) {

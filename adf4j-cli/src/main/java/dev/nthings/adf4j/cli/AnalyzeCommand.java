@@ -37,16 +37,16 @@ public class AnalyzeCommand extends Adf4jSubcommand {
   @Override
   int run() {
     var selected = selectedSections();
-    var parsed = parseInput();
     var config = CliConfig.empty();
     attachments.applyTo(config);
-    var analysis = AdfAnalysis.analyze(parsed, config.options().context());
+    var context = config.options().context();
+
+    var analysis = AdfAnalysis.analyze(parseInput(), context);
 
     var result = CliJson.result(analysis);
     var sections = ((ObjectNode) result.get("metadata")).retain(selected);
-    var output =
-        format.equals("text") ? text(sections) : CliJson.write(result, !common.compact) + "\n";
-    CliIo.writeOutput(common.output, output);
+    var content = format.equals("text") ? text(sections) : CliJson.write(result, !compact) + "\n";
+    CliIo.writeOutput(output, content);
     printDiagnostics(analysis);
     return analysis.isSuccess() ? ExitCodes.OK : ExitCodes.CONTENT_FAILURE;
   }

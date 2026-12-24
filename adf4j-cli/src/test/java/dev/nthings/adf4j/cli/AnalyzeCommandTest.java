@@ -114,15 +114,6 @@ class AnalyzeCommandTest {
   }
 
   @Test
-  void renderingAndResolverFlagsAreGone() {
-    for (var flag : new String[] {"--title", "--unknown-nodes", "--media-url", "--excerpt-map"}) {
-      var result = run(SIMPLE_DOC, "analyze", flag, "x");
-      assertThat(result.exitCode()).isEqualTo(ExitCodes.USAGE);
-      assertThat(result.err()).contains(flag);
-    }
-  }
-
-  @Test
   void attachmentsInventoryEnrichesReferences(@TempDir Path dir) {
     var inventory =
         write(

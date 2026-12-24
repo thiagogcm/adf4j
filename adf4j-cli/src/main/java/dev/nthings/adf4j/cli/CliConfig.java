@@ -91,13 +91,13 @@ final class CliConfig {
     try {
       return ConversionOptions.fromJson(CliJson.write(root, false));
     } catch (AdfException invalid) {
-      throw CliException.usage(flagOf(invalid) + ": " + invalid.getMessage());
+      var path = JsonPointer.compile(invalid.diagnostics().getFirst().path());
+      throw CliException.usage(flagOf(path) + ": " + invalid.getMessage());
     }
   }
 
-  // The file was valid on its own, so the value to fix comes from a flag.
-  private String flagOf(AdfException invalid) {
-    var path = JsonPointer.compile(invalid.diagnostics().getFirst().path());
+  // What no flag set comes from the file.
+  private String flagOf(JsonPointer path) {
     for (var entry : flagsByKey.entrySet()) {
       if (path.startsWith(entry.getKey())) {
         return entry.getValue();

@@ -117,6 +117,7 @@ Java exceptions remain available through `cause()` but never enter JSON output. 
 | `--excerpt-map` with `[{ "page", "name", "markdown" }]` | `[{ "page", "excerptName", "markdown" }]` |
 | `--extension-map` with `[{ "type", "key", "template" }]` | `[{ "extensionType", "extensionKey", "template" }]` |
 | Numbers as text in map files, such as `"title": 7` | Strings, such as `"title": "7"`. `depth` is a number. |
+| `convert` printing `N warning(s), M error(s), lossy=...` on stderr | One line per diagnostic code, with its first occurrence and the count, as `analyze` prints. |
 | Conversion JSON rendering excerpts a second time | Source excerpt names are included in metadata. The body contains the rendered document. |
 
 `convert -f json` returns `$schema`, `ok`, `body`, `hasWarnings`, `diagnostics`, `metadata`, `unresolved`, and `error` on failure. Content failures still produce JSON and exit 3. Quality gates exit 4 and retain the output for inspection.
