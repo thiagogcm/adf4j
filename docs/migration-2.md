@@ -27,7 +27,8 @@
 | Unresolved lookups grouped into page-only collections | One `List<UnresolvedResource>` holds every missing output dependency, with its reason, source pointer, and emitted fallback. Its [kinds](guide.md#unresolved-resources) carry the value that the matching resolver request holds. |
 | `new AttachmentReference(...)` in the attachment inventory | `AttachmentEntry.of(fileId)`, then `withTitle`, `withMediaType`, and `withDownloadUrl`. `AttachmentReference` is now only the file that a document refers to, and the library creates it. |
 | `ContentMetadata` constructor and accessors | Only the library creates it, under [new names](#metadata-names). |
-| Extension callback returning `String` or `null` | Return `ExtensionOutput.replace(markdown)`, `header(markdown)`, or `defer()`. |
+| `withExtensionRenderers(List.of(extension -> markdown))` | `(extension, context) -> markdown`. The answer replaces the whole extension, while the body used to follow it. Add `"\n\n" + context.renderBody()` to keep the body. `null` still declines. |
+| `withExcerptResolver(reference -> markdown)` | `withExcerptResolver(include -> excerpt)` returns an `ExcerptDefinition`, and the reference is `include.reference()`. For an excerpt held as Markdown, [use an `ExtensionRenderer`](guide.md#expanding-excerpt-include-macros). |
 | Headerless tables promote the first data row | Default `GFM_EMPTY_HEADER` keeps all original rows as data. Promotion remains an explicit option. |
 
 ```java

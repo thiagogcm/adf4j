@@ -125,7 +125,7 @@ You can therefore convert once to learn what is missing, fetch it, and convert a
 
 ```java
 Map<String, String> pageUrls = new HashMap<>();
-Map<ExcerptIncludeReference, String> excerpts = new HashMap<>();
+Map<ExcerptIncludeReference, ExcerptDefinition> excerpts = new HashMap<>();
 
 for (UnresolvedResource missing : converter.convert(parsed).unresolved()) {
     switch (missing) {
@@ -138,7 +138,7 @@ for (UnresolvedResource missing : converter.convert(parsed).unresolved()) {
 
 MarkdownResult complete = AdfToMarkdown.with(ConversionOptions.defaults()
         .withPageLinkResolver(link -> pageUrls.get(link.pageId()))
-        .withExcerptResolver(excerpts::get))
+        .withExcerptResolver(include -> excerpts.get(include.reference())))
     .convert(parsed);
 ```
 
@@ -153,22 +153,21 @@ adf4j does no I/O. ADF points to media, attachments, pages, and server-side macr
 | `FileResolver` | Media nodes and attachment macros | `FileRequest` | URL `String` |
 | `PageLinkResolver` | Page links, smart cards, page-tree entries | `PageLinkRequest` | URL `String` |
 | `PageTreeResolver` | `pagetree` and `children` macros | `PageTreeRequest` | `List<PageTreeEntry>` |
-| `ExcerptResolver` | `excerpt-include` macros | `ExcerptIncludeReference` | Markdown `String` |
-| `ExtensionRenderer` | Custom or overridden extensions | `AdfExtension` | `ExtensionOutput` |
+| `ExcerptResolver` | `excerpt-include` macros | `ExcerptRequest` | `ExcerptDefinition` |
+| `ExtensionRenderer` | Custom or overridden extensions | `AdfExtension` and `ExtensionContext` | Markdown `String` |
 
-A request describes one lookup, and its `path()` is the JSON Pointer of the node that needs the answer.
+A request describes one lookup. Its `path()`, like that of `ExtensionContext`, is the JSON Pointer of the node that needs the answer.
 
 Decline a lookup by returning `null`. For URL-returning hooks, blank strings also decline. A non-null answer is authoritative, including empty answers:
 
 - An empty `List` from `PageTreeResolver` means the page has no descendants.
-- An empty `String` from `ExcerptResolver` suppresses that include.
+- An `ExcerptDefinition` with no content renders nothing.
+- An empty `String` from `ExtensionRenderer` suppresses the extension.
 - An empty attachment inventory means the page has no attachments.
 
-Resolver exceptions emit `CALLBACK_FAILED` diagnostics and use the normal fallback.
+An exception thrown by a hook emits a `CALLBACK_FAILED` diagnostic and uses the normal fallback.
 
-Extension renderers return `ExtensionOutput.defer()` to let another handler run, `replace(markdown)` to replace the whole extension, or `header(markdown)` to keep its body below a custom header.
-
-`ExtensionRenderer` and `ExcerptResolver` output is inserted verbatim. Escape untrusted content before returning it. Other resolver URLs are scheme-sanitized by adf4j.
+`ExtensionRenderer` output is inserted verbatim, so [escape untrusted text](#rendering-custom-macros-and-extensions) before returning it. adf4j scheme-sanitizes the URLs that resolvers return and escapes everything else.
 
 ## Configuring a conversion
 
@@ -290,23 +289,28 @@ An `excerpt` macro marks reusable content on a source page. An `excerpt-include`
 Index source excerpts, then answer includes from that index:
 
 ```java
-import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
+import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import java.util.HashMap;
 import java.util.Map;
 
-Map<String, String> excerptIndex = new HashMap<>();
-for (ExcerptDefinition excerpt : converter.analyze(AdfJson.parse(sourceAdf)).metadata().excerpts()) {
-    String md = converter.convert(excerpt).body();
-    excerptIndex.put(sourceTitle + " / " + excerpt.name(), md);
+Map<String, ExcerptDefinition> excerptIndex = new HashMap<>();
+for (ExcerptDefinition excerpt : converter.analyze(sourceAdf).metadata().excerpts()) {
+    excerptIndex.put(sourceTitle + " / " + excerpt.name(), excerpt);
 }
 
 ConversionOptions options = ConversionOptions.defaults()
-    .withExcerptResolver(ref ->
-        excerptIndex.get(ref.page() + " / " + ref.excerptName()));
+    .withExcerptResolver(include -> {
+        ExcerptIncludeReference reference = include.reference();
+        return excerptIndex.get(reference.page() + " / " + reference.excerptName());
+    });
 ```
 
-`convert(ExcerptDefinition)` renders the excerpt's own content and ignores any `documentTitle`. Returned Markdown is inserted verbatim. Returning `null` keeps the placeholder and records the include in `result.unresolved()`.
+The excerpt renders with the options and resolvers of the including document. The resolver is called once for each distinct reference in a conversion. An excerpt that includes itself expands once, and the inner include keeps its placeholder.
+
+Returning `null` keeps the placeholder and records the include in `result.unresolved()`. If you hold the excerpt as Markdown instead of ADF, insert it with an [`ExtensionRenderer`](#rendering-custom-macros-and-extensions) for the `excerpt-include` key.
+
+To render an excerpt on its own, pass it to `convert(ExcerptDefinition)`, which ignores any `documentTitle`.
 
 ## Expanding the attachments macro
 
@@ -322,26 +326,35 @@ An empty list is authoritative and renders nothing. A `null` inventory, the defa
 
 ## Rendering custom macros and extensions
 
-Register `ExtensionRenderer`s to render unsupported macros or override built-ins. Renderers run in order before the built-in Confluence macro handlers. The first result other than `ExtensionOutput.defer()` wins.
+Register `ExtensionRenderer`s to render unsupported macros or override built-ins. Renderers run in order before the built-in Confluence macro handlers, and the first answer other than `null` replaces the whole extension.
 
 ```java
-import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import java.util.List;
 
-ExtensionRenderer infoPanel = extension -> {
+ExtensionRenderer details = (extension, context) -> {
     if (!"com.atlassian.confluence.macro.core".equals(extension.extensionType())
-            || !"info".equals(extension.extensionKey())) {
-        return ExtensionOutput.defer();
+            || !"details".equals(extension.extensionKey())) {
+        return null;
     }
-    return ExtensionOutput.replace("> :information_source: " + extension.macroParams().value("body"));
+    String label = extension.macroParams().value("label");
+    String heading = label == null ? "Details" : context.escape(label);
+    return "**" + heading + "**\n\n" + context.renderBody();
 };
 
 ConversionOptions options = ConversionOptions.defaults()
-    .withExtensionRenderers(List.of(infoPanel));
+    .withExtensionRenderers(List.of(details));
 ```
 
-The renderer receives the node as an `AdfExtension`, which exposes `extensionType()`, `extensionKey()`, `text()`, the flattened `macroParams()` with `value(name)`, and the raw `parameters()` envelope, the only place some extensions keep their data. `ExtensionOutput.replace("")` suppresses the whole extension. `replace(markdown)` owns the complete node; `header(markdown)` retains body rendering. Returned Markdown is not sanitized.
+The renderer receives the node as an `AdfExtension`, which exposes `extensionType()`, `extensionKey()`, `text()`, the flattened `macroParams()` with `value(name)`, and the raw `parameters()` envelope, the only place some extensions keep their data.
+
+The `ExtensionContext` offers what a renderer needs from the conversion:
+
+| Method | Returns |
+| --- | --- |
+| `renderBody()` | The extension's body as Markdown, or an empty string when it has none. An answer without it leaves the body out. |
+| `escape(text)` | The text with Markdown and HTML syntax escaped. Use it for macro parameters and other untrusted text, because the answer is inserted verbatim. |
+| `path()` | The JSON Pointer of the extension. |
 
 ## Controlling unknown nodes
 

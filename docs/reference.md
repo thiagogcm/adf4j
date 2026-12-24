@@ -14,11 +14,10 @@ Lookup tables for options, ADF to Markdown rendering, diagnostics, URL safety, C
 | `tableFallback` | `GFM_EMPTY_HEADER` | Controls headerless GFM tables: promote first row, synthesize an empty header (`GFM_EMPTY_HEADER`), or force `HTML`. Complex tables always use HTML. |
 | `fileResolver` | `null` | Turns the files behind media nodes and attachment macros into URLs. Not consulted for a media node with its own `url` or without an `id`. `null` or blank falls back to the inventory `downloadUrl`, then the `media:<collection>/<id>` or `attachment:<fileId>` placeholder. |
 | `htmlVisualMarks` | `false` | Preserves visual marks as inline HTML. CSS values are allowlisted; see [URL handling and safety](#url-handling-and-safety). |
-| `extensionRenderers` | empty | Custom renderers consulted before built-ins. First non-defer result wins; use explicit replace or header output. Output is inserted verbatim. |
+| `extensionRenderers` | empty | Custom renderers consulted before built-ins. The first answer other than `null` replaces the whole extension, and an empty string suppresses it. Output is inserted verbatim. |
 | `pageLinkResolver` | `null` | Turns Confluence pages into URLs. The answer replaces the whole URL, including its query and fragment. `null` or blank keeps the original URL or plain page-tree text. |
 | `pageTreeResolver` | `null` | Expands `pagetree` and `children` macros. An empty list means no descendants. `null` keeps the token. |
-| `excerptContentResolver` | `null` | Renderer-neutral AST expansion for `excerpt-include` macros (returns an `ExcerptDefinition`). Empty content suppresses output; `null` falls through to `excerptResolver` or placeholder. Called at most once per distinct reference per conversion; an excerpt that (transitively) includes itself is expanded once, and the inner include falls through. |
-| `excerptResolver` | `null` | Markdown-specific expansion for `excerpt-include` macros. Output is inserted verbatim. Empty string suppresses output. `null` keeps the placeholder. |
+| `excerptResolver` | `null` | Expands `excerpt-include` macros into the blocks of an `ExcerptDefinition`. Empty content suppresses output. `null` keeps the placeholder. Called at most once per distinct reference per conversion. An excerpt that includes itself, directly or through others, expands once, and the inner include keeps its placeholder. |
 | `collapseHardBreaks` | `false` | Renders hard breaks as plain newlines instead of two-space GFM hard breaks. |
 | `documentTitle` | `null` | Prepends a level-1 heading to a successful conversion, including an empty document. Newlines collapse to spaces and Markdown punctuation is escaped. Blank emits nothing. Not reflected in metadata. |
 | `escapeParentheses` | `false` | Backslash-escapes literal `(` and `)` in text and image alt text. |
@@ -81,7 +80,7 @@ A media node is an image when its `__fileMimeType` or `mediaType` attribute says
 | `anchor` | `<a id="..."></a>`. |
 | `pagetree` / `children` | Resolver-supplied page list, else `{{pagetree}}`, `{{pagetree:<root>}}`, `{{children}}`, or `{{children:<depth>}}`. |
 | `excerpt` | Its body, also exposed as `ContentMetadata.excerpts()`. |
-| `excerpt-include` | `excerptResolver` Markdown, else an escaped placeholder. |
+| `excerpt-include` | The excerpt from `excerptResolver`, else an escaped placeholder. |
 | `attachments` | Links from the supplied attachment inventory, else extension placeholder when no inventory was supplied. |
 | `viewpdf` | `[PDF: <name>](url)` once it carries a file id or its name matches the attachment inventory, else `\[PDF: <name>\]`. |
 | `iframe` | `[Embedded content](url)`, or `\[Embedded content\]` without a `src`. |
@@ -200,7 +199,7 @@ http  https  mailto  tel  ftp  ftps  media  attachment
 
 Unsafe schemes such as `javascript:`, `data:`, `vbscript:`, and `file:` have the scheme colon percent-encoded after control-character cleanup. The HTML table fallback also sanitizes URLs.
 
-Caller-provided Markdown from `ExtensionRenderer` and `ExcerptResolver` is inserted verbatim. Escape or sanitize untrusted values before returning them.
+Caller-provided Markdown from `ExtensionRenderer` is inserted verbatim. Escape untrusted values with `ExtensionContext.escape(text)` before returning them.
 
 `htmlVisualMarks` allowlists CSS values. A color or font size must be a hex color, a keyword, a number with an optional unit or `%`, or an `rgb()`, `rgba()`, `hsl()`, or `hsla()` call. A border needs a numeric size and an allowed color. Any other value drops that declaration and leaves the text in place, so ADF can't end a declaration or load a resource.
 
@@ -281,7 +280,7 @@ Resolver flags are accepted by `convert`; `--attachments` is accepted by `conver
 | `--page-url TPL` | `PageLinkResolver` | Template with `{pageId}`. |
 | `--page-map FILE` | `PageLinkResolver` | `{ "<pageNodeId>": "https://example.com/page" }` |
 | `--page-tree-map FILE` | `PageTreeResolver` | See below. |
-| `--excerpt-map FILE` | `ExcerptResolver` | See below; values are verbatim. |
+| `--excerpt-map FILE` | `ExtensionRenderer`, for `excerpt-include` macros | See below; values are verbatim. |
 | `--attachments FILE` | `ConversionOptions.withAttachments(...)` | `[ { "fileId": "...", "title": "...", "mediaType": "...", "downloadUrl": "..." } ]` |
 | `--extension-map FILE` | `ExtensionRenderer` | See below; values are verbatim. |
 
@@ -298,7 +297,7 @@ Absent entries decline the lookup. Present entries are answers, including empty 
 }
 ```
 
-`--excerpt-map`, where a `null` name selects the unnamed excerpt:
+`--excerpt-map`, where a `null` name selects the unnamed excerpt. An `--extension-map` entry for `excerpt-include` takes precedence:
 
 ```json
 [

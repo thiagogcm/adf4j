@@ -6,7 +6,6 @@ import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.ast.AdfMedia;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.markdown.testing.TestResources;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.result.Diagnostic;
@@ -390,13 +389,12 @@ class MacroRenderingTests {
         ConversionOptions.defaults()
             .withExtensionRenderers(
                 List.of(
-                    extension ->
+                    (extension, _) ->
                         "com.atlassian.chart".equals(extension.extensionType())
-                            ? ExtensionOutput.replace(
-                                "custom chart block ("
-                                    + extension.parameters().string("extensionTitle")
-                                    + ")")
-                            : ExtensionOutput.defer()));
+                            ? "custom chart block ("
+                                + extension.parameters().string("extensionTitle")
+                                + ")"
+                            : null));
 
     var markdown = AdfToMarkdown.with(options).toMarkdown(MODERN_CHART).strip();
 

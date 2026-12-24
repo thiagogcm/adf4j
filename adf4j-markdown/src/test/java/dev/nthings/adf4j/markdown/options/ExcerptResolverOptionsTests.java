@@ -6,7 +6,7 @@ import dev.nthings.adf4j.ast.Adf;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
-import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
+import dev.nthings.adf4j.options.ExcerptRequest;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.ArrayList;
@@ -92,46 +92,23 @@ class ExcerptResolverOptionsTests {
       """;
 
   @Test
-  void a_resolver_renders_the_excerpt_markdown_in_place() {
-    var options =
-        ConversionOptions.defaults().withExcerptResolver(reference -> "**Shared** notice body");
-
-    var result = AdfToMarkdown.with(options).convert(BLOCK_EXCERPT_INCLUDE);
-
-    assertThat(result.body()).isEqualTo("**Shared** notice body");
-    assertThat(result.unresolved().isEmpty()).isTrue();
-    assertThat(result.diagnostics()).isEmpty();
-  }
-
-  @Test
-  void a_resolver_sees_the_page_name_and_parameters() {
-    var seen = new ExcerptIncludeReference[1];
+  void a_resolver_sees_the_reference_and_where_it_is() {
+    var seen = new ExcerptRequest[1];
     var options =
         ConversionOptions.defaults()
             .withExcerptResolver(
-                reference -> {
-                  seen[0] = reference;
-                  return "resolved";
+                request -> {
+                  seen[0] = request;
+                  return null;
                 });
 
     AdfToMarkdown.with(options).convert(BLOCK_EXCERPT_INCLUDE);
 
-    assertThat(seen[0].page()).isEqualTo("Shared Notices");
-    assertThat(seen[0].excerptName()).isNull();
-    assertThat(seen[0].parameters()).containsEntry("nopanel", "true");
-  }
-
-  @Test
-  void an_inline_named_include_resolves_inline_and_carries_the_excerpt_name() {
-    var options =
-        ConversionOptions.defaults()
-            .withExcerptResolver(
-                reference ->
-                    "Problemas Conhecidos".equals(reference.excerptName()) ? "none known" : null);
-
-    var result = AdfToMarkdown.with(options).convert(INLINE_NAMED_EXCERPT_INCLUDE);
-
-    assertThat(result.body()).isEqualTo("Status: none known");
+    assertThat(seen[0].path()).isEqualTo("/content/0");
+    var reference = seen[0].reference();
+    assertThat(reference.page()).isEqualTo("Shared Notices");
+    assertThat(reference.excerptName()).isNull();
+    assertThat(reference.parameters()).containsEntry("nopanel", "true");
   }
 
   @Test
@@ -169,7 +146,7 @@ class ExcerptResolverOptionsTests {
 
   @Test
   void a_declining_resolver_keeps_the_placeholder_and_records_the_reference() {
-    var options = ConversionOptions.defaults().withExcerptResolver(reference -> null);
+    var options = ConversionOptions.defaults().withExcerptResolver(request -> null);
 
     var result = AdfToMarkdown.with(options).convert(BLOCK_EXCERPT_INCLUDE);
 
@@ -182,7 +159,7 @@ class ExcerptResolverOptionsTests {
     var options =
         ConversionOptions.defaults()
             .withExcerptResolver(
-                reference -> {
+                request -> {
                   throw new IllegalStateException("index unavailable");
                 });
 
@@ -193,18 +170,23 @@ class ExcerptResolverOptionsTests {
   }
 
   @Test
-  void an_empty_string_answer_suppresses_the_macro_and_counts_as_resolved() {
-    var options = ConversionOptions.defaults().withExcerptResolver(reference -> "");
+  void an_empty_excerpt_suppresses_the_macro_and_counts_as_resolved() {
+    var options =
+        ConversionOptions.defaults()
+            .withExcerptResolver(request -> new ExcerptDefinition(null, List.of()));
 
     var result = AdfToMarkdown.with(options).convert(BLOCK_EXCERPT_INCLUDE);
 
     assertThat(result.body()).isEmpty();
-    assertThat(result.unresolved().isEmpty()).isTrue();
+    assertThat(result.unresolved()).isEmpty();
   }
 
   @Test
   void an_include_without_a_source_page_falls_back_to_the_generic_placeholder() {
-    var options = ConversionOptions.defaults().withExcerptResolver(reference -> "resolved");
+    var options =
+        ConversionOptions.defaults()
+            .withExcerptResolver(
+                request -> new ExcerptDefinition(null, List.of(Adf.paragraph("resolved"))));
 
     var result = AdfToMarkdown.with(options).convert(MALFORMED_EXCERPT_INCLUDE);
 
@@ -219,14 +201,14 @@ class ExcerptResolverOptionsTests {
   }
 
   @Test
-  void an_ast_excerpt_content_resolver_renders_blocks_natively() {
+  void a_resolver_renders_the_excerpt_blocks_in_place() {
     var definition =
         new ExcerptDefinition(
             null,
             List.of(
                 Adf.paragraph(Adf.text("Shared", Adf.strong()), Adf.text(" notice")),
                 Adf.bulletList(Adf.listItem("Item one"))));
-    var options = ConversionOptions.defaults().withExcerptContentResolver(ref -> definition);
+    var options = ConversionOptions.defaults().withExcerptResolver(request -> definition);
 
     var result = AdfToMarkdown.with(options).convert(BLOCK_EXCERPT_INCLUDE);
 
@@ -235,14 +217,17 @@ class ExcerptResolverOptionsTests {
   }
 
   @Test
-  void an_ast_excerpt_content_resolver_renders_single_paragraph_inline() {
+  void a_single_paragraph_renders_inline_for_an_inline_include() {
     var definition =
         new ExcerptDefinition(
             "Problemas Conhecidos", List.of(Adf.paragraph(Adf.text("none", Adf.em()))));
     var options =
         ConversionOptions.defaults()
-            .withExcerptContentResolver(
-                ref -> "Problemas Conhecidos".equals(ref.excerptName()) ? definition : null);
+            .withExcerptResolver(
+                request ->
+                    "Problemas Conhecidos".equals(request.reference().excerptName())
+                        ? definition
+                        : null);
 
     var result = AdfToMarkdown.with(options).convert(INLINE_NAMED_EXCERPT_INCLUDE);
 
@@ -251,24 +236,7 @@ class ExcerptResolverOptionsTests {
   }
 
   @Test
-  void an_empty_ast_excerpt_suppresses_output_and_null_falls_through_to_markdown_resolver() {
-    var empty =
-        ConversionOptions.defaults()
-            .withExcerptContentResolver(ref -> new ExcerptDefinition(null, List.of()));
-    var emptyResult = AdfToMarkdown.with(empty).convert(BLOCK_EXCERPT_INCLUDE);
-    assertThat(emptyResult.body()).isEmpty();
-    assertThat(emptyResult.unresolved()).isEmpty();
-
-    var fallback =
-        ConversionOptions.defaults()
-            .withExcerptContentResolver(ref -> null)
-            .withExcerptResolver(ref -> "from-markdown");
-    var fallbackResult = AdfToMarkdown.with(fallback).convert(BLOCK_EXCERPT_INCLUDE);
-    assertThat(fallbackResult.body()).isEqualTo("from-markdown");
-  }
-
-  @Test
-  void a_cyclic_ast_excerpt_expands_once_and_falls_back_to_placeholder() {
+  void a_cyclic_excerpt_expands_once_and_falls_back_to_placeholder() {
     var recursiveInclude =
         Adf.extension(
             "com.atlassian.confluence.macro.core",
@@ -278,9 +246,9 @@ class ExcerptResolverOptionsTests {
     var requested = new ArrayList<String>();
     var options =
         ConversionOptions.defaults()
-            .withExcerptContentResolver(
-                ref -> {
-                  requested.add(ref.page());
+            .withExcerptResolver(
+                request -> {
+                  requested.add(request.reference().page());
                   return definition;
                 });
 
@@ -303,8 +271,8 @@ class ExcerptResolverOptionsTests {
     var calls = new AtomicInteger();
     var options =
         ConversionOptions.defaults()
-            .withExcerptContentResolver(
-                ref -> {
+            .withExcerptResolver(
+                request -> {
                   calls.incrementAndGet();
                   return new ExcerptDefinition(null, List.of(Adf.paragraph("Notice")));
                 });

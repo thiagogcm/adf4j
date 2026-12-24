@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.markdown.ExtensionOutput;
+import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.AttachmentEntry;
@@ -107,7 +107,7 @@ class WorkflowTests {
             extension(macros, "excerpt-include", macroParameters(Map.of("", "Source"))));
     var urls = new HashMap<String, String>();
     var trees = new HashMap<PageTreeReference, List<PageTreeEntry>>();
-    var excerpts = new HashMap<ExcerptIncludeReference, String>();
+    var excerpts = new HashMap<ExcerptIncludeReference, ExcerptDefinition>();
 
     var first = AdfToMarkdown.create().convert(doc);
     for (var missing : first.unresolved()) {
@@ -117,7 +117,9 @@ class WorkflowTests {
             urls.put(attachment.reference().fileId(), "files/2");
         case UnresolvedResource.PageTree tree ->
             trees.put(tree.reference(), List.of(PageTreeEntry.of(0, "Child")));
-        case UnresolvedResource.Excerpt excerpt -> excerpts.put(excerpt.reference(), "shared");
+        case UnresolvedResource.Excerpt excerpt ->
+            excerpts.put(
+                excerpt.reference(), new ExcerptDefinition(null, List.of(paragraph("shared"))));
         default -> throw new AssertionError(missing);
       }
     }
@@ -126,7 +128,7 @@ class WorkflowTests {
                 ConversionOptions.defaults()
                     .withFileResolver(request -> urls.get(request.fileId()))
                     .withPageTreeResolver(request -> trees.get(request.reference()))
-                    .withExcerptResolver(excerpts::get))
+                    .withExcerptResolver(request -> excerpts.get(request.reference())))
             .convert(doc);
 
     assertThat(first.unresolved()).hasSize(4);
@@ -149,8 +151,7 @@ class WorkflowTests {
     var converter =
         AdfToMarkdown.with(
             ConversionOptions.defaults()
-                .withExtensionRenderers(
-                    List.of(node -> ExtensionOutput.replace("Report unavailable"))));
+                .withExtensionRenderers(List.of((_, _) -> "Report unavailable")));
     var result = converter.convert(doc);
     assertThat(result.body()).isEqualTo("Report unavailable");
     assertThat(result.unresolved().isEmpty()).isTrue();

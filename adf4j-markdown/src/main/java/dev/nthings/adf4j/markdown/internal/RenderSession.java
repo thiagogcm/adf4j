@@ -8,16 +8,18 @@ import dev.nthings.adf4j.internal.render.RenderEnvironment;
 import dev.nthings.adf4j.internal.render.RenderEvents;
 import dev.nthings.adf4j.internal.resource.ResourceResolver;
 import dev.nthings.adf4j.markdown.ConversionOptions;
+import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import dev.nthings.adf4j.markdown.MarkdownOptions;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
+import java.util.List;
 import java.util.function.Predicate;
 
 /// Per-render Markdown state wrapping the shared {@link RenderEnvironment} with Markdown policy,
-/// Markdown-valued hooks, and the escaping writer.
+/// custom extension renderers, and the escaping writer.
 record RenderSession(
     RenderEnvironment environment,
     MarkdownOptions markdown,
-    MarkdownHooks hooks,
+    List<ExtensionRenderer> extensionRenderers,
     MarkdownWriter writer) {
   private static final Predicate<AdfMark> OMITS_WITH_HTML =
       mark -> TextMarkRenderer.omitsVisual(mark, true);
@@ -28,7 +30,7 @@ record RenderSession(
     return new RenderSession(
         environment,
         options.markdown(),
-        new MarkdownHooks(options.resolvers(), environment.events().callbacks()),
+        options.extensionRenderers(),
         new MarkdownWriter(options.escapeParentheses()));
   }
 

@@ -88,21 +88,19 @@ class ExcerptMetadataTests {
   }
 
   @Test
-  void a_definition_converts_into_resolver_ready_markdown() {
-    // Documented recipe: index excerpts, render one standalone, answer includes elsewhere.
+  void a_definition_from_the_source_page_answers_includes_elsewhere() {
+    // Documented recipe: index excerpts, then answer includes from the index.
     var converter = AdfToMarkdown.create();
     var excerpt =
         converter.analyze(AdfJson.parse(SOURCE_PAGE_WITH_EXCERPT)).metadata().excerpts().getFirst();
-    var fragmentMarkdown = converter.convert(excerpt).body();
 
     var options =
         ConversionOptions.defaults()
             .withExcerptResolver(
-                reference ->
-                    "Known Issues".equals(reference.excerptName()) ? fragmentMarkdown : null);
+                request ->
+                    "Known Issues".equals(request.reference().excerptName()) ? excerpt : null);
     var result = AdfToMarkdown.with(options).convert(PAGE_WITH_INCLUDES);
 
-    assertThat(fragmentMarkdown).isEqualTo("shared \\*fragment\\*");
     assertThat(result.body())
         .isEqualTo(
             """

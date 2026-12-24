@@ -85,11 +85,10 @@ public final class ResourceResolver {
     return callbacks.call("PageTreeResolver", path, () -> resolver.resolve(request));
   }
 
-  /// Parsed excerpt AST blocks, or `null` when absent or declined. Answers are memoized per
+  /// The excerpt an include embeds, or `null` when absent or declined. Answers are memoized per
   /// render; a failed call is not, and each occurrence reports its own failure.
-  public @Nullable ExcerptDefinition excerptContent(
-      ExcerptIncludeReference reference, String path) {
-    var resolver = hooks.excerptContentResolver();
+  public @Nullable ExcerptDefinition excerpt(ExcerptIncludeReference reference, String path) {
+    var resolver = hooks.excerptResolver();
     if (resolver == null) {
       return null;
     }
@@ -98,7 +97,8 @@ public final class ResourceResolver {
       return cached.orElse(null);
     }
     var failuresBefore = callbacks.failureCount();
-    var answer = callbacks.call("ExcerptContentResolver", path, () -> resolver.resolve(reference));
+    var request = new Requests.Excerpt(reference, path);
+    var answer = callbacks.call("ExcerptResolver", path, () -> resolver.resolve(request));
     if (callbacks.failureCount() == failuresBefore) {
       excerpts.put(reference, Optional.ofNullable(answer));
     }
@@ -115,7 +115,7 @@ public final class ResourceResolver {
     if (expanding.contains(key) || expanding.size() >= MAX_EXCERPT_DEPTH) {
       return null;
     }
-    var excerpt = excerptContent(reference, path);
+    var excerpt = excerpt(reference, path);
     if (excerpt == null) {
       return null;
     }

@@ -378,30 +378,28 @@ class ResourceResolverTests {
     var reference = new ExcerptIncludeReference("Overview", "summary", Map.of());
     var definition = new ExcerptDefinition("summary", List.of(Adf.paragraph("Hello")));
 
-    assertThat(resolver(ResourceResolvers.defaults()).excerptContent(reference, "/content/0"))
-        .isNull();
+    assertThat(resolver(ResourceResolvers.defaults()).excerpt(reference, "/content/0")).isNull();
     assertThat(
-            resolver(ResourceResolvers.defaults().withExcerptContentResolver(req -> definition))
-                .excerptContent(reference, "/content/0"))
+            resolver(ResourceResolvers.defaults().withExcerptResolver(request -> definition))
+                .excerpt(reference, "/content/0"))
         .isSameAs(definition);
 
     var failing =
         resolver(
             ResourceResolvers.defaults()
-                .withExcerptContentResolver(
-                    req -> {
+                .withExcerptResolver(
+                    request -> {
                       throw new IllegalStateException("store down");
                     }));
-    assertThat(failing.excerptContent(reference, "/content/2")).isNull();
+    assertThat(failing.excerpt(reference, "/content/2")).isNull();
     assertThat(callbacks.reasonSince(0)).isEqualTo(UnresolvedResource.Reason.CALLBACK_FAILED);
     assertThat(failures)
         .singleElement()
         .satisfies(
             diagnostic -> {
-              assertThat(diagnostic.message())
-                  .isEqualTo("ExcerptContentResolver failed: store down");
+              assertThat(diagnostic.message()).isEqualTo("ExcerptResolver failed: store down");
               assertThat(diagnostic.path()).isEqualTo("/content/2");
-              assertThat(diagnostic.details()).containsEntry("callback", "ExcerptContentResolver");
+              assertThat(diagnostic.details()).containsEntry("callback", "ExcerptResolver");
             });
   }
 }

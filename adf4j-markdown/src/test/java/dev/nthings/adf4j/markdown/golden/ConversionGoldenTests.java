@@ -11,10 +11,10 @@ import dev.nthings.adf4j.ast.Adf;
 import dev.nthings.adf4j.ast.AdfExtension;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.ConversionOptions;
-import dev.nthings.adf4j.markdown.ExtensionOutput;
 import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.markdown.testing.TestResources;
+import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
@@ -78,10 +78,10 @@ class ConversionGoldenTests {
 
   private static ConversionOptions resolvers() {
     ExtensionRenderer dumpingRenderer =
-        extension ->
+        (extension, context) ->
             "x".equals(extension.extensionType())
-                ? ExtensionOutput.header(describe(ExtensionView.of(extension)))
-                : ExtensionOutput.defer();
+                ? describe(ExtensionView.of(extension)) + "\n\n" + context.renderBody()
+                : null;
     return ConversionOptions.defaults()
         .withFileResolver(
             request ->
@@ -90,7 +90,10 @@ class ConversionGoldenTests {
         .withPageLinkResolver(
             request -> "https://page.example/" + request.pageId() + request.fragment())
         .withPageTreeResolver(request -> List.of(PageTreeEntry.of(0, "Child").withPageId("1")))
-        .withExcerptResolver(reference -> "excerpt:" + reference.page())
+        .withExcerptResolver(
+            request ->
+                new ExcerptDefinition(
+                    null, List.of(Adf.paragraph("excerpt:" + request.reference().page()))))
         .withExtensionRenderers(List.of(dumpingRenderer))
         .withAttachments(
             List.of(AttachmentEntry.of("1").withTitle("a.pdf").withMediaType("application/pdf")));

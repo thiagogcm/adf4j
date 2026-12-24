@@ -3,7 +3,7 @@ package dev.nthings.adf4j.markdown;
 import dev.nthings.adf4j.markdown.internal.ConversionConfig;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.DocumentContext;
-import dev.nthings.adf4j.options.ExcerptContentResolver;
+import dev.nthings.adf4j.options.ExcerptResolver;
 import dev.nthings.adf4j.options.FileResolver;
 import dev.nthings.adf4j.options.PageLinkResolver;
 import dev.nthings.adf4j.options.PageTreeResolver;
@@ -148,20 +148,12 @@ public record ConversionOptions(
     return withResourceResolvers(resolvers.resources().withPageTreeResolver(value));
   }
 
-  public @Nullable ExcerptContentResolver excerptContentResolver() {
-    return resolvers.excerptContentResolver();
-  }
-
-  public ConversionOptions withExcerptContentResolver(@Nullable ExcerptContentResolver value) {
-    return withResourceResolvers(resolvers.resources().withExcerptContentResolver(value));
-  }
-
   public @Nullable ExcerptResolver excerptResolver() {
     return resolvers.excerptResolver();
   }
 
   public ConversionOptions withExcerptResolver(@Nullable ExcerptResolver value) {
-    return withResolvers(resolvers.withExcerptResolver(value));
+    return withResourceResolvers(resolvers.resources().withExcerptResolver(value));
   }
 
   public List<ExtensionRenderer> extensionRenderers() {
