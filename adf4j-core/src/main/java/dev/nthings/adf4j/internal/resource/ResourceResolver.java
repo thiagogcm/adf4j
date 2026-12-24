@@ -30,6 +30,9 @@ import org.jspecify.annotations.Nullable;
 public final class ResourceResolver {
   private static final int MAX_EXCERPT_DEPTH = 8;
 
+  // The depth limit alone lets a few pages that include each other expand exponentially.
+  private static final int MAX_NESTED_EXCERPTS = 1_000;
+
   /// Identifies an excerpt regardless of the including macro's parameters.
   private record ExcerptKey(String page, @Nullable String excerptName) {}
 
@@ -38,6 +41,7 @@ public final class ResourceResolver {
   private final Map<ExcerptIncludeReference, Optional<ExcerptDefinition>> excerpts =
       new HashMap<>();
   private final Set<ExcerptKey> expanding = new HashSet<>();
+  private int nestedExcerpts;
 
   public ResourceResolver(ResourceResolvers hooks, CallbackTracker callbacks) {
     this.hooks = Objects.requireNonNull(hooks, "hooks");
@@ -107,13 +111,15 @@ public final class ResourceResolver {
   }
 
   /// Resolves an excerpt's AST and renders it with `render`. Returns `null` without calling the
-  /// hook on a cycle or at the nesting limit, and when content is absent or declined; the
+  /// hook on a cycle or at a nesting limit, and when content is absent or declined; the
   /// renderer then uses its fallback. Empty content calls `render(List.of())` and suppresses the
   /// macro instead of leaving a placeholder.
   public <T> @Nullable T expandExcerpt(
       ExcerptIncludeReference reference, String path, Function<List<AdfBlock>, T> render) {
     var key = new ExcerptKey(reference.page(), reference.excerptName());
-    if (expanding.contains(key) || expanding.size() >= MAX_EXCERPT_DEPTH) {
+    if (expanding.contains(key)
+        || expanding.size() >= MAX_EXCERPT_DEPTH
+        || (!expanding.isEmpty() && ++nestedExcerpts > MAX_NESTED_EXCERPTS)) {
       return null;
     }
     var excerpt = excerpt(reference, path);

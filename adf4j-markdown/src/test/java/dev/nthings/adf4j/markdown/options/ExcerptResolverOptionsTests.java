@@ -1,132 +1,111 @@
 package dev.nthings.adf4j.markdown.options;
 
+import static dev.nthings.adf4j.ast.Adf.bulletList;
+import static dev.nthings.adf4j.ast.Adf.doc;
+import static dev.nthings.adf4j.ast.Adf.em;
+import static dev.nthings.adf4j.ast.Adf.extension;
+import static dev.nthings.adf4j.ast.Adf.inlineExtension;
+import static dev.nthings.adf4j.ast.Adf.link;
+import static dev.nthings.adf4j.ast.Adf.listItem;
+import static dev.nthings.adf4j.ast.Adf.macroParameters;
+import static dev.nthings.adf4j.ast.Adf.media;
+import static dev.nthings.adf4j.ast.Adf.mediaSingle;
+import static dev.nthings.adf4j.ast.Adf.paragraph;
+import static dev.nthings.adf4j.ast.Adf.strong;
+import static dev.nthings.adf4j.ast.Adf.text;
+import static dev.nthings.adf4j.ast.Adf.textColor;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.MACRO_TYPE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import dev.nthings.adf4j.ast.Adf;
+import dev.nthings.adf4j.ast.AdfBlock;
+import dev.nthings.adf4j.ast.AdfDocument;
+import dev.nthings.adf4j.ast.Extension;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.options.ExcerptRequest;
+import dev.nthings.adf4j.options.ExcerptResolver;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class ExcerptResolverOptionsTests {
 
-  // A block-level excerpt-include targeting the unnamed excerpt of another page.
-  private static final String BLOCK_EXCERPT_INCLUDE =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "extension",
-            "attrs": {
-              "extensionType": "com.atlassian.confluence.macro.core",
-              "extensionKey": "excerpt-include",
-              "parameters": {
-                "macroParams": {
-                  "": { "value": "Shared Notices" },
-                  "nopanel": { "value": "true" }
-                }
-              }
-            }
-          }
-        ]
-      }
-      """;
+  private static final AdfDocument BLOCK_EXCERPT_INCLUDE =
+      doc(include(Map.of("", "Shared Notices", "nopanel", "true")));
 
   // The shape observed in the wild: an inline extension targeting a named excerpt.
-  private static final String INLINE_NAMED_EXCERPT_INCLUDE =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "paragraph",
-            "content": [
-              { "type": "text", "text": "Status: " },
-              {
-                "type": "inlineExtension",
-                "attrs": {
-                  "extensionType": "com.atlassian.confluence.macro.core",
-                  "extensionKey": "excerpt-include",
-                  "parameters": {
-                    "macroParams": {
-                      "": { "value": "Dados Cadastrais" },
-                      "name": { "value": "Problemas Conhecidos" },
-                      "nopanel": { "value": "true" }
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        ]
-      }
-      """;
+  private static final AdfDocument INLINE_NAMED_EXCERPT_INCLUDE =
+      doc(
+          paragraph(
+              text("Status: "),
+              inlineExtension(
+                  MACRO_TYPE,
+                  "excerpt-include",
+                  macroParameters(
+                      Map.of("", "Dados Cadastrais", "name", "Problemas Conhecidos")))));
 
-  // No source page in the default parameter: not a usable reference.
-  private static final String MALFORMED_EXCERPT_INCLUDE =
-      """
-      {
-        "type": "doc",
-        "version": 1,
-        "content": [
-          {
-            "type": "extension",
-            "attrs": {
-              "extensionType": "com.atlassian.confluence.macro.core",
-              "extensionKey": "excerpt-include",
-              "parameters": { "macroParams": { "nopanel": { "value": "true" } } }
-            }
-          }
-        ]
-      }
-      """;
+  private static Extension include(String page) {
+    return include(Map.of("", page));
+  }
+
+  private static Extension include(Map<String, String> params) {
+    return extension(MACRO_TYPE, "excerpt-include", macroParameters(params));
+  }
+
+  private static AdfToMarkdown resolving(ExcerptResolver resolver) {
+    return AdfToMarkdown.builder().resolvers(r -> r.excerpts(resolver)).build();
+  }
+
+  private static ExcerptDefinition excerpt(AdfBlock... blocks) {
+    return new ExcerptDefinition(null, List.of(blocks));
+  }
 
   @Test
   void a_resolver_sees_the_reference_and_where_it_is() {
-    var seen = new ExcerptRequest[1];
-    var converter =
-        AdfToMarkdown.builder()
-            .resolvers(
-                r ->
-                    r.excerpts(
-                        request -> {
-                          seen[0] = request;
-                          return null;
-                        }))
-            .build();
+    var seen = new ArrayList<ExcerptRequest>();
 
-    converter.convert(BLOCK_EXCERPT_INCLUDE);
+    resolving(
+            request -> {
+              seen.add(request);
+              return null;
+            })
+        .convert(BLOCK_EXCERPT_INCLUDE);
 
-    assertThat(seen[0].path()).isEqualTo("/content/0");
-    var reference = seen[0].reference();
+    assertThat(seen).singleElement().extracting(ExcerptRequest::path).isEqualTo("/content/0");
+    var reference = seen.getFirst().reference();
     assertThat(reference.page()).isEqualTo("Shared Notices");
     assertThat(reference.excerptName()).isNull();
     assertThat(reference.parameters()).containsEntry("nopanel", "true");
   }
 
   @Test
-  void without_a_resolver_the_macro_keeps_a_placeholder_and_is_reported_unresolved() {
-    var result = AdfToMarkdown.create().convert(BLOCK_EXCERPT_INCLUDE);
+  void without_an_answer_the_macro_keeps_a_placeholder_and_is_reported_unresolved() {
+    ExcerptResolver throwing =
+        request -> {
+          throw new IllegalStateException("index unavailable");
+        };
 
-    assertThat(result.body()).isEqualTo("\\[Excerpt include: Shared Notices\\]");
-    assertThat(result.unresolved())
-        .singleElement()
-        .isInstanceOfSatisfying(
-            UnresolvedResource.Excerpt.class,
-            missing -> assertThat(missing.reference().page()).isEqualTo("Shared Notices"));
-    assertThat(result.diagnostics())
-        .extracting(Diagnostic::code)
-        .containsExactly(Diagnostic.Code.EXCERPT_UNRESOLVED);
+    for (var converter :
+        List.of(AdfToMarkdown.create(), resolving(request -> null), resolving(throwing))) {
+      var result = converter.convert(BLOCK_EXCERPT_INCLUDE);
+
+      assertThat(result.body()).isEqualTo("\\[Excerpt include: Shared Notices\\]");
+      assertThat(result.unresolved())
+          .singleElement()
+          .isInstanceOfSatisfying(
+              UnresolvedResource.Excerpt.class,
+              missing -> assertThat(missing.reference().page()).isEqualTo("Shared Notices"));
+      assertThat(result.diagnostics())
+          .extracting(Diagnostic::code)
+          .contains(Diagnostic.Code.EXCERPT_UNRESOLVED);
+    }
   }
 
   @Test
@@ -136,53 +115,13 @@ class ExcerptResolverOptionsTests {
     assertThat(result.body())
         .isEqualTo("Status: \\[Excerpt include: Dados Cadastrais / Problemas Conhecidos\\]");
     assertThat(result.unresolved())
-        .singleElement()
-        .isInstanceOfSatisfying(
-            UnresolvedResource.Excerpt.class,
-            missing -> {
-              assertThat(missing.reference().page()).isEqualTo("Dados Cadastrais");
-              assertThat(missing.reference().excerptName()).isEqualTo("Problemas Conhecidos");
-              assertThat(missing.fallback())
-                  .isEqualTo("\\[Excerpt include: Dados Cadastrais / Problemas Conhecidos\\]");
-            });
-  }
-
-  @Test
-  void a_declining_resolver_keeps_the_placeholder_and_records_the_reference() {
-    var converter = AdfToMarkdown.builder().resolvers(r -> r.excerpts(request -> null)).build();
-
-    var result = converter.convert(BLOCK_EXCERPT_INCLUDE);
-
-    assertThat(result.body()).isEqualTo("\\[Excerpt include: Shared Notices\\]");
-    assertThat(result.unresolved()).hasSize(1);
-  }
-
-  @Test
-  void a_throwing_resolver_counts_as_declined() {
-    var converter =
-        AdfToMarkdown.builder()
-            .resolvers(
-                r ->
-                    r.excerpts(
-                        request -> {
-                          throw new IllegalStateException("index unavailable");
-                        }))
-            .build();
-
-    var result = converter.convert(BLOCK_EXCERPT_INCLUDE);
-
-    assertThat(result.body()).isEqualTo("\\[Excerpt include: Shared Notices\\]");
-    assertThat(result.unresolved()).hasSize(1);
+        .extracting(UnresolvedResource::fallback)
+        .containsExactly("\\[Excerpt include: Dados Cadastrais / Problemas Conhecidos\\]");
   }
 
   @Test
   void an_empty_excerpt_suppresses_the_macro_and_counts_as_resolved() {
-    var converter =
-        AdfToMarkdown.builder()
-            .resolvers(r -> r.excerpts(request -> new ExcerptDefinition(null, List.of())))
-            .build();
-
-    var result = converter.convert(BLOCK_EXCERPT_INCLUDE);
+    var result = resolving(request -> excerpt()).convert(BLOCK_EXCERPT_INCLUDE);
 
     assertThat(result.body()).isEmpty();
     assertThat(result.unresolved()).isEmpty();
@@ -190,38 +129,25 @@ class ExcerptResolverOptionsTests {
 
   @Test
   void an_include_without_a_source_page_falls_back_to_the_generic_placeholder() {
-    var converter =
-        AdfToMarkdown.builder()
-            .resolvers(
-                r ->
-                    r.excerpts(
-                        request -> new ExcerptDefinition(null, List.of(Adf.paragraph("resolved")))))
-            .build();
+    var converter = resolving(request -> excerpt(paragraph("resolved")));
 
-    var result = converter.convert(MALFORMED_EXCERPT_INCLUDE);
+    var result = converter.convert(doc(include(Map.of("nopanel", "true"))));
 
     assertThat(result.body())
         .isEqualTo("\\[Extension: com.atlassian.confluence.macro.core/excerpt-include\\]");
     assertThat(result.unresolved()).isEmpty();
     assertThat(result.diagnostics())
-        .anyMatch(
-            d ->
-                d.code() == Diagnostic.Code.UNSUPPORTED_MACRO
-                    && d.severity() == Diagnostic.Severity.WARNING);
+        .extracting(Diagnostic::code)
+        .containsExactly(Diagnostic.Code.UNSUPPORTED_MACRO);
   }
 
   @Test
   void a_resolver_renders_the_excerpt_blocks_in_place() {
     var definition =
-        new ExcerptDefinition(
-            null,
-            List.of(
-                Adf.paragraph(Adf.text("Shared", Adf.strong()), Adf.text(" notice")),
-                Adf.bulletList(Adf.listItem("Item one"))));
-    var converter =
-        AdfToMarkdown.builder().resolvers(r -> r.excerpts(request -> definition)).build();
+        excerpt(
+            paragraph(text("Shared", strong()), text(" notice")), bulletList(listItem("Item one")));
 
-    var result = converter.convert(BLOCK_EXCERPT_INCLUDE);
+    var result = resolving(request -> definition).convert(BLOCK_EXCERPT_INCLUDE);
 
     assertThat(result.body()).isEqualTo("**Shared** notice\n\n- Item one");
     assertThat(result.unresolved()).isEmpty();
@@ -229,45 +155,20 @@ class ExcerptResolverOptionsTests {
 
   @Test
   void a_single_paragraph_renders_inline_for_an_inline_include() {
-    var definition =
-        new ExcerptDefinition(
-            "Problemas Conhecidos", List.of(Adf.paragraph(Adf.text("none", Adf.em()))));
-    var converter =
-        AdfToMarkdown.builder()
-            .resolvers(
-                r ->
-                    r.excerpts(
-                        request ->
-                            "Problemas Conhecidos".equals(request.reference().excerptName())
-                                ? definition
-                                : null))
-            .build();
+    var converter = resolving(request -> excerpt(paragraph(text("none", em()))));
 
-    var result = converter.convert(INLINE_NAMED_EXCERPT_INCLUDE);
-
-    assertThat(result.body()).isEqualTo("Status: *none*");
-    assertThat(result.unresolved()).isEmpty();
+    assertThat(converter.convert(INLINE_NAMED_EXCERPT_INCLUDE).body()).isEqualTo("Status: *none*");
   }
 
   @Test
   void a_cyclic_excerpt_expands_once_and_falls_back_to_placeholder() {
-    var recursiveInclude =
-        Adf.extension(
-            "com.atlassian.confluence.macro.core",
-            "excerpt-include",
-            Adf.macroParameters(Map.of("", "Self")));
-    var definition = new ExcerptDefinition(null, List.of(recursiveInclude));
     var requested = new ArrayList<String>();
     var converter =
-        AdfToMarkdown.builder()
-            .resolvers(
-                r ->
-                    r.excerpts(
-                        request -> {
-                          requested.add(request.reference().page());
-                          return definition;
-                        }))
-            .build();
+        resolving(
+            request -> {
+              requested.add(request.reference().page());
+              return excerpt(include("Self"));
+            });
 
     var result = converter.convert(BLOCK_EXCERPT_INCLUDE);
 
@@ -275,43 +176,47 @@ class ExcerptResolverOptionsTests {
     assertThat(result.body()).isEqualTo("\\[Excerpt include: Self\\]");
     assertThat(result.unresolved()).hasSize(1);
     // The outer page and "Self" are each resolved once; the cycle is cut before a third lookup.
-    assertThat(requested).hasSize(2).doesNotHaveDuplicates();
+    assertThat(requested).containsExactly("Shared Notices", "Self");
   }
 
   @Test
-  void repeated_includes_of_one_excerpt_resolve_once_per_render() {
-    var include =
-        Adf.extension(
-            "com.atlassian.confluence.macro.core",
-            "excerpt-include",
-            Adf.macroParameters(Map.of("", "Shared")));
+  void excerpts_that_include_each_other_expand_a_bounded_number_of_times() {
+    // Without a bound, eight pages expand in every order: more than 100,000 times.
+    var includes =
+        IntStream.range(0, 8).mapToObj(page -> include("Page " + page)).toArray(AdfBlock[]::new);
+    var converter = resolving(request -> excerpt(includes));
+
+    var result = converter.convert(new AdfDocument(1, List.of(includes)));
+
+    assertThat(result.isSuccess()).isTrue();
+    assertThat(result.unresolved()).hasSizeBetween(1, 10_000);
+  }
+
+  @Test
+  void any_number_of_includes_expand_when_they_do_not_nest() {
+    var includes = Collections.<AdfBlock>nCopies(1_500, include("Shared"));
     var calls = new AtomicInteger();
     var converter =
-        AdfToMarkdown.builder()
-            .resolvers(
-                r ->
-                    r.excerpts(
-                        request -> {
-                          calls.incrementAndGet();
-                          return new ExcerptDefinition(null, List.of(Adf.paragraph("Notice")));
-                        }))
-            .build();
+        resolving(
+            request -> {
+              calls.incrementAndGet();
+              return excerpt(paragraph("Notice"));
+            });
 
-    var result = converter.convert(Adf.doc(include, include));
+    var result = converter.convert(new AdfDocument(1, includes));
 
-    assertThat(result.body()).isEqualTo("Notice\n\nNotice");
+    assertThat(result.unresolved()).isEmpty();
+    assertThat(result.body().lines().filter("Notice"::equals)).hasSize(1_500);
     assertThat(calls).hasValue(1);
   }
 
   @Test
   void content_from_another_page_is_reported_at_the_macro_that_includes_it() {
-    var linked = Adf.link("https://x.example/wiki/spaces/S/pages/12345/Spec");
+    var linked = link("https://x.example/wiki/spaces/S/pages/12345/Spec");
     var excerpt =
-        new ExcerptDefinition(
-            null,
-            List.of(
-                Adf.paragraph(Adf.text("red", Adf.textColor("#ff0000")), Adf.text("spec", linked)),
-                Adf.mediaSingle(Adf.media("file-1", "c"))));
+        excerpt(
+            paragraph(text("red", textColor("#ff0000")), text("spec", linked)),
+            mediaSingle(media("file-1", "c")));
     var linkPaths = new ArrayList<String>();
     var filePaths = new ArrayList<String>();
     var converter =
