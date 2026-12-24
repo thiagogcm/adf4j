@@ -43,6 +43,7 @@
         <module>adf4j-markdown</module>
         <module>adf4j-validation</module>
         <module>adf4j-cli</module>
+        <module>adf4j-integration-tests</module>
     </modules>
 
     <profiles>
