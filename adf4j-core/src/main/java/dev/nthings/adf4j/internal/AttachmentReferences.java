@@ -108,14 +108,7 @@ public final class AttachmentReferences {
           ? null
           : new AttachmentReferenceRecord(fileId, name, inferMediaType(name), null);
     }
-    var title = entry.title();
-    return title != null && !title.isBlank()
-        ? AttachmentReferenceRecord.of(entry)
-        : new AttachmentReferenceRecord(
-            entry.fileId(),
-            name,
-            Strings.firstNonBlank(entry.mediaType(), inferMediaType(name)),
-            entry.downloadUrl());
+    return AttachmentReferenceRecord.of(entry, name);
   }
 
   public static @Nullable String fileName(@Nullable String urlOrPath) {

@@ -277,7 +277,7 @@ warnings: false
 unresolved: []
 pages: []
 links: [http://kept]
-mentions: [MentionReference{id=1, text=}]
+mentions: [MentionReference{id=1, text=null}]
 attachments: [AttachmentReferenceRecord{fileId=1, title=a.pdf, mediaType=application/pdf, downloadUrl=null}]
 pageTrees: []
 excerptIncludes: []

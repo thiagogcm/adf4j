@@ -11,7 +11,17 @@ public record AttachmentReferenceRecord(
 
   /// A reference to a file as the inventory describes it.
   public static AttachmentReferenceRecord of(AttachmentEntry entry) {
+    return of(entry, null);
+  }
+
+  /// A reference to a file as the inventory describes it. `name` is what the document calls it,
+  /// for an entry without a title.
+  static AttachmentReferenceRecord of(AttachmentEntry entry, @Nullable String name) {
+    var title = Strings.firstNonBlank(entry.title(), name);
     return new AttachmentReferenceRecord(
-        entry.fileId(), entry.title(), entry.mediaType(), entry.downloadUrl());
+        entry.fileId(),
+        title,
+        Strings.firstNonBlank(entry.mediaType(), AttachmentReferences.inferMediaType(title)),
+        entry.downloadUrl());
   }
 }
