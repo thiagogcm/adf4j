@@ -500,6 +500,42 @@ A record keeps its node's complete `attrs`, `content`, and `marks`, so `AdfJson.
 
 Typed accessors also hide off-schema children: `MediaSingle.media()` and `captions()`, `MediaGroup.items()`, and `TaskList.items()`, which returns `List<TaskListContent>` because it holds task items and nested task lists. `AdfMedia`, `AdfCard`, and `AdfExtension` carry the accessors shared across node types, and `AdfUnknown` covers `UnknownBlock`, `UnknownInline`, and `UnknownMark`, with `type()`, `attrs()`, and `rawJson()`.
 
+### Finding nodes
+
+`walk()` streams a node and everything below it, in document order:
+
+```java
+List<Heading> headings =
+    doc.walk().filter(Heading.class::isInstance).map(Heading.class::cast).toList();
+```
+
+`nodeAt(pointer)` returns the node at a JSON Pointer, such as the `path()` of a diagnostic, or `null` when the document has no node there. A pointer to an attribute or a mark returns the node that has it:
+
+```java
+for (var diagnostic : result.diagnostics()) {
+    AdfNode node = doc.nodeAt(diagnostic.path());
+}
+```
+
+The children of an unknown node stay in its raw JSON. `walk()` doesn't visit them, and `nodeAt` answers with the unknown node.
+
+### Changing a parsed document
+
+`rewrite(mapper)` returns a copy in which the mapper has answered for every node below the root. Return the same node to keep it, another node to replace it, or `null` to remove it:
+
+```java
+AdfDocument published = doc.rewrite(node -> switch (node) {
+    case Placeholder p -> null;
+    case Heading h when h.level() == 1 ->
+        new Heading(h.attrs().with("level", 2), h.content(), h.marks());
+    default -> node;
+});
+```
+
+The mapper sees children before their parent, so a parent arrives with its new children and can go too if nothing is left in it. A block can only be replaced by a block and an inline by an inline. Anything else throws `IllegalArgumentException`.
+
+To add blocks at the end, use [`append`](#building-documents). Both fill in the `localId`s that new tasks and decisions need.
+
 ## Building documents
 
 `dev.nthings.adf4j.ast.Adf` builds documents in code. Its factories return the same immutable records the parser produces, so a built document works with `AdfJson.write`, `AdfToMarkdown`, and everything else that takes an `AdfDocument`.
