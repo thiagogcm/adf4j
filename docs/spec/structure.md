@@ -1,4 +1,4 @@
-# Atlassian Document Format — Structure
+# Atlassian Document Format: structure
 
 Source: <https://developer.atlassian.com/cloud/jira/platform/apis/document/structure/>
 Fetched: 2026-05-25
@@ -15,9 +15,9 @@ ADF documents are JSON objects validated against a schema available at `http://g
 
 ADF documents use a hierarchical node system:
 
-- **Nodes** — hierarchical elements that compose the document
-- **Marks** — text formatting and embellishment applied to nodes
-- **Ordering** — documents follow a single sequential path through content
+- **Nodes**: hierarchical elements that compose the document
+- **Marks**: text formatting and embellishment applied to nodes
+- **Ordering**: documents follow a single sequential path through content
 
 ### Example
 
@@ -62,7 +62,7 @@ Renders as: "Hello **world**"
 
 ### Root
 
-- `doc` — required container starting every document
+- `doc`: required container starting every document
 
 ### Top-level block nodes
 

@@ -66,6 +66,9 @@ Authoring factories reject out-of-range heading/indentation levels, border sizes
 | `withDocumentTitle`, `withAttachments` | `withTitle`, `withAttachments` on `DocumentContext` |
 
 ```java
+import dev.nthings.adf4j.markdown.TableFallback;
+import dev.nthings.adf4j.options.UnknownNodePolicy;
+
 AdfToMarkdown.builder()
     .unknownNodes(UnknownNodePolicy.SKIP)
     .markdown(m -> m.tableFallback(TableFallback.HTML))
