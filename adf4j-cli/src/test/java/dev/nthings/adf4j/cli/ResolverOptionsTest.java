@@ -54,25 +54,6 @@ class ResolverOptionsTest {
   }
 
   @Test
-  void templateValueIsPercentEncodedToDefuseTraversal() {
-    var doc = MEDIA_DOC.replace("\"FILE_ID\"", "\"../escape\"");
-    var result = convert(doc, "--media-url", "https://cdn/{collection}/{id}");
-    assertThat(result.out())
-        .isEqualTo("[..%2Fescape](https://cdn/col/..%2Fescape)"); // '/' is encoded
-    assertThat(result.out()).isEqualTo("[..%2Fescape](https://cdn/col/..%2Fescape)");
-  }
-
-  @Test
-  void templateValueEncodesSupplementaryCharactersAsUtf8() {
-    var doc = MEDIA_DOC.replace("\"FILE_ID\"", "\"\\uD83D\\uDE00\""); // 😀 (U+1F600)
-    var result = convert(doc, "--media-url", "https://cdn/{collection}/{id}");
-    assertThat(result.out())
-        .isEqualTo("[%F0%9F%98%80](https://cdn/col/%F0%9F%98%80)"); // the code point's UTF-8 bytes
-    assertThat(result.out())
-        .isEqualTo("[%F0%9F%98%80](https://cdn/col/%F0%9F%98%80)"); // not two replacement '?' bytes
-  }
-
-  @Test
   void mediaAndAttachmentFlagsAnswerOnlyForTheirOwnKindOfFile() {
     var doc =
         """

@@ -25,7 +25,7 @@ const adf4j = await loadAdf4j({
   wasmUrl: new URL('adf4j-wasm.js.wasm', targetDir),
 });
 
-console.error(`adf4j wasm v${adf4j.version()} — converting ${inputPath}`);
+console.error(`adf4j wasm v${adf4j.version()}: converting ${inputPath}`);
 const result = adf4j.convert(adfJson);
 
 if (!result.ok) {

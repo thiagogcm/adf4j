@@ -70,7 +70,7 @@ Confirm:
 - `main` is green.
 - User-facing commits follow Conventional Commits for release notes.
 - The current POM version is the expected `X.Y.Z-SNAPSHOT`.
-- The docs match the released behavior. The build checks their Java and JSON examples, but not the CLI and JavaScript ones.
+- The docs match the released behavior. The build checks their Java, JSON, and CLI examples, but not the JavaScript ones.
 - Conversion, CLI, WASM, parser, URL, macro, and HTML-rendering changes have focused tests.
 
 Useful local checks (recipes from the [`justfile`](justfile), the same ones CI runs):
