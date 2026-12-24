@@ -58,9 +58,11 @@ final class TextMarkRenderer {
     private static final Style PLAIN = new Style(false, Map.of(), null);
   }
 
+  private TextMarkRenderer() {}
+
   // Inside-out: format marks (canonical order), visual <span>, then the link outermost.
   // `context` sits at the node carrying `marks`.
-  String applyMarks(String value, List<AdfMark> marks, RenderContext context) {
+  static String applyMarks(String value, List<AdfMark> marks, RenderContext context) {
     if (marks.isEmpty()) {
       return value;
     }
@@ -166,7 +168,7 @@ final class TextMarkRenderer {
         session.resources().linkedPageId(href, link.attrs()));
   }
 
-  private String applyEffects(String value, Collection<MarkEffect> effects) {
+  private static String applyEffects(String value, Collection<MarkEffect> effects) {
     var rendered = value;
     var declarations = new ArrayList<String>();
     for (var effect : effects) {
@@ -185,7 +187,7 @@ final class TextMarkRenderer {
 
   // A PageLinkResolver rewrites the destination only; the visible label is untouched (the href
   // when the text is blank).
-  private String applyLink(
+  private static String applyLink(
       String rendered, LinkTarget link, String linkPath, RenderContext context) {
     var session = context.session();
     var label = rendered.isBlank() ? session.writer().text(link.href(), false) : rendered;
@@ -210,7 +212,7 @@ final class TextMarkRenderer {
   }
 
   // <div align> for center/end alignment, when htmlVisualMarks is on.
-  String alignmentWrap(String body, List<AdfMark> marks, RenderContext context) {
+  static String alignmentWrap(String body, List<AdfMark> marks, RenderContext context) {
     if (!context.session().markdown().htmlVisualMarks() || body.isBlank()) {
       return body;
     }
@@ -234,7 +236,7 @@ final class TextMarkRenderer {
   }
 
   // NBSP run for the first indenting Indentation mark (level clamped to 6), else "".
-  String indentationPrefix(List<AdfMark> marks) {
+  static String indentationPrefix(List<AdfMark> marks) {
     for (var mark : marks) {
       if (mark instanceof Indentation indentation && indentation.level() > 0) {
         return INDENT_UNIT.repeat(Math.min(indentation.level(), 6));
@@ -244,7 +246,7 @@ final class TextMarkRenderer {
   }
 
   // The non-whitespace core is wrapped; surrounding whitespace stays outside. Blank is unchanged.
-  private String wrap(String value, String open, String close) {
+  private static String wrap(String value, String open, String close) {
     if (value.isBlank()) {
       return value;
     }

@@ -3,11 +3,9 @@ package dev.nthings.adf4j.markdown.internal;
 import static java.util.Objects.requireNonNullElse;
 
 import dev.nthings.adf4j.ast.AdfExtension;
-import dev.nthings.adf4j.ast.BodiedExtension;
-import dev.nthings.adf4j.ast.MultiBodiedExtension;
-import dev.nthings.adf4j.internal.analyze.ConfluenceMacro;
 import dev.nthings.adf4j.internal.resource.ResourceResolvers;
 import dev.nthings.adf4j.markdown.ExtensionContext;
+import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeMacro;
 import dev.nthings.adf4j.options.FileRequest;
 import dev.nthings.adf4j.options.PageLinkRequest;
@@ -54,7 +52,7 @@ public record ConfiguredResolvers(
         null);
   }
 
-  /// The callbacks that insert Markdown: the extensions, and the excerpts after them.
+  /// The callbacks that insert Markdown: the extensions and the excerpts.
   public ExtensionRenderers extensionRenderers() {
     return new ExtensionRenderers(
         extensions.isEmpty() ? List.of() : List.of(this::extension),
@@ -118,13 +116,7 @@ public record ConfiguredResolvers(
     return null;
   }
 
-  private @Nullable String excerpt(AdfExtension node, ExtensionContext context) {
-    // A macro with a body never expands, so its body still renders.
-    if (node instanceof BodiedExtension
-        || node instanceof MultiBodiedExtension
-        || !(ConfluenceMacro.of(node) instanceof ConfluenceMacro.ExcerptInclude(var reference))) {
-      return null;
-    }
+  private @Nullable String excerpt(ExcerptIncludeReference reference) {
     for (var excerpt : excerpts) {
       if (excerpt.page().equals(reference.page())
           && Objects.equals(excerpt.name(), reference.excerptName())) {

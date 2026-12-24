@@ -82,6 +82,38 @@ class HeadingOutlineOracleTests {
     assertThat(result.metadata().headings()).extracting("text").containsExactly("[Extension: x/y]");
   }
 
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "viewpdf         | {\"name\":\"a.pdf\"}       | ## \\[PDF: a.pdf\\]        | PDF: a.pdf",
+        "iframe          | {\"src\":\"https://e.com\"} | ## [Embedded content](https://e.com) | Embedded content",
+        "excerpt-include | {\"\":\"P\",\"name\":\"N\"} | ## \\[Excerpt include: P / N\\] | [Excerpt include: P / N]",
+        "chart           | {\"title\":\"Visits\"}     | ## \\[Chart: Visits\\]     | [Chart: Visits]",
+      })
+  void a_macro_heading_is_in_the_outline_with_the_label_it_shows(
+      String key, String params, String expectedLine, String expectedText) {
+    var result = CONVERTER.convert(doc(heading(2, macro("inlineExtension", key, params))));
+
+    assertThat(result.body()).isEqualTo(expectedLine);
+    assertThat(result.metadata().headings()).extracting("text").containsExactly(expectedText);
+  }
+
+  @Test
+  void an_image_macro_in_a_heading_stays_apart_from_the_text_as_in_the_outline() {
+    var image =
+        atom(
+            "inlineExtension",
+            "{\"extensionType\":\"com.atlassian.confluence.migration\","
+                + "\"extensionKey\":\"inline-media-image\","
+                + "\"parameters\":{\"id\":\"f\",\"alt\":\"Logo\"}}");
+
+    var result = CONVERTER.convert(doc(heading(2, image, text("Title"))));
+
+    assertThat(result.body()).isEqualTo("## ![Logo](media:f) Title");
+    assertThat(result.metadata().headings()).extracting("text").containsExactly("Logo Title");
+  }
+
   @Test
   void a_media_image_macro_heading_is_in_the_outline_with_its_alt() {
     var image =

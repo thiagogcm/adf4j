@@ -3,6 +3,7 @@ package dev.nthings.adf4j.internal.analyze;
 import dev.nthings.adf4j.ast.AdfExtension;
 import dev.nthings.adf4j.ast.Attributes;
 import dev.nthings.adf4j.ast.Media;
+import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeMacro;
@@ -13,7 +14,8 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /// Meaning of an extension node, from its type, key, and parameters. The one place macro
-/// parameters are normalized. Render and metadata use different subsets; render checks custom
+/// parameters are normalized. A `label` is what the macro shows without its data, unescaped, and
+/// heading slugs use it too. Render and metadata use different subsets; render checks custom
 /// renderers before classifying.
 public sealed interface ConfluenceMacro {
 
@@ -21,7 +23,11 @@ public sealed interface ConfluenceMacro {
   record InlineMediaImage(Media media) implements ConfluenceMacro {}
 
   /// The modern chart app (`com.atlassian.chart`), with any key.
-  record Chart(@Nullable String title) implements ConfluenceMacro {}
+  record Chart(@Nullable String title) implements ConfluenceMacro {
+    public String label() {
+      return AdfText.labelled("Chart", title);
+    }
+  }
 
   record PageTree(PageTreeReference reference) implements ConfluenceMacro {}
 
@@ -31,16 +37,32 @@ public sealed interface ConfluenceMacro {
   record Anchor(@Nullable String id) implements ConfluenceMacro {}
 
   /// The `iframe` macro; `src` is non-blank, or `null` when the macro carries none.
-  record Iframe(@Nullable String src) implements ConfluenceMacro {}
+  record Iframe(@Nullable String src) implements ConfluenceMacro {
+    public static final String LABEL = "Embedded content";
+  }
 
   /// The `viewpdf` macro. The file id and name it carries are each non-blank or `null`.
-  record ViewPdf(@Nullable String fileId, @Nullable String name) implements ConfluenceMacro {}
+  record ViewPdf(@Nullable String fileId, @Nullable String name) implements ConfluenceMacro {
+    public String label() {
+      return AdfText.labelled("PDF", name);
+    }
+  }
 
   /// Legacy `chart` or `chart:*`, whose data table is its body. Without a body the data is lost.
-  record LegacyChart(@Nullable String title) implements ConfluenceMacro {}
+  record LegacyChart(@Nullable String title) implements ConfluenceMacro {
+    public String label() {
+      return AdfText.labelled("Chart", title);
+    }
+  }
 
   /// The `excerpt-include` macro with a source page.
-  record ExcerptInclude(ExcerptIncludeReference reference) implements ConfluenceMacro {}
+  record ExcerptInclude(ExcerptIncludeReference reference) implements ConfluenceMacro {
+    public String label() {
+      var name = reference.excerptName();
+      var page = reference.page();
+      return "Excerpt include: " + (name == null ? page : page + " / " + name);
+    }
+  }
 
   record Attachments() implements ConfluenceMacro {}
 

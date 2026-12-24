@@ -15,26 +15,20 @@ import java.util.List;
 
 final class MediaRenderer {
 
-  private final TextMarkRenderer markRenderer;
-  private final BlockRenderer blockRenderer;
+  private MediaRenderer() {}
 
-  MediaRenderer(TextMarkRenderer markRenderer, BlockRenderer blockRenderer) {
-    this.markRenderer = markRenderer;
-    this.blockRenderer = blockRenderer;
-  }
-
-  String renderMediaSingle(MediaSingle node, RenderContext context) {
+  static String renderMediaSingle(MediaSingle node, RenderContext context) {
     // A link can't span the blank line between images, so each wrapper covers one image.
     var blocks = new ArrayList<String>();
     var captions = new ArrayList<String>();
     for (var child : context.children(node, AdfBlock.class)) {
       switch (child.node()) {
         case Media media -> {
-          var image = blockRenderer.renderBlock(media, context.at(child));
-          blocks.add(markRenderer.applyMarks(image, node.marks(), context));
+          var image = BlockRenderer.renderBlock(media, context.at(child));
+          blocks.add(TextMarkRenderer.applyMarks(image, node.marks(), context));
         }
         case Caption caption ->
-            captions.add(blockRenderer.renderCaption(caption, context.at(child)));
+            captions.add(BlockRenderer.renderCaption(caption, context.at(child)));
         default -> context.reportDropped(child, node);
       }
     }
@@ -42,21 +36,21 @@ final class MediaRenderer {
     return String.join("\n\n", blocks);
   }
 
-  String renderMediaGroup(MediaGroup node, RenderContext context) {
+  static String renderMediaGroup(MediaGroup node, RenderContext context) {
     // Single newline: one visual cluster.
     return String.join(
         "\n",
         context.children(node, Media.class).stream()
-            .map(media -> blockRenderer.renderBlock(media.node(), context.at(media)))
+            .map(media -> BlockRenderer.renderBlock(media.node(), context.at(media)))
             .toList());
   }
 
-  String renderMedia(AdfMedia node, RenderContext context) {
+  static String renderMedia(AdfMedia node, RenderContext context) {
     var rendered = renderEmbedOrLink(node, context);
-    return markRenderer.applyMarks(rendered, node.marks(), context);
+    return TextMarkRenderer.applyMarks(rendered, node.marks(), context);
   }
 
-  private String renderEmbedOrLink(AdfMedia media, RenderContext context) {
+  private static String renderEmbedOrLink(AdfMedia media, RenderContext context) {
     var session = context.session();
     var attachment = session.attachments().byFileId(media.id());
     var placeholder = placeholder(media);
@@ -106,7 +100,7 @@ final class MediaRenderer {
   }
 
   // Synthetic media:collection/id reference; "media" when the id is absent.
-  private String placeholder(AdfMedia media) {
+  private static String placeholder(AdfMedia media) {
     var id = media.id();
     if (id == null || id.isBlank()) {
       return "media";

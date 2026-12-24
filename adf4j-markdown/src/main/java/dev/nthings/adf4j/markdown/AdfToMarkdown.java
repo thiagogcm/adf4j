@@ -39,8 +39,6 @@ import org.jspecify.annotations.Nullable;
 /// Bad input never throws. A failed result holds the error diagnostics, and its
 /// {@link MarkdownResult#requireSuccess} throws them. The caller keeps callbacks thread-safe.
 public final class AdfToMarkdown {
-  private static final MarkdownAdfRenderer RENDERER = MarkdownAdfRenderer.createDefault();
-
   private final UnknownNodePolicy unknownNodes;
   private final MarkdownOptions markdown;
   private final ResourceResolvers resolvers;
@@ -52,7 +50,7 @@ public final class AdfToMarkdown {
     this.markdown = builder.markdown;
     this.resolvers = builder.resolvers;
     this.extensions = builder.extensions;
-    this.renderer = RENDERER.forOptions(markdown, extensions);
+    this.renderer = MarkdownAdfRenderer.forOptions(markdown, extensions);
   }
 
   /// A converter with the default options and no resolvers.

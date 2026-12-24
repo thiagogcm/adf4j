@@ -21,19 +21,13 @@ import org.jspecify.annotations.Nullable;
 
 final class ListRenderer {
 
-  private final BlockRenderer blockRenderer;
-  private final InlineRenderer inlineRenderer;
+  private ListRenderer() {}
 
-  ListRenderer(BlockRenderer blockRenderer, InlineRenderer inlineRenderer) {
-    this.blockRenderer = blockRenderer;
-    this.inlineRenderer = inlineRenderer;
-  }
-
-  String renderTaskList(TaskList node, RenderContext context) {
+  static String renderTaskList(TaskList node, RenderContext context) {
     var items = new ArrayList<String>();
     var previousWasNested = false;
     for (var item : context.children(node, TaskListContent.class)) {
-      var rendered = blockRenderer.renderBlock(item.node(), context.at(item));
+      var rendered = BlockRenderer.renderBlock(item.node(), context.at(item));
       if (rendered.isEmpty()) {
         continue;
       }
@@ -47,24 +41,25 @@ final class ListRenderer {
     return String.join("\n", items);
   }
 
-  String renderTaskItem(TaskItem node, RenderContext context) {
+  static String renderTaskItem(TaskItem node, RenderContext context) {
     return textItem(checkbox(node.state()), node, context);
   }
 
-  String renderBlockTaskItem(BlockTaskItem node, RenderContext context) {
+  static String renderBlockTaskItem(BlockTaskItem node, RenderContext context) {
     return blockItem("-", checkbox(node.state()), node, context);
   }
 
-  String renderBulletList(BulletList node, RenderContext context) {
+  static String renderBulletList(BulletList node, RenderContext context) {
     return renderListItems(node, context, _ -> "-");
   }
 
-  String renderOrderedList(OrderedList node, RenderContext context) {
+  static String renderOrderedList(OrderedList node, RenderContext context) {
     var start = node.order();
     return renderListItems(node, context, index -> (start + index) + ".");
   }
 
-  private String renderListItems(AdfNode list, RenderContext context, IntFunction<String> marker) {
+  private static String renderListItems(
+      AdfNode list, RenderContext context, IntFunction<String> marker) {
     var rendered = new ArrayList<String>();
     for (var item : context.children(list, ListItem.class)) {
       rendered.add(blockItem(marker.apply(rendered.size()), "", item.node(), context.at(item)));
@@ -72,13 +67,13 @@ final class ListRenderer {
     return String.join("\n", rendered);
   }
 
-  String renderDecisionList(DecisionList node, RenderContext context) {
+  static String renderDecisionList(DecisionList node, RenderContext context) {
     return context.children(node, DecisionItem.class).stream()
         .map(item -> renderDecisionItem(item.node(), context.at(item)))
         .collect(Collectors.joining("\n"));
   }
 
-  String renderDecisionItem(DecisionItem node, RenderContext context) {
+  static String renderDecisionItem(DecisionItem node, RenderContext context) {
     var state = node.state();
     var label = state == null || state.isBlank() ? "decision" : "decision:" + state;
     return textItem(context.session().writer().label(label), node, context);
@@ -89,23 +84,23 @@ final class ListRenderer {
   }
 
   // `lead` precedes the inline content of `item`, which `context` sits at, on its first line.
-  private String textItem(String lead, AdfNode item, RenderContext context) {
+  private static String textItem(String lead, AdfNode item, RenderContext context) {
     var content =
-        inlineRenderer.renderInlineNodes(
+        InlineRenderer.renderInlineNodes(
             context.children(item, AdfInline.class), context.withLineStart(false));
     return withMarker("-", content.isBlank() ? lead : lead + " " + content);
   }
 
   // `lead` is a checkbox or nothing. An opening paragraph shares its line. Any other opening block
   // goes below, because `- ---` is a thematic break.
-  private String blockItem(String marker, String lead, AdfNode item, RenderContext context) {
+  private static String blockItem(String marker, String lead, AdfNode item, RenderContext context) {
     var content = new StringBuilder(lead);
     var previous = lead;
     var opening = true;
     for (var block : context.children(item, AdfBlock.class)) {
       var onLeadLine = opening && block.node() instanceof Paragraph;
       var rendered =
-          blockRenderer.renderBlock(
+          BlockRenderer.renderBlock(
               block.node(), context.at(block).withLineStart(!onLeadLine || lead.isEmpty()));
       if (rendered.isEmpty()) {
         continue;

@@ -28,7 +28,7 @@ public final class ResultJson {
   public static final String SCHEMA =
       "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json";
 
-  private static final JsonMapper JSON = JsonMapper.builder().build();
+  private static final JsonMapper JSON = JsonMapper.shared();
 
   /// The keys of the `metadata` object, in output order.
   public static final List<String> METADATA_SECTIONS =

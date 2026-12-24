@@ -5,16 +5,12 @@ import dev.nthings.adf4j.internal.analyze.HeadingOutline;
 import dev.nthings.adf4j.internal.render.RenderEnvironment;
 import dev.nthings.adf4j.internal.render.RenderEvents;
 import dev.nthings.adf4j.internal.resource.ResourceResolver;
-import dev.nthings.adf4j.markdown.ExtensionRenderer;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
-import java.util.List;
 
 /// Per-render Markdown state wrapping the shared {@link RenderEnvironment} with Markdown policy and
-/// custom extension renderers.
+/// the extension renderers.
 record RenderSession(
-    RenderEnvironment environment,
-    MarkdownOptions markdown,
-    List<ExtensionRenderer> extensionRenderers) {
+    RenderEnvironment environment, MarkdownOptions markdown, ExtensionRenderers extensions) {
 
   MarkdownWriter writer() {
     return new MarkdownWriter(markdown.escapeParentheses());

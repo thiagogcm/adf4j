@@ -51,13 +51,18 @@ public final class AdfText {
 
   public static String extensionPlaceholder(AdfExtension extension) {
     var name = extensionName(extension);
-    return name == null ? "Extension" : "Extension: " + name;
+    return labelled("Extension", name);
+  }
+
+  /// `kind: detail`, or `kind` alone without a detail.
+  public static String labelled(String kind, @Nullable String detail) {
+    return detail == null || detail.isBlank() ? kind : kind + ": " + detail;
   }
 
   /// Inner text of the `[Unsupported: …]` placeholder. A blank type keeps the generic form.
   public static String unsupportedLabel(AdfUnknown node) {
     var kind = node instanceof UnknownBlock ? "Unsupported" : "Unsupported inline";
-    return node.type().isBlank() ? kind : kind + ": " + node.type();
+    return labelled(kind, node.type());
   }
 
   /// The last link mark, including one without an `href`, which leaves the node unlinked.

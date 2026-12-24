@@ -20,8 +20,13 @@ import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.Located;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.Anchor;
+import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.Chart;
+import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.ExcerptInclude;
+import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.Iframe;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.InlineMediaImage;
+import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.LegacyChart;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.Toc;
+import dev.nthings.adf4j.internal.analyze.ConfluenceMacro.ViewPdf;
 import dev.nthings.adf4j.metadata.OutlineHeading;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.ArrayList;
@@ -90,7 +95,7 @@ final class AdfHeadingCollector {
       if (fragment.isEmpty()) {
         continue;
       }
-      var image = isImage(node);
+      var image = HeadingContent.isImage(node);
       // As rendered, an image never touches the text beside it.
       if ((image || afterImage)
           && !builder.isEmpty()
@@ -102,12 +107,6 @@ final class AdfHeadingCollector {
       afterImage = image;
     }
     return Strings.collapseLineBreaks(builder.toString()).strip();
-  }
-
-  private static boolean isImage(AdfInline node) {
-    return node instanceof MediaInline
-        || node instanceof InlineExtension extension
-            && ConfluenceMacro.of(extension) instanceof InlineMediaImage;
   }
 
   // Macros count with their fallback label; a custom renderer's answer is unknown here.
@@ -146,10 +145,17 @@ final class AdfHeadingCollector {
     return switch (ConfluenceMacro.of(extension)) {
       case InlineMediaImage(var media) -> AdfText.mediaAlt(media);
       case Anchor _ -> "";
-      default ->
-          Objects.requireNonNullElseGet(
-              Strings.firstNonBlank(extension.text()),
-              () -> "[" + AdfText.extensionPlaceholder(extension) + "]");
+      case Chart chart -> chart.label();
+      case Iframe _ -> Iframe.LABEL;
+      case ViewPdf pdf -> pdf.label();
+      case ExcerptInclude include -> "[" + include.label() + "]";
+      case LegacyChart chart -> authoredTextOr(chart.label(), extension);
+      default -> authoredTextOr(AdfText.extensionPlaceholder(extension), extension);
     };
+  }
+
+  private static String authoredTextOr(String label, InlineExtension extension) {
+    var text = Strings.firstNonBlank(extension.text());
+    return text != null ? text : "[" + label + "]";
   }
 }

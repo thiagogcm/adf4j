@@ -22,22 +22,16 @@ final class TableRenderer {
   // Pads columns to line up, up to here: one long cell would pad every row to its length.
   private static final int MAX_PADDED_WIDTH = 80;
 
-  private final BlockRenderer blockRenderer;
-  private final HtmlTableRenderer htmlTableRenderer;
+  private TableRenderer() {}
 
-  TableRenderer(BlockRenderer blockRenderer) {
-    this.blockRenderer = blockRenderer;
-    this.htmlTableRenderer = new HtmlTableRenderer(blockRenderer);
-  }
-
-  String renderTable(Table node, RenderContext context) {
+  static String renderTable(Table node, RenderContext context) {
     var rows = node.rows().stream().filter(row -> !row.cells().isEmpty()).toList();
     // Without cells there is no table to restructure, only children to report as dropped.
     if (rows.isEmpty()) {
       return renderGfmTable(node, context, false);
     }
     if (!isGfmTable(node, rows)) {
-      return htmlTableRenderer.renderHtmlTable(node, context);
+      return HtmlTableRenderer.renderHtmlTable(node, context);
     }
     if (isHeaderRow(rows.getFirst())) {
       return renderGfmTable(node, context, false);
@@ -49,7 +43,7 @@ final class TableRenderer {
             : context.session().markdown().tableFallback();
     var events = context.session().events();
     return switch (fallback) {
-      case HTML -> htmlTableRenderer.renderHtmlTable(node, context);
+      case HTML -> HtmlTableRenderer.renderHtmlTable(node, context);
       // The first row already sits above the separator.
       case GFM_PROMOTE_FIRST_ROW -> {
         events.tableRestructured(
@@ -64,7 +58,7 @@ final class TableRenderer {
     };
   }
 
-  private String renderGfmTable(Table table, RenderContext context, boolean emptyHeader) {
+  private static String renderGfmTable(Table table, RenderContext context, boolean emptyHeader) {
     var rows = new ArrayList<List<String>>();
     for (var row : context.children(table, TableRow.class)) {
       var rowContext = context.at(row);
@@ -107,9 +101,8 @@ final class TableRenderer {
     return row.toString();
   }
 
-  private String renderCell(TableCell cell, RenderContext context) {
-    return blockRenderer
-        .renderBlocks(cell, context.withSite(InlineSite.GFM_CELL))
+  private static String renderCell(TableCell cell, RenderContext context) {
+    return BlockRenderer.renderBlocks(cell, context.withSite(InlineSite.GFM_CELL))
         .strip()
         .replace("|", "\\|")
         .replace("\n", "<br>");

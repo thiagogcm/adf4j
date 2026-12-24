@@ -12,7 +12,7 @@ import tools.jackson.databind.node.ObjectNode;
 /// Tree-mode JSON only, with no record databind, so the native image has no reflection surface.
 final class CliJson {
 
-  private static final JsonMapper MAPPER = JsonMapper.builder().build();
+  private static final JsonMapper MAPPER = JsonMapper.shared();
 
   // Pin newlines to '\n' (Jackson uses the platform separator) for byte-identical output.
   private static final DefaultPrettyPrinter PRETTY_LF =

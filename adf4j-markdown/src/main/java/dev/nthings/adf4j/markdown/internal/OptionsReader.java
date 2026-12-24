@@ -19,7 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /// Reads the portable configuration that `conversion-options.schema.json` describes.
 public final class OptionsReader {
-  private static final JsonMapper JSON = JsonMapper.builder().build();
+  private static final JsonMapper JSON = JsonMapper.shared();
 
   private OptionsReader() {}
 

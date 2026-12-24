@@ -1,15 +1,16 @@
 package dev.nthings.adf4j.markdown.internal;
 
 import dev.nthings.adf4j.markdown.ExtensionRenderer;
+import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import java.util.List;
-import java.util.stream.Stream;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
-/// The extension renderers of a converter. `configuredExcerpts` is apart from the others because it
-/// belongs to the excerpts: an `ExcerptResolver` answers with ADF, and the portable configuration
-/// holds Markdown.
+/// What gives a converter ready Markdown: its extension renderers, and the excerpts of the portable
+/// configuration. The excerpts are apart from an `ExcerptResolver` because that answers with ADF.
 public record ExtensionRenderers(
-    List<ExtensionRenderer> renderers, @Nullable ExtensionRenderer configuredExcerpts) {
+    List<ExtensionRenderer> renderers,
+    @Nullable Function<ExcerptIncludeReference, @Nullable String> configuredExcerpts) {
 
   public ExtensionRenderers {
     renderers = List.copyOf(renderers);
@@ -23,8 +24,8 @@ public record ExtensionRenderers(
     return new ExtensionRenderers(renderers, null);
   }
 
-  /// In the order in which they are asked.
-  List<ExtensionRenderer> all() {
-    return Stream.concat(renderers.stream(), Stream.ofNullable(configuredExcerpts)).toList();
+  /// The configured Markdown of an excerpt, or `null`.
+  @Nullable String excerpt(ExcerptIncludeReference reference) {
+    return configuredExcerpts == null ? null : configuredExcerpts.apply(reference);
   }
 }

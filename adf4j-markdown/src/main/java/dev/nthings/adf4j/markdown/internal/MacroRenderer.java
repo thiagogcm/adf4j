@@ -44,68 +44,59 @@ import org.jspecify.annotations.Nullable;
 
 final class MacroRenderer {
 
-  private final MediaRenderer mediaRenderer;
-  private final BlockRenderer blockRenderer;
+  private MacroRenderer() {}
 
-  MacroRenderer(MediaRenderer mediaRenderer, BlockRenderer blockRenderer) {
-    this.mediaRenderer = mediaRenderer;
-    this.blockRenderer = blockRenderer;
-  }
-
-  // Custom output, else the built-in one. `atLineStart`: true for block output, whose fallback text
-  // sits at column 0.
-  String renderExtension(AdfExtension node, RenderContext context, boolean atLineStart) {
-    var call = new ExtensionCall(node, context, blockRenderer);
+  // Custom output, else the built-in one.
+  static String renderExtension(AdfExtension node, RenderContext context) {
+    var call = new ExtensionCall(node, context);
     var custom = call.customOutput();
     if (custom != null) {
       return custom;
     }
     return switch (node) {
-      case Extension _, InlineExtension _ -> expand(node, context, atLineStart);
+      case Extension _, InlineExtension _ -> expand(node, context);
       case BodiedExtension _, MultiBodiedExtension _ ->
           MarkdownBlocks.join(List.of(bodyHeader(node, context), call.renderBody()));
     };
   }
 
-  private String expand(AdfExtension node, RenderContext context, boolean atLineStart) {
+  private static String expand(AdfExtension node, RenderContext context) {
     return switch (ConfluenceMacro.of(node)) {
       // Media in disguise: same resolver and placeholder semantics.
-      case InlineMediaImage(var media) -> mediaRenderer.renderMedia(media, context);
+      case InlineMediaImage(var media) -> MediaRenderer.renderMedia(media, context);
       // Data lives elsewhere in the document, so a caption loses nothing.
-      case Chart(var title) -> chartCaption(title, context);
+      case Chart chart -> caption(chart.label(), context);
       case PageTree(var reference) -> renderPageTreeMacro(reference, context);
       case Toc(var range) -> renderTocMacro(range, context);
       case Anchor(var id) -> HtmlFragments.anchor(id);
-      case Iframe(var src) -> renderIframeMacro(src, context);
-      case ViewPdf(var fileId, var name) -> renderViewPdfMacro(fileId, name, context);
-      case LegacyChart(var title) ->
-          extensionFallback(node, chartLabel(title), context, atLineStart);
-      case ExcerptInclude(var reference) ->
-          renderExcerptInclude(reference, context, node instanceof InlineExtension, atLineStart);
-      case Attachments _ -> renderAttachmentsMacro(node, context, atLineStart);
+      case Iframe iframe -> renderIframeMacro(iframe, context);
+      case ViewPdf pdf -> renderViewPdfMacro(pdf, context);
+      case LegacyChart chart -> extensionFallback(node, chart.label(), context);
+      case ExcerptInclude include ->
+          renderExcerptInclude(include, context, node instanceof InlineExtension);
+      case Attachments _ -> renderAttachmentsMacro(node, context);
       case Excerpt _, Other _ ->
-          extensionFallback(node, AdfText.extensionPlaceholder(node), context, atLineStart);
+          extensionFallback(node, AdfText.extensionPlaceholder(node), context);
     };
   }
 
   // What precedes a body. A macro never expands over its body.
-  private String bodyHeader(AdfExtension node, RenderContext context) {
+  private static String bodyHeader(AdfExtension node, RenderContext context) {
     // The schema predates multiBodiedExtension, so no macro is known to use it.
     var macro = node instanceof MultiBodiedExtension ? new Other() : ConfluenceMacro.of(node);
     return switch (macro) {
       // Excerpt is transparent: only its body renders.
       case Excerpt _ -> "";
       // The body's data table stays a caption, not a placeholder.
-      case Chart(var title) -> chartCaption(title, context);
-      case LegacyChart(var title) -> chartCaption(title, context);
-      default -> extensionFallback(node, AdfText.extensionPlaceholder(node), context, true);
+      case Chart chart -> caption(chart.label(), context);
+      case LegacyChart chart -> caption(chart.label(), context);
+      default -> extensionFallback(node, AdfText.extensionPlaceholder(node), context);
     };
   }
 
   // The fallback text the document carries, else `label` as a placeholder for an unsupported macro.
-  private String extensionFallback(
-      AdfExtension node, String label, RenderContext context, boolean atLineStart) {
-    var text = authoredText(node, context, atLineStart);
+  private static String extensionFallback(AdfExtension node, String label, RenderContext context) {
+    var text = authoredText(node, context);
     if (text != null) {
       return text;
     }
@@ -114,30 +105,25 @@ final class MacroRenderer {
   }
 
   // The fallback text the document carries for this extension, or null.
-  private @Nullable String authoredText(
-      AdfExtension node, RenderContext context, boolean atLineStart) {
+  private static @Nullable String authoredText(AdfExtension node, RenderContext context) {
     var text = node.text();
     // Attribute text escapes like literal text.
     return text == null || text.isBlank()
         ? null
-        : context.session().writer().text(text, atLineStart);
+        : context.session().writer().text(text, context.atLineStart());
   }
 
-  String renderSyncBlock(SyncBlock node, RenderContext context) {
+  static String renderSyncBlock(SyncBlock node, RenderContext context) {
     return syncBlockLabel(node.resourceId(), context);
   }
 
-  String renderBodiedSyncBlock(BodiedSyncBlock node, RenderContext context) {
+  static String renderBodiedSyncBlock(BodiedSyncBlock node, RenderContext context) {
     var label = syncBlockLabel(node.resourceId(), context);
-    return MarkdownBlocks.join(List.of(label, blockRenderer.renderBlocks(node, context)));
+    return MarkdownBlocks.join(List.of(label, BlockRenderer.renderBlocks(node, context)));
   }
 
-  private String syncBlockLabel(@Nullable String resourceId, RenderContext context) {
-    return context.session().writer().label(labelled("Sync block", resourceId));
-  }
-
-  private static String labelled(String kind, @Nullable String detail) {
-    return detail == null || detail.isBlank() ? kind : kind + ": " + detail;
+  private static String syncBlockLabel(@Nullable String resourceId, RenderContext context) {
+    return context.session().writer().label(AdfText.labelled("Sync block", resourceId));
   }
 
   // The answer of `lookup`, else the placeholder `fallback`, recorded as the dependency that
@@ -152,7 +138,7 @@ final class MacroRenderer {
   }
 
   // Resolver expansion, else the placeholder token (recorded as unresolved).
-  private String renderPageTreeMacro(PageTreeReference reference, RenderContext context) {
+  private static String renderPageTreeMacro(PageTreeReference reference, RenderContext context) {
     var fallback =
         switch (reference.macro()) {
           case CHILDREN -> {
@@ -175,7 +161,8 @@ final class MacroRenderer {
 
   // An indented bullet list of entries, empty when the answer is empty. Null (no resolver, a
   // null return, or a throw) falls back to the token.
-  private @Nullable String expandPageTree(PageTreeReference reference, RenderContext context) {
+  private static @Nullable String expandPageTree(
+      PageTreeReference reference, RenderContext context) {
     var entries = context.session().resources().pageTree(reference, context.path());
     if (entries == null) {
       return null;
@@ -194,7 +181,7 @@ final class MacroRenderer {
   }
 
   // Link when the page id resolves, else the escaped one-line title; null if nothing renders.
-  private @Nullable String pageTreeLabel(PageTreeEntry entry, RenderContext context) {
+  private static @Nullable String pageTreeLabel(PageTreeEntry entry, RenderContext context) {
     var label = Strings.collapseWhitespace(entry.title()).strip();
     var pageId = entry.pageId();
     var href =
@@ -215,7 +202,7 @@ final class MacroRenderer {
   }
 
   // Root for the {{pagetree:<root>}} token: whitespace collapsed, braces dropped.
-  private @Nullable String pageTreeRoot(@Nullable String root) {
+  private static @Nullable String pageTreeRoot(@Nullable String root) {
     if (root == null) {
       return null;
     }
@@ -223,27 +210,25 @@ final class MacroRenderer {
     return flattened.isEmpty() ? null : flattened;
   }
 
-  // Resolver expansion, else the labelled placeholder (recorded as unresolved).
-  private String renderExcerptInclude(
-      ExcerptIncludeReference reference,
-      RenderContext context,
-      boolean inline,
-      boolean atLineStart) {
-    var name = reference.excerptName();
-    var source = name == null ? reference.page() : reference.page() + " / " + name;
-    var fallback = context.session().writer().label("Excerpt include: " + source);
+  // Configured Markdown, else resolver expansion, else the labelled placeholder (recorded as
+  // unresolved).
+  private static String renderExcerptInclude(
+      ExcerptInclude include, RenderContext context, boolean inline) {
+    var reference = include.reference();
+    var configured = context.session().extensions().excerpt(reference);
+    if (configured != null) {
+      return configured;
+    }
+    var fallback = context.session().writer().label(include.label());
     return resolveOr(
         fallback,
-        () -> expandExcerpt(reference, context, inline, atLineStart),
+        () -> expandExcerpt(reference, context, inline),
         reason -> new Unresolved.Excerpt(reference, context.path(), reason, fallback),
         context);
   }
 
-  private @Nullable String expandExcerpt(
-      ExcerptIncludeReference reference,
-      RenderContext context,
-      boolean inline,
-      boolean atLineStart) {
+  private static @Nullable String expandExcerpt(
+      ExcerptIncludeReference reference, RenderContext context, boolean inline) {
     var excerptContext = context.including();
     return context
         .session()
@@ -253,20 +238,18 @@ final class MacroRenderer {
             context.path(),
             blocks ->
                 inline && blocks.size() == 1 && blocks.getFirst() instanceof Paragraph paragraph
-                    ? blockRenderer.renderBlock(
-                        paragraph, excerptContext.withLineStart(atLineStart))
-                    : blockRenderer.renderBlocks(new AdfDocument(1, blocks), excerptContext));
+                    ? BlockRenderer.renderBlock(paragraph, excerptContext)
+                    : BlockRenderer.renderBlocks(new AdfDocument(1, blocks), excerptContext));
   }
 
   // A bullet list of links, "" when the inventory is authoritatively empty. Only a missing
   // inventory keeps the placeholder. An untitled entry is labelled by file id.
-  private String renderAttachmentsMacro(
-      AdfExtension node, RenderContext context, boolean atLineStart) {
+  private static String renderAttachmentsMacro(AdfExtension node, RenderContext context) {
     var session = context.session();
     var attachments = session.attachments();
     var writer = session.writer();
     if (!attachments.isKnown()) {
-      var text = authoredText(node, context, atLineStart);
+      var text = authoredText(node, context);
       var fallback = text != null ? text : writer.label(AdfText.extensionPlaceholder(node));
       session
           .events()
@@ -286,7 +269,7 @@ final class MacroRenderer {
     return String.join("\n", lines);
   }
 
-  private String renderTocMacro(TocLevelRange range, RenderContext context) {
+  private static String renderTocMacro(TocLevelRange range, RenderContext context) {
     var filtered =
         context.session().headingOutline().headings().stream()
             .filter(heading -> range.includes(heading.level()))
@@ -303,17 +286,17 @@ final class MacroRenderer {
     return String.join("\n", lines);
   }
 
-  private String renderIframeMacro(@Nullable String src, RenderContext context) {
+  private static String renderIframeMacro(Iframe iframe, RenderContext context) {
     var writer = context.session().writer();
-    return src == null ? writer.label("Embedded content") : writer.link("Embedded content", src);
+    var src = iframe.src();
+    return src == null ? writer.label(Iframe.LABEL) : writer.link(Iframe.LABEL, src);
   }
 
-  private String renderViewPdfMacro(
-      @Nullable String fileId, @Nullable String name, RenderContext context) {
+  private static String renderViewPdfMacro(ViewPdf pdf, RenderContext context) {
     var session = context.session();
     var writer = session.writer();
-    var label = labelled("PDF", name);
-    var reference = AttachmentReferences.resolve(fileId, name, session.attachments());
+    var label = pdf.label();
+    var reference = AttachmentReferences.resolve(pdf.fileId(), pdf.name(), session.attachments());
     if (reference != null) {
       return writer.link(label, resolveAttachment(reference, context));
     }
@@ -322,13 +305,13 @@ final class MacroRenderer {
     session
         .events()
         .unresolved(
-            new Unresolved.UnlistedAttachment(name, context.path(), reason, fallback),
+            new Unresolved.UnlistedAttachment(pdf.name(), context.path(), reason, fallback),
             Impact.PLACEHOLDER);
     return fallback;
   }
 
   // File resolver, then the reference's downloadUrl; else the attachment:<fileId> placeholder.
-  private String resolveAttachment(AttachmentReference reference, RenderContext context) {
+  private static String resolveAttachment(AttachmentReference reference, RenderContext context) {
     var fallback = "attachment:" + reference.fileId();
     return resolveOr(
         fallback,
@@ -337,12 +320,9 @@ final class MacroRenderer {
         context);
   }
 
-  private String chartCaption(@Nullable String title, RenderContext context) {
-    return "*" + context.session().writer().text(chartLabel(title), false) + "*";
-  }
-
-  // One line, so a label token or caption emphasis survives any title.
-  private static String chartLabel(@Nullable String title) {
-    return labelled("Chart", title == null ? null : Strings.collapseLineBreaks(title));
+  private static String caption(String label, RenderContext context) {
+    // One line, so the emphasis survives any title.
+    var text = Strings.collapseLineBreaks(label);
+    return "*" + context.session().writer().text(text, false) + "*";
   }
 }

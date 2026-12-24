@@ -16,6 +16,7 @@ import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.ast.UnknownInline;
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.Located;
+import dev.nthings.adf4j.internal.analyze.HeadingContent;
 import dev.nthings.adf4j.markdown.internal.TextMarkRenderer.Style;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,26 +25,12 @@ import org.jspecify.annotations.Nullable;
 /// Renders inline nodes to one string, tracking line starts and spacing images in headings.
 final class InlineRenderer {
 
-  private final TextMarkRenderer markRenderer;
-  private final MediaRenderer mediaRenderer;
-  private final MacroRenderer macroRenderer;
-  private final CardRenderer cardRenderer;
-
-  InlineRenderer(
-      TextMarkRenderer markRenderer,
-      MediaRenderer mediaRenderer,
-      MacroRenderer macroRenderer,
-      CardRenderer cardRenderer) {
-    this.markRenderer = markRenderer;
-    this.mediaRenderer = mediaRenderer;
-    this.macroRenderer = macroRenderer;
-    this.cardRenderer = cardRenderer;
-  }
+  private InlineRenderer() {}
 
   /// The first node sits where `context` does, and each later one at its real column, past
   /// whitespace-only inlines. In a heading an image takes a space from adjacent text
   /// (`![icon](src) Title`).
-  String renderInlineNodes(List<Located<AdfInline>> nodes, RenderContext context) {
+  static String renderInlineNodes(List<Located<AdfInline>> nodes, RenderContext context) {
     var inHeading = context.site() == InlineSite.HEADING;
     var builder = new StringBuilder();
     var lineStart = context.lineStart();
@@ -103,29 +90,28 @@ final class InlineRenderer {
     return runs;
   }
 
-  private String renderInline(AdfInline node, RenderContext context) {
+  private static String renderInline(AdfInline node, RenderContext context) {
     var writer = context.session().writer();
     var atLineStart = context.atLineStart();
     return switch (node) {
       case Text text -> renderText(text, context);
       case HardBreak _ -> hardBreakMarker(context);
-      case AdfCard card -> cardRenderer.renderInlineCard(card, context);
-      case MediaInline media -> mediaRenderer.renderMedia(media, context);
+      case AdfCard card -> CardRenderer.renderInlineCard(card, context);
+      case MediaInline media -> MediaRenderer.renderMedia(media, context);
       // Attribute text escapes like literal text.
       case Date date -> writer.text(AdfText.dateFromTimestamp(date.timestamp()), atLineStart);
       case Emoji emoji -> writer.text(AdfText.emojiLabel(emoji), atLineStart);
       case Mention mention -> writer.text(AdfText.mentionLabel(mention), atLineStart);
       case Placeholder placeholder -> writer.text(placeholder.text(), atLineStart);
       case Status status -> writer.label(AdfText.statusLabel(status));
-      case InlineExtension extension ->
-          macroRenderer.renderExtension(extension, context, atLineStart);
+      case InlineExtension extension -> MacroRenderer.renderExtension(extension, context);
       case UnknownInline unknown -> renderUnknown(unknown, context);
     };
   }
 
   private static boolean needsImageSeparator(
       @Nullable AdfInline previous, AdfInline current, StringBuilder builder, String rendered) {
-    if (!(previous instanceof MediaInline) && !(current instanceof MediaInline)) {
+    if (!HeadingContent.isImage(previous) && !HeadingContent.isImage(current)) {
       return false;
     }
     if (builder.isEmpty()) {
@@ -135,15 +121,15 @@ final class InlineRenderer {
         && !Character.isWhitespace(rendered.charAt(0));
   }
 
-  private String renderText(Text text, RenderContext context) {
+  private static String renderText(Text text, RenderContext context) {
     var value =
         TextMarkRenderer.hasCode(text.marks())
             ? text.text()
             : context.session().writer().text(text.text(), context.atLineStart());
-    return markRenderer.applyMarks(value, text.marks(), context);
+    return TextMarkRenderer.applyMarks(value, text.marks(), context);
   }
 
-  private String hardBreakMarker(RenderContext context) {
+  private static String hardBreakMarker(RenderContext context) {
     return switch (context.site()) {
       // A break ends the ATX heading.
       case HEADING -> " ";
@@ -155,7 +141,7 @@ final class InlineRenderer {
   }
 
   // Block and inline unknowns share one policy; only wording and raw form differ.
-  String renderUnknown(AdfUnknown node, RenderContext context) {
+  static String renderUnknown(AdfUnknown node, RenderContext context) {
     var policy = context.session().unknownNodePolicy();
     context.session().events().unknownNode(node, context.path());
     return switch (policy) {

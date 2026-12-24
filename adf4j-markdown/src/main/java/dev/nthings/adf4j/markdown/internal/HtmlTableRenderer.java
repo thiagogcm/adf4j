@@ -43,13 +43,9 @@ final class HtmlTableRenderer {
 
   private static final Pattern LINE_BREAK_BEFORE_BLANK_LINE = Pattern.compile("\n(?=[ \t]*\n)");
 
-  private final BlockRenderer blockRenderer;
+  private HtmlTableRenderer() {}
 
-  HtmlTableRenderer(BlockRenderer blockRenderer) {
-    this.blockRenderer = blockRenderer;
-  }
-
-  String renderHtmlTable(Table node, RenderContext context) {
+  static String renderHtmlTable(Table node, RenderContext context) {
     var html = new StringBuilder("<table>");
     var number = 0;
     for (var row : context.children(node, TableRow.class)) {
@@ -74,7 +70,7 @@ final class HtmlTableRenderer {
     return LINE_BREAK_BEFORE_BLANK_LINE.matcher(html).replaceAll("&#10;");
   }
 
-  private void appendCell(StringBuilder html, TableCell cell, RenderContext context) {
+  private static void appendCell(StringBuilder html, TableCell cell, RenderContext context) {
     var tag = cell.header() ? "th" : "td";
     html.append('<').append(tag);
     if (cell.colspan() > 1) {
@@ -83,7 +79,7 @@ final class HtmlTableRenderer {
     if (cell.rowspan() > 1) {
       html.append(" rowspan=\"").append(cell.rowspan()).append('"');
     }
-    var markdown = blockRenderer.renderBlocks(cell, context.withSite(InlineSite.BODY));
+    var markdown = BlockRenderer.renderBlocks(cell, context.withSite(InlineSite.BODY));
     html.append('>').append(HTML.render(PARSER.parse(markdown)).strip());
     html.append("</").append(tag).append('>');
   }

@@ -7,23 +7,25 @@ import dev.nthings.adf4j.internal.UrlSafety;
 
 final class CardRenderer {
 
-  String renderBlockCard(AdfCard card, RenderContext context) {
+  private CardRenderer() {}
+
+  static String renderBlockCard(AdfCard card, RenderContext context) {
     var identifier = Strings.firstNonBlank(card.datasourceId(), card.localId());
     return renderCard(card, identifier == null ? "Card" : "Card: " + identifier, context);
   }
 
-  String renderInlineCard(AdfCard card, RenderContext context) {
+  static String renderInlineCard(AdfCard card, RenderContext context) {
     return renderCard(card, AdfText.INLINE_CARD_LABEL, context);
   }
 
-  String renderEmbedCard(AdfCard card, RenderContext context) {
+  static String renderEmbedCard(AdfCard card, RenderContext context) {
     return renderCard(card, "Embed card", context);
   }
 
   /// url+title -> `[title](url)`; url only -> `<url>` (or `[url](url)` if not clean); title only ->
   /// plain text; neither -> `label`. A rewritten page destination keeps the original url as the
   /// visible label.
-  private String renderCard(AdfCard card, String label, RenderContext context) {
+  private static String renderCard(AdfCard card, String label, RenderContext context) {
     var session = context.session();
     var url = card.url();
     var title = card.title();
@@ -43,6 +45,8 @@ final class CardRenderer {
           : session.writer().link(url, resolvedUrl);
     }
 
-    return hasTitle ? session.writer().text(title, false) : session.writer().label(label);
+    return hasTitle
+        ? session.writer().text(title, false)
+        : session.writer().label(label);
   }
 }
