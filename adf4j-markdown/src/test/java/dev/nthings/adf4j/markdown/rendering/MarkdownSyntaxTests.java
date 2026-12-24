@@ -220,4 +220,13 @@ class MarkdownSyntaxTests {
         """
         .formatted(type);
   }
+
+  @Test
+  void a_card_title_without_a_url_cannot_open_a_block() {
+    var card =
+        "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"blockCard\","
+            + "\"attrs\":{\"data\":{\"name\":\"# One\"}}}]}";
+
+    assertThat(AdfToMarkdown.create().convert(card).body()).isEqualTo("\\# One");
+  }
 }

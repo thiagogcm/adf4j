@@ -17,6 +17,7 @@ import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.testing.TestResources;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.DocumentContext;
+import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.List;
@@ -60,6 +61,11 @@ class MacroRenderingTests {
               "{{pagetree:Getting Started}}"),
           // Newlines and braces in the title must not break out of the token.
           argumentSet("hostile root", "pagetree", "{\"root\":\"a {b}\\nc\"}", "{{pagetree:a b c}}"),
+          argumentSet(
+              "root with a link",
+              "pagetree",
+              "{\"root\":\"[x](javascript:alert(1))\"}",
+              "{{pagetree:\\[x\\](javascript:alert(1))}}"),
           argumentSet("children", "children", "{\"page\":\"Guides\"}", "{{children}}"),
           argumentSet("children to a depth", "children", "{\"depth\":\"2\"}", "{{children:2}}"),
           argumentSet(
@@ -130,6 +136,17 @@ class MacroRenderingTests {
   @FieldSource("page_tree_tokens")
   void a_page_tree_without_a_resolver_leaves_its_token(String key, String params, String token) {
     assertThat(convert(macro("extension", key, params))).isEqualTo(token);
+  }
+
+  @Test
+  void a_page_tree_title_cannot_open_a_block_in_its_list_item() {
+    var converter =
+        AdfToMarkdown.builder()
+            .resolvers(r -> r.pageTrees(_ -> List.of(PageTreeEntry.of(0, "# One"))))
+            .build();
+
+    assertThat(converter.convert(doc(macro("extension", "children", "{}"))).body())
+        .isEqualTo("- \\# One");
   }
 
   @Test

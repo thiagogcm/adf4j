@@ -46,7 +46,7 @@ final class CardRenderer {
     }
 
     return hasTitle
-        ? session.writer().text(title, false)
+        ? session.writer().text(title, context.atLineStart())
         : session.writer().label(label);
   }
 }

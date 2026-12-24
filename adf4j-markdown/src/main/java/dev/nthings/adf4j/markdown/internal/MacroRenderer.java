@@ -148,7 +148,7 @@ final class MacroRenderer {
                 : "{{children:" + depth.getAsInt() + "}}";
           }
           case PAGETREE -> {
-            var root = pageTreeRoot(reference.root());
+            var root = pageTreeRoot(reference.root(), context);
             yield root == null ? "{{pagetree}}" : "{{pagetree:" + root + "}}";
           }
         };
@@ -198,16 +198,16 @@ final class MacroRenderer {
     if (href != null) {
       return context.session().writer().link(label.isEmpty() ? href : label, href);
     }
-    return label.isEmpty() ? null : context.session().writer().text(label, false);
+    return label.isEmpty() ? null : context.session().writer().text(label, true);
   }
 
-  // Root for the {{pagetree:<root>}} token: whitespace collapsed, braces dropped.
-  private static @Nullable String pageTreeRoot(@Nullable String root) {
+  // Root for the {{pagetree:<root>}} token: escaped, whitespace collapsed, braces dropped.
+  private static @Nullable String pageTreeRoot(@Nullable String root, RenderContext context) {
     if (root == null) {
       return null;
     }
     var flattened = Strings.collapseWhitespace(root).replace("{", "").replace("}", "").strip();
-    return flattened.isEmpty() ? null : flattened;
+    return flattened.isEmpty() ? null : context.session().writer().text(flattened, false);
   }
 
   // Configured Markdown, else resolver expansion, else the labelled placeholder (recorded as
