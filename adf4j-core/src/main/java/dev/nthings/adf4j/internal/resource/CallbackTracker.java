@@ -26,9 +26,9 @@ public final class CallbackTracker {
       return callback.get();
     } catch (RuntimeException failure) {
       failures++;
+      var reason = Objects.requireNonNullElse(failure.getMessage(), failure.getClass().getName());
       report.accept(
-          DiagnosticRecord.of(
-                  Diagnostic.Code.CALLBACK_FAILED, path, hook + " failed: " + failure.getMessage())
+          DiagnosticRecord.of(Diagnostic.Code.CALLBACK_FAILED, path, hook + " failed: " + reason)
               .withDetail("callback", hook)
               .withCause(failure));
       return null;

@@ -81,7 +81,14 @@ public final class ResourceResolver {
       return null;
     }
     var request = new Requests.PageTree(reference, path);
-    return callbacks.call("PageTreeResolver", path, () -> resolver.resolve(request));
+    return callbacks.call(
+        "PageTreeResolver",
+        path,
+        () -> {
+          var entries = resolver.resolve(request);
+          // The copy rejects a null entry here, where it counts as a failure of the callback.
+          return entries == null ? null : List.copyOf(entries);
+        });
   }
 
   /// The excerpt an include embeds, or `null` when absent or declined. Answers are memoized per

@@ -96,6 +96,42 @@ class ResourceResolverTests {
   }
 
   @Test
+  void the_file_hook_sees_the_media_type_that_the_title_implies() {
+    var requests = new ArrayList<FileRequest>();
+    var resolver =
+        resolver(
+            ResourceResolvers.none()
+                .withFileResolver(
+                    request -> {
+                      requests.add(request);
+                      return null;
+                    }),
+            AttachmentEntry.of("abc").withTitle("diagram.png"));
+
+    resolver.mediaSource(media("abc", "collection"), "/content/0");
+
+    assertThat(requests)
+        .singleElement()
+        .satisfies(request -> assertThat(request.attachment().mediaType()).isEqualTo("image/png"));
+  }
+
+  @Test
+  void a_failure_without_a_message_names_its_exception() {
+    var resolver =
+        resolver(
+            ResourceResolvers.none()
+                .withFileResolver(
+                    request -> {
+                      throw new IllegalStateException();
+                    }));
+
+    assertThat(resolver.mediaSource(media("abc", "collection"), "/content/0")).isNull();
+    assertThat(failures)
+        .extracting(Diagnostic::message)
+        .containsExactly("FileResolver failed: java.lang.IllegalStateException");
+  }
+
+  @Test
   void a_media_file_outside_the_inventory_has_no_attachment() {
     var requests = new ArrayList<FileRequest>();
     var resolver =
