@@ -42,17 +42,16 @@ public final class AdfText {
     return text == null || text.isBlank() ? "status" : text;
   }
 
-  public static String extensionLabel(
-      @Nullable String extensionType, @Nullable String extensionKey) {
-    if (extensionType != null && extensionKey != null) {
-      return extensionType + "/" + extensionKey;
-    }
-    return extensionKey != null ? extensionKey : "Extension";
+  /// `type/key`, or the key alone, or `null` for an extension without a key.
+  public static @Nullable String extensionName(AdfExtension extension) {
+    var type = extension.extensionType();
+    var key = extension.extensionKey();
+    return type == null || key == null ? key : type + "/" + key;
   }
 
   public static String extensionPlaceholder(AdfExtension extension) {
-    var label = extensionLabel(extension.extensionType(), extension.extensionKey());
-    return "Extension".equals(label) ? label : "Extension: " + label;
+    var name = extensionName(extension);
+    return name == null ? "Extension" : "Extension: " + name;
   }
 
   /// Inner text of the `[Unsupported: …]` placeholder. A blank type keeps the generic form.

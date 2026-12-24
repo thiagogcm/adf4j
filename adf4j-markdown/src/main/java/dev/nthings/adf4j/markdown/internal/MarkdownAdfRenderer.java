@@ -29,7 +29,7 @@ public final class MarkdownAdfRenderer {
 
   private String render(AdfDocument document, RenderSession session) {
     var body = blockRenderer.renderBlocks(document, new RenderContext(session, InlineSite.BODY));
-    return prependTitle(body, session.environment().context().title(), session.writer());
+    return prependTitle(body, session.environment().title(), session.writer());
   }
 
   private static String prependTitle(

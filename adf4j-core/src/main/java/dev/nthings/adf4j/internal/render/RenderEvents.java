@@ -35,6 +35,11 @@ public final class RenderEvents {
   private final List<Diagnostic> diagnostics = new ArrayList<>();
   private final List<UnresolvedResource> unresolved = new ArrayList<>();
   private final CallbackTracker callbacks = new CallbackTracker(diagnostics::add);
+  private final UnknownNodePolicy unknownNodePolicy;
+
+  public RenderEvents(UnknownNodePolicy unknownNodePolicy) {
+    this.unknownNodePolicy = unknownNodePolicy;
+  }
 
   /// Records the marks of `node` that the output loses: unknown marks, and visual marks the
   /// backend's `omitsVisualMark` drops. `pathOf` gives the pointer of the mark at an index. Called
@@ -61,23 +66,20 @@ public final class RenderEvents {
     }
   }
 
-  /// Records an unknown node that `policy` renders. Under `FAIL`, stops the rendering instead.
-  public void unknownNode(AdfUnknown node, String path, UnknownNodePolicy policy) {
-    var diagnostic = describe(node, path, policy);
-    if (policy == UnknownNodePolicy.FAIL) {
-      throw new RenderRejected(diagnostic);
-    }
-    diagnostics.add(diagnostic);
+  /// Records an unknown node that the policy renders, or that it rejects.
+  public void unknownNode(AdfUnknown node, String path) {
+    diagnostics.add(describe(node, path, unknownNodePolicy));
   }
 
   /// Records a child that `parent` has no place for in the output. It leaves no trace whatever
-  /// `policy` says, except that `FAIL` stops the rendering when the child is unknown.
-  public void droppedChild(AdfNode child, AdfNode parent, String path, UnknownNodePolicy policy) {
+  /// the policy says, except that `FAIL` rejects an unknown child.
+  public void droppedChild(AdfNode child, AdfNode parent, String path) {
     if (child instanceof AdfUnknown unknown) {
-      unknownNode(
-          unknown,
-          path,
-          policy == UnknownNodePolicy.FAIL ? UnknownNodePolicy.FAIL : UnknownNodePolicy.SKIP);
+      var policy =
+          unknownNodePolicy == UnknownNodePolicy.FAIL
+              ? UnknownNodePolicy.FAIL
+              : UnknownNodePolicy.SKIP;
+      diagnostics.add(describe(unknown, path, policy));
       return;
     }
     diagnostics.add(
@@ -96,16 +98,14 @@ public final class RenderEvents {
 
   /// Records an extension rendered as a placeholder.
   public void unsupportedExtension(AdfExtension node, String path) {
-    var anonymous = node.extensionType() == null && node.extensionKey() == null;
-    var name =
-        anonymous
-            ? ""
-            : " '" + AdfText.extensionLabel(node.extensionType(), node.extensionKey()) + "'";
+    var name = AdfText.extensionName(node);
     diagnostics.add(
         DiagnosticRecord.of(
                 Code.UNSUPPORTED_MACRO,
                 path,
-                "Unsupported macro" + name + " rendered as a placeholder.")
+                "Unsupported macro"
+                    + (name == null ? "" : " '" + name + "'")
+                    + " rendered as a placeholder.")
             .withImpact(Impact.PLACEHOLDER)
             .withDetail("extensionType", node.extensionType())
             .withDetail("extensionKey", node.extensionKey()));

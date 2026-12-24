@@ -5,7 +5,6 @@ import dev.nthings.adf4j.internal.analyze.AdfDocumentAnalyzer;
 import dev.nthings.adf4j.internal.render.AdfDocumentRenderer;
 import dev.nthings.adf4j.internal.render.RenderEnvironment;
 import dev.nthings.adf4j.internal.render.RenderEvents;
-import dev.nthings.adf4j.internal.render.RenderRejected;
 import dev.nthings.adf4j.internal.resource.ResourceResolver;
 import dev.nthings.adf4j.internal.resource.ResourceResolvers;
 import dev.nthings.adf4j.metadata.ContentMetadata;
@@ -14,8 +13,8 @@ import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.ParseResult;
 import dev.nthings.adf4j.result.UnresolvedResource;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 /// Analyzes and renders a parsed document, for every renderer backend.
 public final class AdfPipeline {
@@ -39,43 +38,31 @@ public final class AdfPipeline {
       ResourceResolvers resolvers,
       AdfDocumentRenderer renderer,
       ResultFactory<R> factory) {
-    var diagnostics = parsed.diagnostics();
     var document = parsed.document();
     // Failed parsing yields a failed result without invoking the renderer, even with a title set.
     if (document == null) {
-      return failed(factory, ContentMetadata.empty(), diagnostics);
+      return factory.create("", ContentMetadata.empty(), parsed.diagnostics(), List.of());
     }
     var attachments = AttachmentInventory.from(context.attachments());
     var facts = AdfDocumentAnalyzer.analyze(document, unknownNodePolicy, attachments);
-    var events = new RenderEvents();
+    var events = new RenderEvents(unknownNodePolicy);
     var resources = new ResourceResolver(resolvers, events.callbacks());
     var environment =
         new RenderEnvironment(
-            facts.outline(), context, unknownNodePolicy, attachments, resources, events);
-    try {
-      var body = renderer.render(document, environment);
-      // Only visited content contributes render diagnostics.
-      var merged = mergeDiagnostics(diagnostics, events.diagnostics());
-      return factory.create(body, facts.metadata(), merged, events.unresolved());
-    } catch (RenderRejected rejected) {
-      return failed(
-          factory, facts.metadata(), mergeDiagnostics(diagnostics, List.of(rejected.diagnostic())));
+            facts.outline(), context.title(), unknownNodePolicy, attachments, resources, events);
+    var body = renderer.render(document, environment);
+    // Only visited content contributes render diagnostics.
+    var rendered = events.diagnostics();
+    var errors = rendered.stream().filter(d -> d.severity() == Diagnostic.Severity.ERROR).toList();
+    if (!errors.isEmpty()) {
+      // The body is discarded, so what else it lost is of no interest.
+      return factory.create("", facts.metadata(), concat(parsed.diagnostics(), errors), List.of());
     }
+    return factory.create(
+        body, facts.metadata(), concat(parsed.diagnostics(), rendered), events.unresolved());
   }
 
-  private static <R> R failed(
-      ResultFactory<R> factory, ContentMetadata metadata, List<Diagnostic> diagnostics) {
-    return factory.create("", metadata, diagnostics, List.of());
-  }
-
-  private static List<Diagnostic> mergeDiagnostics(
-      List<Diagnostic> earlier, List<Diagnostic> later) {
-    if (later.isEmpty()) {
-      return earlier;
-    }
-    var merged = new ArrayList<Diagnostic>(earlier.size() + later.size());
-    merged.addAll(earlier);
-    merged.addAll(later);
-    return merged;
+  private static List<Diagnostic> concat(List<Diagnostic> earlier, List<Diagnostic> later) {
+    return Stream.concat(earlier.stream(), later.stream()).toList();
   }
 }

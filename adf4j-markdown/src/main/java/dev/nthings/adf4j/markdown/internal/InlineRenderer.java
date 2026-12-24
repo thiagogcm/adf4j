@@ -155,9 +155,9 @@ final class InlineRenderer {
   // Block and inline unknowns share one policy; only wording and raw form differ.
   String renderUnknown(AdfUnknown node, RenderContext context) {
     var policy = context.session().unknownNodePolicy();
-    context.session().events().unknownNode(node, context.path(), policy);
+    context.session().events().unknownNode(node, context.path());
     return switch (policy) {
-      // Recording the node under FAIL has already stopped the rendering.
+      // Recording the node under FAIL fails the conversion.
       case SKIP, FAIL -> "";
       case PRESERVE_RAW -> {
         var rawJson = node.rawJson();

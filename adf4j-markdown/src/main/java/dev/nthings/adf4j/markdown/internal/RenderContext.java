@@ -44,7 +44,7 @@ record RenderContext(RenderSession session, InlineSite site, String path, boolea
   }
 
   void reportDropped(Located<?> child, AdfNode parent) {
-    session.events().droppedChild(child.node(), parent, child.path(), session.unknownNodePolicy());
+    session.events().droppedChild(child.node(), parent, child.path());
   }
 
   /// Records the marks of `node`, which this context sits at, that Markdown loses.

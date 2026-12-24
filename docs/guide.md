@@ -435,7 +435,7 @@ AdfToMarkdown converter = AdfToMarkdown.builder()
 | `PLACEHOLDER` | Emit `[Unsupported: <type>]`, or `[Unsupported inline: <type>]` for an inline node, and record a `WARNING`. |
 | `SKIP` | Drop the node and record a `WARNING`. |
 | `PRESERVE_RAW` | Emit the node's original JSON, as a fenced block or an inline code span, and record an `INFO` diagnostic. |
-| `FAIL` | Return a failed conversion with `UNKNOWN_NODE_REJECTED` and its source JSON Pointer. |
+| `FAIL` | Return a failed conversion with one `UNKNOWN_NODE_REJECTED`, at its JSON Pointer, for each unknown node. |
 
 Where a parent has no place for a placeholder, such as a list between its items, every policy but `FAIL` acts as `SKIP`.
 

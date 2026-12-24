@@ -4,7 +4,9 @@ import static dev.nthings.adf4j.ast.Adf.doc;
 import static dev.nthings.adf4j.ast.Adf.heading;
 import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
+import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.internal.Results;
 import dev.nthings.adf4j.internal.render.AdfDocumentRenderer;
 import dev.nthings.adf4j.internal.resource.ResourceResolvers;
@@ -61,5 +63,35 @@ class AdfPipelineTests {
     assertThat(json.get("body").asString()).isEqualTo("<h2 id=\"overview\">Overview</h2>");
     assertThat(json.get("metadata").get("headings").get(0).get("anchor").asString())
         .isEqualTo("overview");
+  }
+
+  @Test
+  void a_rejected_node_fails_the_conversion_without_stopping_it() {
+    var first = UnknownBlock.of("{\"type\": \"mystery\"}");
+    var second = UnknownBlock.of("{\"type\": \"enigma\"}");
+    AdfDocumentRenderer renderer =
+        (_, env) -> {
+          env.events().unknownNode(first, "/content/0");
+          env.events().layoutFlattened("/content/1", 2);
+          env.events().droppedChild(second, doc(), "/content/2");
+          return "discarded";
+        };
+
+    var result =
+        AdfPipeline.render(
+            new Results.Parsed(doc(), List.of()),
+            DocumentContext.empty(),
+            UnknownNodePolicy.FAIL,
+            ResourceResolvers.none(),
+            renderer,
+            CustomResult::new);
+
+    assertThat(result.isSuccess()).isFalse();
+    assertThat(result.body()).isEmpty();
+    assertThat(result.diagnostics())
+        .extracting(Diagnostic::code, Diagnostic::path)
+        .containsExactly(
+            tuple(Diagnostic.Code.UNKNOWN_NODE_REJECTED, "/content/0"),
+            tuple(Diagnostic.Code.UNKNOWN_NODE_REJECTED, "/content/2"));
   }
 }
