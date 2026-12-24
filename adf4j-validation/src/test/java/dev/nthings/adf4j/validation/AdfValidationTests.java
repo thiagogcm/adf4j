@@ -10,6 +10,7 @@ import static dev.nthings.adf4j.ast.Adf.text;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import dev.nthings.adf4j.AdfJson;
@@ -19,6 +20,7 @@ import dev.nthings.adf4j.ast.TextAlign;
 import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;
+import java.time.Duration;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -148,6 +150,20 @@ class AdfValidationTests {
     assertThat(AdfValidation.validate(strongCode).diagnostics())
         .extracting(Diagnostic::path)
         .containsExactly("/content/0/content/0/marks/1/type", "/content/0/content/0/marks/0/type");
+  }
+
+  @Test
+  void nested_nodes_without_a_type_are_rejected_at_the_outermost_one() {
+    var depth = 40;
+    var nested = "{'content':[".repeat(depth) + "]}".repeat(depth);
+
+    var validation =
+        assertTimeoutPreemptively(
+            Duration.ofSeconds(10), () -> AdfValidation.validate(documentOf(nested)));
+
+    assertThat(validation.diagnostics())
+        .extracting(Diagnostic::path, Diagnostic::message)
+        .containsExactly(tuple("/content/0", "required property 'type' not found"));
   }
 
   private static String documentOf(String content) {
