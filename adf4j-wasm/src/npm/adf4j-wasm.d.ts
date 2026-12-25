@@ -17,6 +17,12 @@ export interface Adf4jUrlLookup {
   template?: string | null;
 }
 
+/** URLs and titles of pages. */
+export interface Adf4jPageLinks extends Adf4jUrlLookup {
+  /** Title by page id, which labels the smart links to the page. */
+  titles?: Record<string, string | null> | null;
+}
+
 /**
  * Answers for what the document only points to. In each list the first match answers. `excerpts` and
  * `extensions` insert their Markdown as it is, without sanitization.
@@ -28,8 +34,8 @@ export interface Adf4jResolvers {
     /** Attachment macros. Placeholders: `{fileId}`, `{title}`. */
     attachments?: Adf4jUrlLookup | null;
   } | null;
-  /** Links to other pages. Placeholder: `{pageId}`. */
-  pageLinks?: Adf4jUrlLookup | null;
+  /** Links to other pages and folders. Placeholder: `{pageId}`. */
+  pageLinks?: Adf4jPageLinks | null;
   /** The pages that a macro lists. Leave `root` out for a macro that names none. */
   pageTrees?:
     | {
@@ -107,7 +113,7 @@ export interface Adf4jExcerptIncludeReference {
 
 /** Source metadata extracted from the document. Custom renderer output is not analyzed. */
 export interface Adf4jMetadata {
-  /** Node ids of the Confluence pages that links and cards point to. */
+  /** Node ids of the Confluence pages and folders that links and cards point to. */
   pages: string[];
   /** URLs of the other links and cards, and of external media. */
   links: string[];

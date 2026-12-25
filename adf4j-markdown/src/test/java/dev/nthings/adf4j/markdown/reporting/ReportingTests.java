@@ -11,6 +11,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.testing.Outcome;
+import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.Arrays;
@@ -239,7 +240,8 @@ class ReportingTests {
               "a resolved page link is rewritten",
               doc(PAGE_LINK),
               AdfToMarkdown.builder()
-                  .resolvers(r -> r.pageLinks(request -> "pages/" + request.pageId() + ".md"))
+                  .resolvers(
+                      r -> r.pageLinks(request -> PageLink.of("pages/" + request.pageId() + ".md")))
                   .build(),
               "[spec](pages/12345.md)"),
           scenario(

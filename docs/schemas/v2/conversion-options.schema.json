@@ -151,7 +151,7 @@
             "object",
             "null"
           ],
-          "description": "Pages that the document links to. A link keeps its fragment, unless the URL has its own.",
+          "description": "Pages and folders that the document links to. A link keeps its fragment, unless the URL has its own.",
           "properties": {
             "urls": {
               "type": [
@@ -176,6 +176,19 @@
                 "pattern": "\\{(?!(?:pageId)\\})[^}]*\\}"
               },
               "description": "The URL for the others. Placeholders, filled with percent-encoded values: {pageId}."
+            },
+            "titles": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "description": "The title for each page id, which labels the smart links to the page. Without one, or with a blank one, a smart link keeps its own label."
             }
           },
           "additionalProperties": false

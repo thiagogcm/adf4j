@@ -21,6 +21,7 @@ import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.DocumentContext;
+import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.UnresolvedResource;
@@ -216,7 +217,7 @@ class WorkflowTests {
                               if (request.pageId().equals("1")) {
                                 throw new IllegalStateException("offline");
                               }
-                              return request.pageId().equals("3") ? "pages/3" : null;
+                              return request.pageId().equals("3") ? PageLink.of("pages/3") : null;
                             }))
             .build();
     var result =

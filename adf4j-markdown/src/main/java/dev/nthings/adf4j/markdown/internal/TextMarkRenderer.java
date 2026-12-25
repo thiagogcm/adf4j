@@ -241,7 +241,7 @@ final class TextMarkRenderer {
   private static InlineFragment applyLink(
       InlineFragment label, LinkTarget link, String linkPath, RenderContext context) {
     var session = context.session();
-    var resolved = session.resources().pageLink(link.pageId(), link.href(), linkPath);
+    var resolved = session.resources().pageUrl(link.pageId(), link.href(), linkPath);
     var destination = resolved == null ? withinDocument(link.href(), session) : resolved;
     return label.wrap("[", MarkdownText.linkEnd(destination, link.title()));
   }

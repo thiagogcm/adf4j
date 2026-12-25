@@ -184,6 +184,8 @@ Analysis extracts information known before rendering:
 | `AdfHeadingCollector` | Builds heading text, anchors, and TOC level ranges. |
 | `AdfContentMetadataExtractor` | Builds `ContentMetadata` in document order. |
 
+The text of a heading is what the output shows, and only a `PageLinkResolver` knows the title of a smart link. In a conversion, the heading collector therefore asks the `ResourceResolver` for the titles of the cards in headings before rendering starts. The renderer reuses those answers.
+
 The walker is the single home for what a node's children are, and it follows the renderer: it skips what never renders, such as a stray child of `mediaSingle` or the marks in a code block. Metadata therefore reports what renders. A macro with a body renders a placeholder over that body and never expands, so the macro itself references nothing, though its body does. The one exception is an `excerpt`, which counts as a definition. The extractor also reads the `AttachmentInventory`, so an inventoried file's reference carries its `downloadUrl`, and an `attachments` macro references every entry.
 
 The heading collector records all explicit anchors during the walk and reserves them before generating slugs, so a slug avoids an anchor wherever it sits in the document. Heading text covers every inline the heading renders, with a space only where the renderer also adds one, beside an image. A resolver's or custom renderer's answer isn't known yet, so a macro counts with its fallback label. An unknown inline counts as its `UnknownNodePolicy` renders it, and `AdfAnalysis` uses `PLACEHOLDER`, the converter's default. `HeadingOutline.anchorOf` finds the anchor behind a fragment that Confluence wrote. It compares letters and digits only, because the two editors treat spaces and punctuation in different ways.
@@ -197,7 +199,7 @@ Confluence-specific knowledge is isolated, and all of it is internal:
 - `internal.analyze.ConfluenceMacro` classifies an extension node from its type, key, and parameters. It is the single place macro parameters are normalized, and both analysis and rendering switch over its sealed cases.
 - `internal.AttachmentInventory` indexes the caller's `DocumentContext.attachments()` for one call. It is keyed by `fileId`, with a separate title index for macros, and it distinguishes an unknown inventory from an empty one.
 - `internal.AttachmentReferences` resolves a macro to an attachment and classifies images from MIME types and file names.
-- `internal.ConfluenceSupport` finds the page that a link points at, from its URL or its metadata.
+- `internal.ConfluenceSupport` finds the page or folder that a link points at, from its URL or its metadata. It decodes the id in a short link.
 
 The AST stays product-neutral. Page links are decided in one place, `ConfluenceSupport.pageNodeId`, shared by metadata extraction and `PageLinkResolver` rewriting.
 
@@ -209,7 +211,7 @@ Key state:
 
 - `RenderEnvironment` is the renderer-neutral bundle built by `AdfPipeline`: heading outline, document title, `UnknownNodePolicy`, `AttachmentInventory`, `ResourceResolver`, and `RenderEvents`.
 - `RenderSession` wraps `RenderEnvironment` with Markdown-specific state: `MarkdownOptions` and the extension renderers.
-- `RenderContext` is the immutable cursor. It holds the `RenderSession`, the `InlineSite` (`BODY`, `GFM_CELL`, or `HEADING`) that changes on descent and decides hard-break form, whether output there starts a line and so needs its block markers escaped, and the JSON Pointer of the node being rendered. The per-render `ResourceResolver` memoizes excerpt answers, cuts excerpt cycles, and limits how deep and how often excerpts nest. Renderers descend through `children` and `at`, which take each pointer from the child's index in its parent's `content`, so every report locates content by position, never by object identity. `children` also reports each child that its parent cannot hold, so nothing leaves the output unnoticed. The content of an included excerpt has no position in the source, so all of it sits at the macro that includes it.
+- `RenderContext` is the immutable cursor. It holds the `RenderSession`, the `InlineSite` (`BODY`, `GFM_CELL`, or `HEADING`) that changes on descent and decides hard-break form, whether output there starts a line and so needs its block markers escaped, and the JSON Pointer of the node being rendered. The per-render `ResourceResolver` memoizes the answers for excerpts and cards, cuts excerpt cycles, and limits how deep and how often excerpts nest. Renderers descend through `children` and `at`, which take each pointer from the child's index in its parent's `content`, so every report locates content by position, never by object identity. `children` also reports each child that its parent cannot hold, so nothing leaves the output unnoticed. The content of an included excerpt has no position in the source, so all of it sits at the macro that includes it.
 - `RenderEvents` collects what the render reports: one diagnostic per occurrence, in rendering order, and the unresolved dependencies among them. It is the only source of loss diagnostics.
 - `ExtensionCall` is one extension being rendered. It asks the custom renderers in order, serves as their `ExtensionContext`, and renders the body at most once, so a renderer that reads the body and declines reports nothing twice. Other lookups are renderer-neutral and live in `ResourceResolver`, and renderers record what stays unresolved after every fallback.
 - `MarkdownWriter` escapes literal text under the render's `escapeParentheses` value.
@@ -245,7 +247,7 @@ The `resolvers` section of the builder takes functional hooks for caller-owned d
 | Hook                | Caller supplies            |
 | ------------------- | -------------------------- |
 | `FileResolver`      | Media and attachment URLs. |
-| `PageLinkResolver`  | Page URLs.                 |
+| `PageLinkResolver`  | Page URLs and titles.      |
 | `PageTreeResolver`  | Page hierarchy entries.    |
 | `ExcerptResolver`   | Excerpt blocks.            |
 | `ExtensionRenderer` | Custom extension Markdown. |

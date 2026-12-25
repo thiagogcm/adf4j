@@ -37,11 +37,12 @@ A converter is immutable and thread-safe, so configure it once and pass what dif
 
 ```java
 import dev.nthings.adf4j.options.DocumentContext;
+import dev.nthings.adf4j.options.PageLink;
 
 var converter =
     AdfToMarkdown.builder()
         .markdown(m -> m.htmlVisualMarks(true))
-        .resolvers(r -> r.pageLinks(link -> "pages/" + link.pageId() + ".md"))
+        .resolvers(r -> r.pageLinks(link -> PageLink.of("pages/" + link.pageId() + ".md")))
         .build();
 var result = converter.convert(adfJson, DocumentContext.of(title, attachments));
 ```

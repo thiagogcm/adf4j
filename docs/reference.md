@@ -26,7 +26,7 @@ Set these callbacks in the `resolvers` section of the builder. Pass `null` to re
 | Method | Default | Effect |
 | --- | --- | --- |
 | `files` | `null` | Turns the files behind media nodes and attachment macros into URLs. Not consulted for a media node with its own `url` or without an `id`. `null` or blank falls back to the inventory `downloadUrl`, then the `media:<collection>/<id>` or `attachment:<fileId>` placeholder. |
-| `pageLinks` | `null` | Turns Confluence pages into URLs. The answer replaces the whole URL, including its query and fragment. `null` or blank keeps the original URL or plain page-tree text. |
+| `pageLinks` | `null` | Turns Confluence pages and folders into a `PageLink`: a URL and a title. The URL replaces the whole original one, including its query and fragment. The title labels smart cards, and wins over the one that a card carries. `null` or blank keeps the original URL, the label of the card, or plain page-tree text. |
 | `pageTrees` | `null` | Expands `pagetree` and `children` macros. An empty list means no descendants. `null` keeps the token. |
 | `excerpts` | `null` | Expands `excerpt-include` macros into the blocks of an `ExcerptDefinition`. Empty content suppresses output. `null` keeps the placeholder. Called at most once per distinct reference per conversion. An excerpt that includes itself, directly or through others, expands once, and the inner include keeps its placeholder. |
 | `extensions` | empty | Custom renderers consulted before built-ins. The first answer other than `null` replaces the whole extension, and an empty string suppresses it. Output is inserted verbatim. |
@@ -75,7 +75,11 @@ The `resolvers` section of the portable configuration answers the same lookups a
       "media": { "template": "https://cdn.example.com/{collection}/{id}" },
       "attachments": { "urls": { "file-1": "files/guide.pdf" }, "template": "files/{fileId}" }
     },
-    "pageLinks": { "urls": { "123": "overview.md" }, "template": "pages/{pageId}.md" },
+    "pageLinks": {
+      "urls": { "123": "overview.md" },
+      "template": "pages/{pageId}.md",
+      "titles": { "123": "Overview" }
+    },
     "pageTrees": [
       { "macro": "PAGETREE", "root": "Home", "entries": [{ "depth": 0, "title": "Overview", "pageId": "123" }] }
     ],
@@ -89,7 +93,7 @@ The `resolvers` section of the portable configuration answers the same lookups a
 | --- | --- | --- |
 | `files.media` | Media nodes | URLs by media id. Placeholders: `{id}`, `{collection}`, `{localId}`. |
 | `files.attachments` | Attachment macros, such as `viewpdf` | URLs by file id. Placeholders: `{fileId}`, `{title}`. |
-| `pageLinks` | Page links, smart cards, and page-tree entries | URLs by page id. Placeholder: `{pageId}`. |
+| `pageLinks` | Page links, smart cards, and page-tree entries | URLs by page id. Placeholder: `{pageId}`. `titles` holds the labels of smart cards by page id. |
 | `pageTrees` | `pagetree` and `children` macros | The `entries` for one `macro` and `root`. Leave `root` out for a macro that names none. Only `title` is required in an entry. |
 | `excerpts` | `excerpt-include` macros | The `markdown` for one `page` and `excerptName`. Leave the name out for the unnamed excerpt. |
 | `extensions` | Any extension | A Markdown `template` for one `extensionKey`, and for one `extensionType` if present. Each `{name}` becomes the macro parameter of that name, or nothing. |
@@ -141,7 +145,7 @@ A media node is an image when its `__fileMimeType` or `mediaType` attribute says
 | `date` | ISO `YYYY-MM-DD` in UTC. |
 | `status` | Escaped bracket label, such as `\[Blocked\]`. |
 | `placeholder` | Escaped plain placeholder text. |
-| `inlineCard` / `blockCard` / `embedCard` | Autolink, link, title text, or escaped card token. |
+| `inlineCard` / `blockCard` / `embedCard` | `[title](url)`, with the title from the `PageLinkResolver`, else from the `data` of the card. Without a title, an autolink, or `[url](destination)` once the resolver changes the destination. Without a URL, the title as text or an escaped card token. |
 | `mediaInline` | Inline image or file link, resolved like `media`. |
 
 ### Confluence macros and extensions
@@ -359,6 +363,7 @@ The CLI is built on [aesh](https://aeshell.github.io/), which also provides shel
 | `--attachment-map FILE` | `resolvers.files.attachments.urls` |
 | `--page-url TPL` | `resolvers.pageLinks.template` |
 | `--page-map FILE` | `resolvers.pageLinks.urls` |
+| `--page-title-map FILE` | `resolvers.pageLinks.titles` |
 | `--page-tree-map FILE` | `resolvers.pageTrees` |
 | `--excerpt-map FILE` | `resolvers.excerpts` |
 | `--extension-map FILE` | `resolvers.extensions` |

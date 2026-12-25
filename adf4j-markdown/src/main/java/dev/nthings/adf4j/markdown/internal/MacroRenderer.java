@@ -196,7 +196,7 @@ final class MacroRenderer {
                 .session()
                 .events()
                 .resolve(
-                    () -> context.session().resources().pageLink(pageId, null, context.path()),
+                    () -> context.session().resources().pageUrl(pageId, null, context.path()),
                     // The title still names the page; an untitled entry disappears.
                     label.isEmpty() ? Impact.CONTENT_DROPPED : Impact.NONE,
                     reason -> new Unresolved.Page(pageId, context.path(), reason, label));

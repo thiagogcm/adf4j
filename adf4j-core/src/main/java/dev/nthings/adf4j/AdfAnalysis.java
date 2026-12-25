@@ -53,7 +53,9 @@ public final class AdfAnalysis {
       return Results.Analyzed.failed(parsed.diagnostics());
     }
     var attachments = AttachmentInventory.from(context.attachments());
-    var facts = AdfDocumentAnalyzer.analyze(document, UnknownNodePolicy.PLACEHOLDER, attachments);
+    var facts =
+        AdfDocumentAnalyzer.analyze(
+            document, UnknownNodePolicy.PLACEHOLDER, attachments, (card, _) -> card.title());
     return new Results.Analyzed(facts.metadata(), parsed.diagnostics());
   }
 

@@ -44,9 +44,10 @@ public final class AdfPipeline {
       return factory.create("", ContentMetadata.empty(), parsed.diagnostics(), List.of());
     }
     var attachments = AttachmentInventory.from(context.attachments());
-    var facts = AdfDocumentAnalyzer.analyze(document, unknownNodePolicy, attachments);
     var events = new RenderEvents(unknownNodePolicy);
     var resources = new ResourceResolver(resolvers, events.callbacks());
+    var facts =
+        AdfDocumentAnalyzer.analyze(document, unknownNodePolicy, attachments, resources::cardTitle);
     var environment =
         new RenderEnvironment(
             facts.outline(), context.title(), unknownNodePolicy, attachments, resources, events);

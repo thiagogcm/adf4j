@@ -231,10 +231,12 @@ for (const [config, message] of [
 test('configured resolvers answer for page links', () => {
   const href = 'https://x.atlassian.net/wiki/spaces/S/pages/123/T#Plan';
   const link = { type: 'text', text: 'plan', marks: [{ type: 'link', attrs: { href } }] };
-  const result = adf4j.convert(doc([{ type: 'paragraph', content: [link] }]), {
-    resolvers: { pageLinks: { template: 'pages/{pageId}.md' } },
+  const card = { type: 'inlineCard', attrs: { url: 'https://x.atlassian.net/wiki/x/OTA' } };
+  const paragraph = { type: 'paragraph', content: [link, { type: 'text', text: ' ' }, card] };
+  const result = adf4j.convert(doc([paragraph]), {
+    resolvers: { pageLinks: { template: 'pages/{pageId}.md', titles: { 12345: 'Runbook' } } },
   });
-  assert.equal(result.body, '[plan](pages/123.md#Plan)');
+  assert.equal(result.body, '[plan](pages/123.md#Plan) [Runbook](pages/12345.md)');
   assert.deepEqual(result.unresolved, []);
 });
 

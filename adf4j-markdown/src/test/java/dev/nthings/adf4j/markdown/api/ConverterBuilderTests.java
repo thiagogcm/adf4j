@@ -16,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
+import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import java.util.List;
 import java.util.Map;
@@ -51,7 +52,7 @@ class ConverterBuilderTests {
     var converter =
         AdfToMarkdown.builder()
             .resolvers(r -> r.files(file -> "files/" + file.fileId()))
-            .resolvers(r -> r.pageLinks(page -> "pages/" + page.pageId()))
+            .resolvers(r -> r.pageLinks(page -> PageLink.of("pages/" + page.pageId())))
             .resolvers(r -> r.pageTrees(tree -> List.of(PageTreeEntry.of(0, "Child"))))
             .resolvers(
                 r ->
@@ -85,7 +86,7 @@ class ConverterBuilderTests {
             .resolvers(
                 r ->
                     r.files(file -> "file")
-                        .pageLinks(page -> "page")
+                        .pageLinks(page -> PageLink.of("page"))
                         .pageTrees(tree -> List.of())
                         .excerpts(include -> new ExcerptDefinition(null, List.of()))
                         .extensions((_, _) -> "extension"))

@@ -128,16 +128,18 @@ You can therefore convert once to learn what is missing, fetch it, and convert a
 ```java
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
+import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.HashMap;
 import java.util.Map;
 
-Map<String, String> pageUrls = new HashMap<>();
+Map<String, PageLink> pageLinks = new HashMap<>();
 Map<ExcerptIncludeReference, ExcerptDefinition> excerpts = new HashMap<>();
 
 for (UnresolvedResource missing : converter.convert(parsed).unresolved()) {
     switch (missing) {
-        case UnresolvedResource.Page page -> pageUrls.put(page.pageId(), wiki.url(page.pageId()));
+        case UnresolvedResource.Page page ->
+            pageLinks.put(page.pageId(), PageLink.of(wiki.url(page.pageId())));
         case UnresolvedResource.Excerpt excerpt ->
             excerpts.put(excerpt.reference(), wiki.excerpt(excerpt.reference()));
         default -> log.warn("Missing at {}: {}", missing.path(), missing.reason());
@@ -146,7 +148,7 @@ for (UnresolvedResource missing : converter.convert(parsed).unresolved()) {
 
 MarkdownResult complete = converter.toBuilder()
     .resolvers(r -> r
-        .pageLinks(link -> pageUrls.get(link.pageId()))
+        .pageLinks(link -> pageLinks.get(link.pageId()))
         .excerpts(include -> excerpts.get(include.reference())))
     .build()
     .convert(parsed);
@@ -161,14 +163,14 @@ adf4j does no I/O. ADF points to media, attachments, pages, and server-side macr
 | Builder method | Hook | Used for | Receives | Returns |
 | --- | --- | --- | --- | --- |
 | `files` | `FileResolver` | Media nodes and attachment macros | `FileRequest` | URL `String` |
-| `pageLinks` | `PageLinkResolver` | Page links, smart cards, page-tree entries | `PageLinkRequest` | URL `String` |
+| `pageLinks` | `PageLinkResolver` | Page links, smart cards, page-tree entries | `PageLinkRequest` | `PageLink` |
 | `pageTrees` | `PageTreeResolver` | `pagetree` and `children` macros | `PageTreeRequest` | `List<PageTreeEntry>` |
 | `excerpts` | `ExcerptResolver` | `excerpt-include` macros | `ExcerptRequest` | `ExcerptDefinition` |
 | `extensions` | `ExtensionRenderer` | Custom or overridden extensions | `AdfExtension` and `ExtensionContext` | Markdown `String` |
 
 A request describes one lookup. Its `path()`, like that of `ExtensionContext`, is the JSON Pointer of the node that needs the answer.
 
-Decline a lookup by returning `null`. For URL-returning hooks, blank strings also decline. A non-null answer is authoritative, including empty answers:
+Decline a lookup by returning `null`. A blank URL also declines. A non-null answer is authoritative, including empty answers:
 
 - An empty `List` from `PageTreeResolver` means the page has no descendants.
 - An `ExcerptDefinition` with no content renders nothing.
@@ -193,12 +195,13 @@ The [reference](./reference.md#options) lists every option.
 ```java
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.TableFallback;
+import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 
 AdfToMarkdown converter = AdfToMarkdown.builder()
     .unknownNodes(UnknownNodePolicy.SKIP)
     .markdown(m -> m.tableFallback(TableFallback.HTML).htmlVisualMarks(true))
-    .resolvers(r -> r.pageLinks(link -> "pages/" + link.pageId() + ".md"))
+    .resolvers(r -> r.pageLinks(link -> PageLink.of("pages/" + link.pageId() + ".md")))
     .build();
 ```
 
@@ -289,27 +292,56 @@ Without an inventory, a title-based attachment macro cannot resolve and stays an
 
 ## Rewriting inter-page links
 
-Use `PageLinkResolver` to point Confluence page links at your output URLs.
+Use `PageLinkResolver` to point Confluence page links at your output URLs, and to give smart links the titles of their pages.
 
 ```java
+import dev.nthings.adf4j.options.PageLink;
 import java.util.Map;
 
-Map<String, String> pageUrls = Map.of(
-    "98765", "/docs/onboarding.html",
-    "98766", "/docs/security.html");
+Map<String, PageLink> pageLinks = Map.of(
+    "98765", PageLink.of("/docs/onboarding.html").withTitle("Onboarding"),
+    "98766", PageLink.of("/docs/security.html").withTitle("Security"));
 
 AdfToMarkdown converter = AdfToMarkdown.builder()
-    .resolvers(r -> r.pageLinks(link -> pageUrls.get(link.pageId())))
+    .resolvers(r -> r.pageLinks(link -> pageLinks.get(link.pageId())))
     .build();
 ```
 
 The resolver is used for inline page links, page smart cards, and page-tree entries. `pageId()` is one of the ids in `ContentMetadata.pages()`, and `href()` is the original URL, or `null` for a page-tree entry.
 
-The answer replaces the whole URL, including its query and fragment. To keep a link pointing at the same section, append `fragment()`, which is either empty or starts with `#`:
+### Which links reach the resolver
+
+`pageId()` comes from the URL. These forms hold an id:
+
+| Form | Example |
+| --- | --- |
+| Page, also in the editor | `/wiki/spaces/DOCS/pages/98765/Onboarding`, `/wiki/spaces/DOCS/pages/edit-v2/98765` |
+| Folder | `/wiki/spaces/DOCS/folder/98770` |
+| `viewpage.action` | `/wiki/pages/viewpage.action?pageId=98765` |
+| Short link | `/wiki/x/zYEB` |
+
+The id alone does not tell a folder from a page. If your output has no page for a folder, return `null` for its id. Links that name a page only by its title, and `/l/cp/` share links, hold no id and stay as they are.
+
+### Titles of smart links
+
+ADF stores only the URL of a smart link, while Confluence shows the title of the page. Without a title from the resolver, the label is the URL, unless the card carries a title in its own `data`. With one, the smart link reads as in Confluence, and a heading that contains it gets its outline text and anchor from the title.
+
+The URL and the title are independent. For a page outside your output, keep the original destination and give only the title:
+
+```java
+PageLink external = PageLink.of(null).withTitle("Security policy");
+```
+
+A text link keeps its text, and a page-tree entry has its own `title`.
+
+### Links to a section
+
+The URL of the answer replaces the whole original URL, including its query and fragment. To keep a link pointing at the same section, append `fragment()`, which is either empty or starts with `#`:
 
 ```java
 AdfToMarkdown converter = AdfToMarkdown.builder()
-    .resolvers(r -> r.pageLinks(link -> "/docs/" + link.pageId() + ".html" + link.fragment()))
+    .resolvers(r -> r.pageLinks(
+        link -> PageLink.of("/docs/" + link.pageId() + ".html" + link.fragment())))
     .build();
 ```
 
@@ -336,7 +368,7 @@ PageTreeResolver hierarchy = request -> {
 
 AdfToMarkdown converter = AdfToMarkdown.builder()
     .resolvers(r -> r
-        .pageLinks(link -> pageUrls.get(link.pageId()))
+        .pageLinks(link -> pageLinks.get(link.pageId()))
         .pageTrees(hierarchy))
     .build();
 ```
@@ -471,7 +503,7 @@ Media nodes always contribute to `referencedFileIds()`. A `viewpdf` macro contri
 
 | Accessor | Holds |
 | --- | --- |
-| `pages()` | Distinct node ids of the Confluence pages that links and cards point to. |
+| `pages()` | Distinct node ids of the Confluence pages and folders that links and cards point to. |
 | `links()` | Distinct URLs of the other links and cards, and of external media. |
 | `mentions()` | Distinct user mentions. |
 | `attachments()` | Distinct files that the document embeds or links, completed from the inventory. |
@@ -481,7 +513,7 @@ Media nodes always contribute to `referencedFileIds()`. A `viewpdf` macro contri
 | `excerpts()` | The excerpts that the document defines. |
 | `headings()` | The heading outline, with levels and anchors. |
 
-A conversion returns the same metadata in `result.metadata()`. Only `headings()` can differ, when a heading contains an unknown node and the converter has a [policy](#controlling-unknown-nodes) other than `PLACEHOLDER`.
+A conversion returns the same metadata in `result.metadata()`. Only `headings()` can differ, in two cases: a heading contains an unknown node and the converter has a [policy](#controlling-unknown-nodes) other than `PLACEHOLDER`, or a heading contains a smart link that gets its [title](#titles-of-smart-links) from the resolver.
 
 Metadata reports what renders. A subtree that the renderer drops contributes nothing, and a macro with a body adds no reference of its own, because it never expands.
 

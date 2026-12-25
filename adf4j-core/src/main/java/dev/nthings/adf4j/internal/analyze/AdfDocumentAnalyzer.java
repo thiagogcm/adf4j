@@ -1,8 +1,11 @@
 package dev.nthings.adf4j.internal.analyze;
 
+import dev.nthings.adf4j.ast.AdfCard;
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.internal.AttachmentInventory;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
+import java.util.function.BiFunction;
+import org.jspecify.annotations.Nullable;
 
 /// The analyze phase. One {@link AdfNodeWalker} pass feeds the heading and
 /// metadata collectors. It reports no diagnostics, because only a renderer knows what its output
@@ -11,9 +14,14 @@ public final class AdfDocumentAnalyzer {
 
   private AdfDocumentAnalyzer() {}
 
+  /// `cardTitle` gives the title that the output shows for the card at a JSON Pointer, or `null`
+  /// for none.
   public static DocumentFacts analyze(
-      AdfDocument document, UnknownNodePolicy unknownNodePolicy, AttachmentInventory attachments) {
-    var headingCollector = new AdfHeadingCollector(unknownNodePolicy);
+      AdfDocument document,
+      UnknownNodePolicy unknownNodePolicy,
+      AttachmentInventory attachments,
+      BiFunction<AdfCard, String, @Nullable String> cardTitle) {
+    var headingCollector = new AdfHeadingCollector(unknownNodePolicy, cardTitle);
     var metadataExtractor = new AdfContentMetadataExtractor(attachments);
     AdfNodeWalker.walk(
         document,
