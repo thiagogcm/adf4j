@@ -117,9 +117,11 @@ final class BlockRenderer {
 
   private static List<String> renderEach(
       AdfNode parent, Class<? extends AdfBlock> type, RenderContext context) {
-    return context.children(parent, type).stream()
-        .map(block -> renderBlock(block.node(), context.at(block)))
-        .toList();
+    var blocks = new ArrayList<String>();
+    for (var block : context.children(parent, type)) {
+      blocks.add(renderBlock(block.node(), context.at(block)));
+    }
+    return blocks;
   }
 
   static String renderCaption(Caption node, RenderContext context) {
@@ -171,7 +173,7 @@ final class BlockRenderer {
       blocks.add(
           part.isBlocks()
               ? part.before()
-              : "%s %s%s".formatted("#".repeat(level), indent, part.before()).trim());
+              : ("#".repeat(level) + " " + indent + part.before()).trim());
     }
     if (anchor != null) {
       var first = parts.getFirst().isBlocks() ? "\n\n" : "\n";

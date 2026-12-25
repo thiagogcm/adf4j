@@ -16,6 +16,8 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class TableFallbackOptionsTests {
 
@@ -77,6 +79,29 @@ class TableFallbackOptionsTests {
         ]
       }
       """;
+
+  // Plain text skips CommonMark, and everything else goes through it.
+  @ParameterizedTest
+  @CsvSource(
+      quoteCharacter = '`',
+      delimiter = '|',
+      textBlock =
+          """
+          Plain words, 50% (or more): a/b-c; it's 1.5? | Plain words, 50% (or more): a/b-c; it's 1.5?
+          2024-12-25 | 2024-12-25
+          1. first | 1. first
+          2) second | 2) second
+          - dash | - dash
+          a & b < c | a &amp; b &lt; c
+          é ü 漢字 | é ü 漢字
+          """)
+  void a_cell_of_an_html_table_shows_its_text(String text, String html) {
+    var cell = node("tableCell", "{\"colspan\":2}", paragraph(text(text)));
+    var table = node("table", "{}", node("tableRow", "{}", cell));
+
+    assertThat(AdfToMarkdown.create().convert(doc(table)).body())
+        .isEqualTo("<table><tr><td colspan=\"2\">" + html + "</td></tr></table>");
+  }
 
   @Test
   void gfm_promote_first_row_treats_the_first_row_as_the_header() {

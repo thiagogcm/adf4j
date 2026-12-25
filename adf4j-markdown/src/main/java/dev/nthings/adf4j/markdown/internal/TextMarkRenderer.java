@@ -129,7 +129,12 @@ final class TextMarkRenderer {
 
   /// Whether text with these marks is literal, so it is not escaped.
   static boolean hasCode(List<AdfMark> marks) {
-    return marks.stream().anyMatch(Code.class::isInstance);
+    for (var mark : marks) {
+      if (mark instanceof Code) {
+        return true;
+      }
+    }
+    return false;
   }
 
   static Style style(List<AdfMark> marks, RenderSession session) {

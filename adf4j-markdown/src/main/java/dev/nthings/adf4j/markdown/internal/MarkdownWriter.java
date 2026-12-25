@@ -130,9 +130,13 @@ record MarkdownWriter(boolean escapeParentheses) {
       return prefix + "\\" + rest;
     }
     // A table cell escapes its pipes later, so the dash takes the backslash.
-    if (TABLE_DELIMITERS.matcher(rest).matches()) {
+    if ((first == '|' || first == ':' || first == '\t')
+        && TABLE_DELIMITERS.matcher(rest).matches()) {
       var dash = rest.indexOf('-');
       return prefix + rest.substring(0, dash) + "\\" + rest.substring(dash);
+    }
+    if (first < '0' || first > '9') {
+      return s;
     }
     // The matched delimiter is escaped, so the digits do not open a list.
     var ordered = LEADING_ORDERED_MARKER.matcher(rest);

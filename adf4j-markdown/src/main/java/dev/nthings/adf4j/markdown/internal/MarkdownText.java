@@ -2,10 +2,10 @@ package dev.nthings.adf4j.markdown.internal;
 
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.UrlSafety;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
@@ -20,11 +20,6 @@ final class MarkdownText {
 
   // At the end it would escape what closes the destination.
   private static final Pattern ESCAPING_BACKSLASH = Pattern.compile("\\\\(?=\\p{Punct}|$)");
-
-  // The place in `https://` or `www.` where a backslash stops GitHub from linking a bare URL.
-  private static final Pattern BARE_URL =
-      Pattern.compile(
-          "(?<![A-Za-z])(?:(?:https?|ftp)(?=://)|www(?=\\.))", Pattern.CASE_INSENSITIVE);
 
   // Markdown permits web destinations and the library's inert resource placeholders.
   static final Set<String> URL_SCHEMES =
@@ -93,9 +88,47 @@ final class MarkdownText {
     };
   }
 
-  /// For each bare URL in the literal text `markdown`, where a backslash breaks it.
+  /// For each bare URL in the literal text `markdown`, where a backslash stops GitHub from linking
+  /// it: before the `://` of a scheme, or the first dot of `www.`.
   static List<Integer> bareUrlBreaks(String markdown) {
-    return BARE_URL.matcher(markdown).results().map(MatchResult::end).toList();
+    var breaks = new ArrayList<Integer>();
+    // All text passes through here, so this is a plain loop instead of a regular expression.
+    for (var i = 0; i < markdown.length(); i++) {
+      var c = markdown.charAt(i);
+      if (c == '.' && endsWithWord(markdown, i, "www")
+          || c == ':'
+              && markdown.startsWith("://", i)
+              && (endsWithWord(markdown, i, "https")
+                  || endsWithWord(markdown, i, "http")
+                  || endsWithWord(markdown, i, "ftp"))) {
+        breaks.add(i);
+      }
+    }
+    return breaks;
+  }
+
+  // Whether `word`, in any letter case and with no letter before it, ends at `end`. Letters are
+  // those of ASCII.
+  private static boolean endsWithWord(String text, int end, String word) {
+    var start = end - word.length();
+    if (start < 0 || start > 0 && isAsciiLetter(text.charAt(start - 1))) {
+      return false;
+    }
+    for (var i = 0; i < word.length(); i++) {
+      if (toAsciiLowerCase(text.charAt(start + i)) != word.charAt(i)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static boolean isAsciiLetter(char c) {
+    var lower = toAsciiLowerCase(c);
+    return lower >= 'a' && lower <= 'z';
+  }
+
+  private static char toAsciiLowerCase(char c) {
+    return c >= 'A' && c <= 'Z' ? (char) (c + ('a' - 'A')) : c;
   }
 
   /// Whether GitHub, which links the bare URL around `index` up to the next whitespace, takes
@@ -148,7 +181,7 @@ final class MarkdownText {
     var info =
         language == null ? "" : Strings.collapseLineBreaks(language.replace("`", "")).strip();
     var openingFence = (ticks + info).stripTrailing();
-    return "%s\n%s\n%s".formatted(openingFence, content, ticks).stripTrailing();
+    return (openingFence + "\n" + content + "\n" + ticks).stripTrailing();
   }
 
   /// Inline code span whose fence outlasts the longest backtick run, with a space on each side
