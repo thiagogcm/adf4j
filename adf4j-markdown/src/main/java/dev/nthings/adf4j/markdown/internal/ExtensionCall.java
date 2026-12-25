@@ -2,6 +2,7 @@ package dev.nthings.adf4j.markdown.internal;
 
 import dev.nthings.adf4j.ast.AdfExtension;
 import dev.nthings.adf4j.markdown.ExtensionContext;
+import dev.nthings.adf4j.options.DocumentContext;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
@@ -35,6 +36,11 @@ public final class ExtensionCall implements ExtensionContext {
   @Override
   public String path() {
     return context.path();
+  }
+
+  @Override
+  public DocumentContext document() {
+    return context.session().resources().context();
   }
 
   /// First answer of the custom renderers; `null` leaves the extension to the built-in output.

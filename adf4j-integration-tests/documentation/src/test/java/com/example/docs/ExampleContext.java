@@ -42,7 +42,7 @@ public abstract class ExampleContext {
   protected final List<AttachmentEntry> pageAttachments = attachments;
   protected final Map<String, PageLink> pageLinks =
       Map.of("98765", PageLink.of("onboarding.md").withTitle("Onboarding"));
-  protected final List<Page> pages = List.of(new Page(title, attachments, adfJson));
+  protected final List<Page> pages = List.of(new Page("98765", title, attachments, adfJson));
   protected final List<Person> people = List.of(new Person("Ana", "Author"));
 
   protected final AdfToMarkdown converter = AdfToMarkdown.create();
@@ -60,7 +60,15 @@ public abstract class ExampleContext {
 
   public abstract void run() throws Exception;
 
-  public record Page(String title, List<AttachmentEntry> attachments, String adfJson) {}
+  public record Page(String id, String title, List<AttachmentEntry> attachments, String adfJson) {}
+
+  public record Issue(
+      String summary,
+      String description,
+      List<Comment> comments,
+      Map<String, String> attachmentUrls) {}
+
+  public record Comment(String author, String body) {}
 
   public record Person(String name, String role) {}
 
@@ -73,6 +81,14 @@ public abstract class ExampleContext {
   public static final class Wiki {
     public String url(String pageId) {
       return "pages/" + pageId;
+    }
+
+    public String relativeUrl(@Nullable String fromPageId, String pageId) {
+      return "../" + pageId;
+    }
+
+    public @Nullable Page page(@Nullable String title) {
+      return null;
     }
 
     public @Nullable ExcerptDefinition excerpt(ExcerptIncludeReference reference) {

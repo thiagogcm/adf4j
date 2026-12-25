@@ -20,4 +20,7 @@ public sealed interface FileRequest permits Requests.File {
 
   /// JSON Pointer to the node that needs the file.
   String path();
+
+  /// The document being converted, as passed to the converter.
+  DocumentContext document();
 }

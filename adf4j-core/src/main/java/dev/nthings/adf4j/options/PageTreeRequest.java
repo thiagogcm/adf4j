@@ -12,4 +12,7 @@ public sealed interface PageTreeRequest permits Requests.PageTree {
 
   /// JSON Pointer to the macro.
   String path();
+
+  /// The document being converted, as passed to the converter.
+  DocumentContext document();
 }

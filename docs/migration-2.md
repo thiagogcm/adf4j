@@ -11,7 +11,7 @@
 | `AdfToMarkdown` in `dev.nthings.adf4j`, with its options, hooks, and result in `.options` and `.result` | Package `dev.nthings.adf4j.markdown` holds all of them. Renderer-neutral types stay in `.options` and `.result`. |
 | `ParseResult.isValid()` | `isSuccess()` means parsing produced a document; `requireDocument()` returns it or throws `AdfException`. |
 | `MarkdownOptions.defaults().withX(...)` and `AdfToMarkdown.with(options)` | `AdfToMarkdown.builder()`, under [new names](#option-names). `create()` still gives the defaults. |
-| One converter per document, for its title and attachments | One converter for all of them. Pass `DocumentContext.of(title, attachments)` with each document. |
+| One converter per document, for its title and attachments | One converter for all of them. Pass `DocumentContext.of(title, attachments).withId(id)` with each document. Callbacks get it back in `document()`, for [answers that depend on the document](guide.md#describing-the-document). |
 | Constructors of `ParseResult`, `AnalysisResult`, `ValidationResult`, and `MarkdownResult` | Only the library creates results, so each one is consistent. In a test, obtain one by parsing or converting a small document. |
 | `wasLossy()` | `isSuccess()`, `hasWarnings()`, `Diagnostic.impact()`, and `unresolved()` answer [separate questions](#quality-and-diagnostics). |
 | One `Diagnostic` for all occurrences of a cause, with a `String` code | One `Diagnostic` per occurrence, with a `Diagnostic.Code`, an `impact()`, one `path()`, and `details()`. `diagnosticsByCode()` groups them. Only the library creates them. |

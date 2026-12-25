@@ -7,22 +7,27 @@ import org.jspecify.annotations.Nullable;
 
 /// The only {@link DocumentContext}.
 public record DocumentContextRecord(
-    @Nullable String title, @Nullable List<AttachmentEntry> attachments)
+    @Nullable String id, @Nullable String title, @Nullable List<AttachmentEntry> attachments)
     implements DocumentContext {
 
-  public static final DocumentContext EMPTY = new DocumentContextRecord(null, null);
+  public static final DocumentContext EMPTY = new DocumentContextRecord(null, null, null);
 
   public DocumentContextRecord {
     attachments = attachments == null ? null : List.copyOf(attachments);
   }
 
   @Override
+  public DocumentContext withId(@Nullable String value) {
+    return new DocumentContextRecord(value, title, attachments);
+  }
+
+  @Override
   public DocumentContext withTitle(@Nullable String value) {
-    return new DocumentContextRecord(value, attachments);
+    return new DocumentContextRecord(id, value, attachments);
   }
 
   @Override
   public DocumentContext withAttachments(@Nullable List<AttachmentEntry> value) {
-    return new DocumentContextRecord(title, value);
+    return new DocumentContextRecord(id, title, value);
   }
 }

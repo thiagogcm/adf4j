@@ -17,6 +17,7 @@ import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeMacro;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.AttachmentEntry;
+import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.FileRequest;
 import dev.nthings.adf4j.options.PageIdRequest;
 import dev.nthings.adf4j.options.PageIdResolver;
@@ -38,6 +39,7 @@ import org.junit.jupiter.params.provider.FieldSource;
 class ResourceResolverTests {
 
   private static final String PATH = "/content/0";
+  private static final DocumentContext CONTEXT = DocumentContext.empty().withId("home");
   private static final String PAGE_URL = "https://example.atlassian.net/wiki/spaces/OF/pages/12345";
   private static final String TITLE_URL =
       "https://example.atlassian.net/wiki/display/OF/The+runbook";
@@ -58,7 +60,7 @@ class ResourceResolverTests {
   private final List<FileRequest> fileRequests = new ArrayList<>();
 
   private ResourceResolver resolver(ResourceResolvers hooks) {
-    return new ResourceResolver(hooks, callbacks);
+    return new ResourceResolver(hooks, callbacks, CONTEXT);
   }
 
   private ResourceResolver answeringFiles(Function<FileRequest, String> answer) {
@@ -236,8 +238,9 @@ class ResourceResolverTests {
     assertThat(resolver.cardUrl(card, PATH)).isEqualTo("pages/12345");
     assertThat(resolver.cardTitle(card, PATH)).isEqualTo("Runbook");
     assertThat(titleRequests)
-        .containsExactly(new Requests.PageId("OF", "The runbook", TITLE_URL, PATH));
-    assertThat(linkRequests).containsExactly(new Requests.PageLink("12345", TITLE_URL, PATH));
+        .containsExactly(new Requests.PageId("OF", "The runbook", TITLE_URL, PATH, CONTEXT));
+    assertThat(linkRequests)
+        .containsExactly(new Requests.PageLink("12345", TITLE_URL, PATH, CONTEXT));
   }
 
   private static final List<Arguments> id_hooks_without_an_answer =

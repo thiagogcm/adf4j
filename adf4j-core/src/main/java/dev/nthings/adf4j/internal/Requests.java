@@ -4,6 +4,7 @@ import dev.nthings.adf4j.ast.AdfMedia;
 import dev.nthings.adf4j.metadata.AttachmentReference;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeReference;
+import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.ExcerptRequest;
 import dev.nthings.adf4j.options.FileRequest;
 import dev.nthings.adf4j.options.PageIdRequest;
@@ -20,10 +21,12 @@ public final class Requests {
       String fileId,
       @Nullable AdfMedia media,
       @Nullable AttachmentReference attachment,
-      String path)
+      String path,
+      DocumentContext document)
       implements FileRequest {}
 
-  public record PageLink(String pageId, @Nullable String href, String path)
+  public record PageLink(
+      String pageId, @Nullable String href, String path, DocumentContext document)
       implements PageLinkRequest {
 
     @Override
@@ -35,10 +38,13 @@ public final class Requests {
     }
   }
 
-  public record PageId(String spaceKey, String title, String href, String path)
+  public record PageId(
+      String spaceKey, String title, String href, String path, DocumentContext document)
       implements PageIdRequest {}
 
-  public record PageTree(PageTreeReference reference, String path) implements PageTreeRequest {}
+  public record PageTree(PageTreeReference reference, String path, DocumentContext document)
+      implements PageTreeRequest {}
 
-  public record Excerpt(ExcerptIncludeReference reference, String path) implements ExcerptRequest {}
+  public record Excerpt(ExcerptIncludeReference reference, String path, DocumentContext document)
+      implements ExcerptRequest {}
 }

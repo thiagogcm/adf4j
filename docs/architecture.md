@@ -253,7 +253,7 @@ The `resolvers` section of the builder takes functional hooks for caller-owned d
 | `ExcerptResolver`   | Excerpt blocks.            |
 | `ExtensionRenderer` | Custom extension Markdown. |
 
-Each resolver takes one request, a sealed interface that only `internal.Requests` implements, so a request can gain accessors without breaking a resolver. Every request carries the JSON Pointer of the node that needs the answer.
+Each resolver takes one request, a sealed interface that only `internal.Requests` implements, so a request can gain accessors without breaking a resolver. Every request carries the JSON Pointer of the node that needs the answer, and the `DocumentContext` of the document being converted. One converter can therefore serve a whole export, although its hooks are fixed when it is built.
 
 Hooks that throw emit `CALLBACK_FAILED` and use normal fallback. Returning `null`, a blank URL, or a blank page id declines a resource lookup. An `ExtensionRenderer` receives the `AdfExtension` node and an `ExtensionContext`, and declines with `null` too. Non-null answers are authoritative. The attachment inventory is data rather than a hook: `DocumentContext.attachments()`, where `null` means unknown and a list is authoritative.
 

@@ -1,6 +1,7 @@
 package dev.nthings.adf4j.markdown;
 
 import dev.nthings.adf4j.markdown.internal.ExtensionCall;
+import dev.nthings.adf4j.options.DocumentContext;
 
 /// What the converter offers an {@link ExtensionRenderer} for the extension it renders. Only the
 /// library creates it, and it is valid only during that call.
@@ -16,4 +17,7 @@ public sealed interface ExtensionContext permits ExtensionCall {
 
   /// JSON Pointer to the extension.
   String path();
+
+  /// The document being converted, as passed to the converter.
+  DocumentContext document();
 }

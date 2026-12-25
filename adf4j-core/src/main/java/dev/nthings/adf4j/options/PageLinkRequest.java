@@ -18,4 +18,7 @@ public sealed interface PageLinkRequest permits Requests.PageLink {
 
   /// JSON Pointer to the link mark, card, or page-tree macro.
   String path();
+
+  /// The document being converted, as passed to the converter.
+  DocumentContext document();
 }
