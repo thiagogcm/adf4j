@@ -46,10 +46,10 @@ public record PageTreeReference(PageTreeMacro macro, Map<String, String> paramet
 
   /// How many levels below the root the macro lists. Empty means all of them.
   ///
-  /// `pagetree` lists all. `children` lists one, unless its `depth` or `all` parameter asks for
-  /// more.
+  /// `pagetree` lists all. `children` lists one, unless its `depth` parameter asks for more or its
+  /// `all` parameter is `true`, which asks for every level. A macro can also carry `allChildren`,
+  /// which Confluence ignores, and so does this method.
   public OptionalInt depth() {
-    // Confluence ignores the `allChildren` that older macros also carry.
     if (macro == PageTreeMacro.PAGETREE
         || "true".equalsIgnoreCase(Strings.trimToNull(parameters.get("all")))) {
       return OptionalInt.empty();

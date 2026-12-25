@@ -453,7 +453,7 @@ AdfToMarkdown converter = AdfToMarkdown.builder()
 | `@home` | The home page of the space. The default of `pagetree`. |
 | `@none` | None. The list starts with the pages that have no parent. |
 
-`depth()` is how many levels below the root to list, and empty for all of them.
+`depth()` is how many levels below the root to list, and empty for all of them. A `children` macro asks for all of them with its `all` parameter. It can also carry `allChildren`, which Confluence ignores, so `depth()` ignores it too.
 
 An answer holds the entries in display order. Each `PageTreeEntry` has a 0-based `depth`, a visible `title`, and an optional `pageId`. The shallowest entry shifts to column 0. If the page id does not resolve through `PageLinkResolver`, the title renders as plain text and the page is recorded in `result.unresolved()`.
 
