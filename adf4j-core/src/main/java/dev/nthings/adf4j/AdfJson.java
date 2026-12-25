@@ -27,6 +27,11 @@ public final class AdfJson {
 
   /// Writes ADF JSON on one line.
   public static String write(AdfDocument document) {
-    return AdfJsonWriter.write(Objects.requireNonNull(document, "document"));
+    return write(document, false);
+  }
+
+  /// Writes ADF JSON. `pretty` indents by two spaces and uses `\n` on every platform.
+  public static String write(AdfDocument document, boolean pretty) {
+    return AdfJsonWriter.write(Objects.requireNonNull(document, "document"), pretty);
   }
 }

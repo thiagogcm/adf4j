@@ -36,7 +36,7 @@ String markdown = converter.convert(adfJson).requireSuccess().body();
 Method details:
 
 - `AdfJson.parse(String)` returns a `ParseResult` with an `AdfDocument` and parse diagnostics. `isSuccess()` tells whether it produced a document. It never throws on bad input.
-- `AdfJson.write(AdfDocument)` returns the document as ADF JSON.
+- `AdfJson.write(AdfDocument)` returns the document as ADF JSON on one line. `AdfJson.write(document, true)` indents it.
 - `ResultJson.write(result, pretty)` writes any result as the [portable JSON](reference.md#json-output) that the CLI and WASM emit. `ResultJson.METADATA_SECTIONS` lists the keys of its `metadata` object in output order.
 - `AdfAnalysis.analyze(String|ParseResult|AdfDocument)` returns `AnalysisResult` with metadata and parse diagnostics. It needs only the `adf4j-core` artifact. Check `isSuccess()` before using the metadata. To learn what a conversion loses, call `convert` and read its diagnostics.
 - `convert(String|ParseResult|AdfDocument|ExcerptDefinition)` returns `MarkdownResult`.

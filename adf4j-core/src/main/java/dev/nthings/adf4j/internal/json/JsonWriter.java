@@ -26,8 +26,7 @@ public final class JsonWriter {
     return out.toString();
   }
 
-  /// Appends the JSON of `value` without spaces.
-  public static void append(StringBuilder out, @Nullable Object value) {
+  private static void append(StringBuilder out, @Nullable Object value) {
     switch (value) {
       case Map<?, ?> members -> {
         out.append('{');
@@ -95,8 +94,8 @@ public final class JsonWriter {
     }
   }
 
-  /// Appends `text` as a JSON string, with only the escapes that JSON requires.
-  public static void appendString(StringBuilder out, String text) {
+  // Only the escapes that JSON requires.
+  private static void appendString(StringBuilder out, String text) {
     out.append('"');
     var copied = 0;
     for (var i = 0; i < text.length(); i++) {
