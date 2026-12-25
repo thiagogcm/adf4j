@@ -37,6 +37,7 @@
 | `ContentMetadata` constructor and accessors | Only the library creates it, under [new names](#metadata-names). |
 | `withExtensionRenderers(List.of(extension -> markdown))` | `extensions((extension, context) -> markdown)`. The answer replaces the whole extension, while the body used to follow it. Add `"\n\n" + context.renderBody()` to keep the body. `null` still declines. |
 | `withExcerptResolver(reference -> markdown)` | `excerpts(include -> excerpt)` returns an `ExcerptDefinition`, and the reference is `include.reference()`. For an excerpt held as Markdown, [use an `ExtensionRenderer`](guide.md#expanding-excerpt-include-macros). |
+| A `placeholder` node, which holds a hint such as "Add a date", rendering as text | Renders nothing, as on the published page. The node stays in the AST. |
 | Headerless tables promote the first data row | Default `GFM_EMPTY_HEADER` keeps all original rows as data. Promotion remains an explicit option. |
 
 ```java

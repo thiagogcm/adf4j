@@ -146,7 +146,7 @@ final class AdfHeadingCollector {
               "[" + AdfText.INLINE_CARD_LABEL + "]");
       case MediaInline media -> AdfText.mediaAlt(media);
       case Date date -> AdfText.dateFromTimestamp(date.timestamp());
-      case Placeholder placeholder -> placeholder.text();
+      case Placeholder _ -> "";
       case InlineExtension extension -> extensionText(extension);
       case UnknownInline unknown ->
           switch (unknownNodePolicy) {

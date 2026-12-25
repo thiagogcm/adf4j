@@ -34,26 +34,14 @@ attachments: []
 pageTrees: []
 excerptIncludes: []
 headings: []
-### inline/placeholder-metacharacters.json
-schema: conforms
-body: Owner: \\[label\\]\\(http\\://evil\\) \\*x\\* \\<b>
-warnings: false
-unresolved: []
-pages: []
-links: []
-mentions: []
-attachments: []
-pageTrees: []
-excerptIncludes: []
-headings: []
-### inline/status-then-placeholder-paren.json
+### inline/status-then-mention-paren.json
 schema: conforms
 body: \\[Done\\]\\(see ref\\)
 warnings: false
 unresolved: []
 pages: []
 links: []
-mentions: []
+mentions: [MentionReference{id=user-9, text=(see ref)}]
 attachments: []
 pageTrees: []
 excerptIncludes: []

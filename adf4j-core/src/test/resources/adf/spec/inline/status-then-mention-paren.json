@@ -6,7 +6,7 @@
       "type": "paragraph",
       "content": [
         { "type": "status", "attrs": { "text": "Done", "color": "green" } },
-        { "type": "placeholder", "attrs": { "text": "(see ref)" } }
+        { "type": "mention", "attrs": { "id": "user-9", "text": "(see ref)" } }
       ]
     }
   ]

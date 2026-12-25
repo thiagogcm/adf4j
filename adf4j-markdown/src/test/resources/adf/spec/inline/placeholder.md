@@ -1,1 +1,1 @@
-Owner: \[fill in name\]
+Owner:

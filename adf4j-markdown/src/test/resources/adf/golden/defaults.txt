@@ -2002,6 +2002,18 @@ attachments: []
 pageTrees: []
 excerptIncludes: []
 headings: []
+### inline/emoji-leading-hash.json
+schema: conforms
+body: \\# in a circle
+warnings: false
+unresolved: []
+pages: []
+links: []
+mentions: []
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### inline/emoji-metacharacters.json
 schema: conforms
 body: Reaction: \\[x\\](y)
@@ -2136,6 +2148,18 @@ attachments: []
 pageTrees: []
 excerptIncludes: []
 headings: []
+### inline/mention-leading-ordered.json
+schema: conforms
+body: 1\\. first name
+warnings: false
+unresolved: []
+pages: []
+links: []
+mentions: [MentionReference{id=user-8, text=1. first name}]
+attachments: []
+pageTrees: []
+excerptIncludes: []
+headings: []
 ### inline/mention-metacharacters.json
 schema: conforms
 body: By \\[ref\\](x)
@@ -2172,45 +2196,9 @@ attachments: []
 pageTrees: []
 excerptIncludes: []
 headings: []
-### inline/placeholder-leading-hash.json
-schema: conforms
-body: \\# fill in the title
-warnings: false
-unresolved: []
-pages: []
-links: []
-mentions: []
-attachments: []
-pageTrees: []
-excerptIncludes: []
-headings: []
-### inline/placeholder-leading-ordered.json
-schema: conforms
-body: 1\\. first step
-warnings: false
-unresolved: []
-pages: []
-links: []
-mentions: []
-attachments: []
-pageTrees: []
-excerptIncludes: []
-headings: []
-### inline/placeholder-metacharacters.json
-schema: conforms
-body: Owner: \\[label\\](http://evil) \\*x\\* \\<b>
-warnings: false
-unresolved: []
-pages: []
-links: []
-mentions: []
-attachments: []
-pageTrees: []
-excerptIncludes: []
-headings: []
 ### inline/placeholder.json
 schema: conforms
-body: Owner: \\[fill in name\\]
+body: Owner:
 warnings: false
 unresolved: []
 pages: []
@@ -2220,14 +2208,14 @@ attachments: []
 pageTrees: []
 excerptIncludes: []
 headings: []
-### inline/status-then-placeholder-paren.json
+### inline/status-then-mention-paren.json
 schema: conforms
 body: \\[Done\\](see ref)
 warnings: false
 unresolved: []
 pages: []
 links: []
-mentions: []
+mentions: [MentionReference{id=user-9, text=(see ref)}]
 attachments: []
 pageTrees: []
 excerptIncludes: []
@@ -6665,7 +6653,7 @@ excerptIncludes: []
 headings: []
 ### placeholder-beyond-int
 schema: off-schema
-body: 99999999999
+body:
 warnings: false
 unresolved: []
 pages: []
@@ -6689,7 +6677,7 @@ excerptIncludes: []
 headings: []
 ### placeholder-bool
 schema: off-schema
-body: true
+body:
 warnings: false
 unresolved: []
 pages: []
@@ -6701,7 +6689,7 @@ excerptIncludes: []
 headings: []
 ### placeholder-float
 schema: off-schema
-body: 2\\.7
+body:
 warnings: false
 unresolved: []
 pages: []
@@ -6713,7 +6701,7 @@ excerptIncludes: []
 headings: []
 ### placeholder-huge
 schema: off-schema
-body: 99
+body:
 warnings: false
 unresolved: []
 pages: []
@@ -6725,7 +6713,7 @@ excerptIncludes: []
 headings: []
 ### placeholder-negative
 schema: off-schema
-body: \\-3
+body:
 warnings: false
 unresolved: []
 pages: []
@@ -6737,7 +6725,7 @@ excerptIncludes: []
 headings: []
 ### placeholder-nonnumeric
 schema: conforms
-body: abc
+body:
 warnings: false
 unresolved: []
 pages: []
@@ -6773,7 +6761,7 @@ excerptIncludes: []
 headings: []
 ### placeholder-one
 schema: off-schema
-body: 1
+body:
 warnings: false
 unresolved: []
 pages: []
@@ -6785,7 +6773,7 @@ excerptIncludes: []
 headings: []
 ### placeholder-string
 schema: conforms
-body: 2
+body:
 warnings: false
 unresolved: []
 pages: []
@@ -6797,7 +6785,7 @@ excerptIncludes: []
 headings: []
 ### placeholder-string-false
 schema: conforms
-body: false
+body:
 warnings: false
 unresolved: []
 pages: []
@@ -6809,7 +6797,7 @@ excerptIncludes: []
 headings: []
 ### placeholder-string-true
 schema: conforms
-body: true
+body:
 warnings: false
 unresolved: []
 pages: []
@@ -6821,7 +6809,7 @@ excerptIncludes: []
 headings: []
 ### placeholder-zero
 schema: off-schema
-body: 0
+body:
 warnings: false
 unresolved: []
 pages: []

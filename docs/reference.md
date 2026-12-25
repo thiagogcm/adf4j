@@ -148,7 +148,7 @@ A media node is an image when its `__fileMimeType` or `mediaType` attribute says
 | `emoji` | Unicode glyph, or shortname when no glyph exists. |
 | `date` | ISO `YYYY-MM-DD` in UTC. |
 | `status` | Escaped bracket label, such as `\[Blocked\]`. |
-| `placeholder` | Escaped plain placeholder text. |
+| `placeholder` | Nothing, [as on the published page](#lossy-and-by-design-behaviours). |
 | `inlineCard` / `blockCard` / `embedCard` | `[title](url)`, with the title from the `PageLinkResolver`, else from the `data` of the card. Without a title, an autolink, or `[url](destination)` once the resolver changes the destination. Without a URL, the title as text or an escaped card token. |
 | `mediaInline` | Inline image or file link, resolved like `media`. |
 
@@ -264,6 +264,7 @@ These outcomes are expected for the selected options or for GFM limits. The [con
 | Misplaced nodes | A node in a parent that cannot hold it, such as a paragraph directly in a list or a table row, is dropped with a `WARNING`. Unknown nodes there are dropped too, unless the policy is `FAIL`. |
 | Table HTML fallback | Tables with spans, number columns, block-level cell content, or non-canonical headers use raw HTML. |
 | `GFM_PROMOTE_FIRST_ROW` row promotion | Promotion is opt-in. The default `GFM_EMPTY_HEADER` synthesizes an empty header and keeps every original row as data. |
+| Editor hints | The text of a `placeholder` node, such as "Add a date", tells an author what to write, and Confluence hides it once the page is published. The output and the outline leave it out, with no diagnostic. It stays in the AST, where `walk(Placeholder.class)` finds it. |
 | Media and attachment placeholders | Without an attachment inventory carrying `downloadUrl`s or resolvers, media and attachments render to inert `media:` or `attachment:` destinations. A media node with no `id` renders to a bare `media` destination. |
 | Unsupported macros | No built-in or custom renderer means the node's `text` when it has one, with no diagnostic. Otherwise a placeholder. A body still renders below the placeholder. |
 | Dynamic page-list macros | `pagetree` and `children` need caller-supplied hierarchy. Without it they emit tokens and are recorded in `unresolved()`. |

@@ -83,6 +83,10 @@ final class InlineRenderer {
   private static List<Run> runs(List<Located<AdfInline>> nodes, RenderSession session) {
     var runs = new ArrayList<Run>(nodes.size());
     for (var located : nodes) {
+      if (located.node() instanceof Placeholder) {
+        // It shows nothing, so the text on its two sides is one run.
+        continue;
+      }
       var style =
           located.node() instanceof Text text
               ? TextMarkRenderer.style(text.marks(), session)
@@ -107,7 +111,7 @@ final class InlineRenderer {
       case Date date -> literal(AdfText.dateFromTimestamp(date.timestamp()), context);
       case Emoji emoji -> literal(AdfText.emojiLabel(emoji), context);
       case Mention mention -> literal(AdfText.mentionLabel(mention), context);
-      case Placeholder placeholder -> literal(placeholder.text(), context);
+      case Placeholder _ -> InlineFragment.of("");
       case Status status ->
           InlineFragment.of(context.session().writer().label(AdfText.statusLabel(status)));
       case InlineExtension extension -> MacroRenderer.renderInlineExtension(extension, context);
