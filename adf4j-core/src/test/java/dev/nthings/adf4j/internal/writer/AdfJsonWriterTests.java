@@ -29,7 +29,7 @@ class AdfJsonWriterTests {
         new AdfDocument(
             1, List.of(new Paragraph(new Attributes(Map.of("a", 1)), List.of(text), List.of())));
 
-    assertThat(AdfJsonWriter.write(document))
+    assertThat(AdfJsonWriter.write(document, false))
         .isEqualTo(
             "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\","
                 + "\"attrs\":{\"a\":1},\"content\":[{\"type\":\"text\",\"text\":\"hi\","
@@ -48,7 +48,7 @@ class AdfJsonWriterTests {
                     List.of(new HardBreak(Attributes.empty(), List.of())),
                     List.of())));
 
-    assertThat(AdfJsonWriter.write(document))
+    assertThat(AdfJsonWriter.write(document, false))
         .isEqualTo(
             "{\"type\":\"doc\",\"version\":2,\"content\":[{\"type\":\"tableHeader\",\"content\":[]},"
                 + "{\"type\":\"paragraph\",\"content\":[{\"type\":\"hardBreak\"}]}]}");
@@ -74,7 +74,7 @@ class AdfJsonWriterTests {
     var document = new AdfDocument(1, List.of(new Paragraph(attrs, List.of(), List.of())));
 
     // Map.of iterates in a per-JVM order, so compare key-order-insensitively.
-    assertThat(canonical(AdfJsonWriter.write(document)))
+    assertThat(canonical(AdfJsonWriter.write(document, false)))
         .isEqualTo(
             canonical(
                 """
@@ -98,8 +98,33 @@ class AdfJsonWriterTests {
                     List.of(inline, UnknownInline.of("{\"type\":\"i\"}")),
                     List.of())));
 
-    assertThat(AdfJsonWriter.write(document))
+    assertThat(AdfJsonWriter.write(document, false))
         .isEqualTo(
             "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"b\",\"x\":[1]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"x\",\"marks\":[{\"type\":\"m\",\"a\":1}]},{\"type\":\"i\"}]}]}");
+  }
+
+  @Test
+  void pretty_json_indents_known_and_unknown_nodes() {
+    var document =
+        new AdfDocument(
+            1,
+            List.of(
+                UnknownBlock.of("{\"type\":\"b\",\"x\":[1]}"),
+                new Paragraph(Attributes.empty(), List.of(), List.of())));
+
+    assertThat(AdfJsonWriter.write(document, true))
+        .isEqualTo(
+            """
+            {
+              "type" : "doc",
+              "version" : 1,
+              "content" : [ {
+                "type" : "b",
+                "x" : [ 1 ]
+              }, {
+                "type" : "paragraph",
+                "content" : [ ]
+              } ]
+            }""");
   }
 }

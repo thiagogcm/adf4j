@@ -48,6 +48,8 @@ class RoundTripTests {
 
     assertThat(unpreserved(parsed)).isFalse();
     assertThat(canonical(written(parsed))).isEqualTo(canonical(input));
+    assertThat(canonical(AdfJson.write(parsed.requireDocument(), true)))
+        .isEqualTo(canonical(input));
   }
 
   @ParameterizedTest(name = "{argumentSetName}")

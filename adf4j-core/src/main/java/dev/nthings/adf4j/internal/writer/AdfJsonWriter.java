@@ -11,7 +11,14 @@ import dev.nthings.adf4j.ast.Media;
 import dev.nthings.adf4j.ast.Rule;
 import dev.nthings.adf4j.ast.SyncBlock;
 import dev.nthings.adf4j.ast.Text;
+import dev.nthings.adf4j.internal.json.JsonReader;
 import dev.nthings.adf4j.internal.json.JsonWriter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 
 /// Writes an {@link AdfDocument} as ADF JSON. Empty `attrs` and `marks` are omitted; containers
 /// always write `content`, which several nodes require.
@@ -19,70 +26,55 @@ public final class AdfJsonWriter {
 
   private AdfJsonWriter() {}
 
-  public static String write(AdfDocument document) {
-    var json = new StringBuilder();
-    write(document, json);
-    return json.toString();
+  public static String write(AdfDocument document, boolean pretty) {
+    var json = json(document);
+    return pretty ? JsonWriter.writePretty(json) : JsonWriter.write(json);
   }
 
-  private static void write(AdfNode node, StringBuilder out) {
+  private static @Nullable Object json(AdfNode node) {
     if (node instanceof AdfUnknown unknown) {
-      out.append(unknown.rawJson());
-      return;
+      return JsonReader.read(unknown.rawJson());
     }
-    writeType(node.type(), out);
+    var members = new LinkedHashMap<String, @Nullable Object>();
+    members.put("type", node.type());
     switch (node) {
-      case AdfDocument document -> out.append(",\"version\":").append(document.version());
-      case Text text -> {
-        out.append(",\"text\":");
-        JsonWriter.appendString(out, text.text());
-      }
+      case AdfDocument document -> members.put("version", document.version());
+      case Text text -> members.put("text", text.text());
       default -> {}
     }
-    writeAttrs(node.attrs(), out);
+    putAttrs(members, node.attrs());
     if (isContainer(node)) {
-      out.append(",\"content\":[");
-      var separator = "";
-      for (var child : node.content()) {
-        out.append(separator);
-        write(child, out);
-        separator = ",";
-      }
-      out.append(']');
+      members.put("content", list(node.content(), AdfJsonWriter::json));
     }
     if (!node.marks().isEmpty()) {
-      out.append(",\"marks\":[");
-      var separator = "";
-      for (var mark : node.marks()) {
-        out.append(separator);
-        write(mark, out);
-        separator = ",";
-      }
-      out.append(']');
+      members.put("marks", list(node.marks(), AdfJsonWriter::json));
     }
-    out.append('}');
+    return members;
   }
 
-  private static void write(AdfMark mark, StringBuilder out) {
+  private static @Nullable Object json(AdfMark mark) {
     if (mark instanceof AdfUnknown unknown) {
-      out.append(unknown.rawJson());
-      return;
+      return JsonReader.read(unknown.rawJson());
     }
-    writeType(mark.type(), out);
-    writeAttrs(mark.attrs(), out);
-    out.append('}');
+    var members = new LinkedHashMap<String, @Nullable Object>();
+    members.put("type", mark.type());
+    putAttrs(members, mark.attrs());
+    return members;
   }
 
-  private static void writeType(String type, StringBuilder out) {
-    out.append("{\"type\":");
-    JsonWriter.appendString(out, type);
-  }
-
-  private static void writeAttrs(Attributes attrs, StringBuilder out) {
+  private static void putAttrs(Map<String, @Nullable Object> members, Attributes attrs) {
     if (!attrs.isEmpty()) {
-      out.append(",\"attrs\":");
-      JsonWriter.append(out, attrs.values());
+      members.put("attrs", attrs.values());
     }
+  }
+
+  private static <T> List<@Nullable Object> list(
+      List<? extends T> values, Function<T, @Nullable Object> json) {
+    var elements = new ArrayList<@Nullable Object>(values.size());
+    for (var value : values) {
+      elements.add(json.apply(value));
+    }
+    return elements;
   }
 
   private static boolean isContainer(AdfNode node) {
