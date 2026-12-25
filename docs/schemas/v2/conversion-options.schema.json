@@ -193,6 +193,39 @@
           },
           "additionalProperties": false
         },
+        "pageIds": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "The ids of pages that links name only by title. With an id, pageLinks answers for the link.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "spaceKey": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "The key of the space, in any case."
+              },
+              "title": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "The title of the page, in any case."
+              },
+              "pageId": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "The page id to look up in pageLinks."
+              }
+            },
+            "required": [
+              "spaceKey",
+              "title",
+              "pageId"
+            ],
+            "additionalProperties": false
+          }
+        },
         "pageTrees": {
           "type": [
             "array",

@@ -87,6 +87,20 @@ class ResolverOptionsTest {
   }
 
   @Test
+  void pageIdMapFindsThePageOfATitle(@TempDir Path dir) {
+    var doc =
+        """
+        {"type":"doc","version":1,"content":[{"type":"blockCard","attrs":{
+          "url":"https://x.atlassian.net/wiki/display/S/The+plan"}}]}
+        """;
+    var ids =
+        write(dir, "ids.json", "[{\"spaceKey\":\"S\",\"title\":\"The plan\",\"pageId\":\"123\"}]");
+
+    assertThat(convert(doc, "--page-url", "{pageId}.md", "--page-id-map", ids.toString()).out())
+        .isEqualTo("[https://x.atlassian.net/wiki/display/S/The+plan](123.md)");
+  }
+
+  @Test
   void missingMapFileIsAnIoError() {
     var result = convert(SIMPLE_DOC, "--media-map", "/no/such/file.json");
     assertThat(result.exitCode()).isEqualTo(ExitCodes.IO);
@@ -115,6 +129,7 @@ class ResolverOptionsTest {
         "--attachment-map | {\"f1\":[]}                  | files.attachments.urls.f1 must be a string",
         "--page-map       | {\"p1\":{}}                  | pageLinks.urls.p1 must be a string",
         "--page-title-map | {\"p1\":1}                   | pageLinks.titles.p1 must be a string",
+        "--page-id-map    | [{\"title\":\"A\"}]           | pageIds[0].spaceKey is required",
         "--excerpt-map    | {}                           | excerpts must be an array",
         "--extension-map  | [{\"bogus\":1}]              | unknown key resolvers.extensions[0].bogus",
         "--attachments    | [{\"title\":\"no file id\"}]   | attachments[0].fileId is required",

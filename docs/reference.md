@@ -27,6 +27,7 @@ Set these callbacks in the `resolvers` section of the builder. Pass `null` to re
 | --- | --- | --- |
 | `files` | `null` | Turns the files behind media nodes and attachment macros into URLs. Not consulted for a media node with its own `url` or without an `id`. `null` or blank falls back to the inventory `downloadUrl`, then the `media:<collection>/<id>` or `attachment:<fileId>` placeholder. |
 | `pageLinks` | `null` | Turns Confluence pages and folders into a `PageLink`: a URL and a title. The URL replaces the whole original one, including its query and fragment. The title labels smart cards, and wins over the one that a card carries. `null` or blank keeps the original URL, the label of the card, or plain page-tree text. |
+| `pageIds` | `null` | Finds the id of a page that a link names only by space and title, so that `pageLinks` can answer for the link. Not consulted without `pageLinks`, or for a link that holds an id. `null` or blank keeps the link as it is. |
 | `pageTrees` | `null` | Expands `pagetree` and `children` macros. An empty list means no descendants. `null` keeps the token. |
 | `excerpts` | `null` | Expands `excerpt-include` macros into the blocks of an `ExcerptDefinition`. Empty content suppresses output. `null` keeps the placeholder. Called at most once per distinct reference per conversion. An excerpt that includes itself, directly or through others, expands once, and the inner include keeps its placeholder. |
 | `extensions` | empty | Custom renderers consulted before built-ins. The first answer other than `null` replaces the whole extension, and an empty string suppresses it. Output is inserted verbatim. |
@@ -80,6 +81,7 @@ The `resolvers` section of the portable configuration answers the same lookups a
       "template": "pages/{pageId}.md",
       "titles": { "123": "Overview" }
     },
+    "pageIds": [{ "spaceKey": "DOCS", "title": "Overview", "pageId": "123" }],
     "pageTrees": [
       { "macro": "PAGETREE", "root": "Home", "entries": [{ "depth": 0, "title": "Overview", "pageId": "123" }] }
     ],
@@ -94,6 +96,7 @@ The `resolvers` section of the portable configuration answers the same lookups a
 | `files.media` | Media nodes | URLs by media id. Placeholders: `{id}`, `{collection}`, `{localId}`. |
 | `files.attachments` | Attachment macros, such as `viewpdf` | URLs by file id. Placeholders: `{fileId}`, `{title}`. |
 | `pageLinks` | Page links, smart cards, and page-tree entries | URLs by page id. Placeholder: `{pageId}`. `titles` holds the labels of smart cards by page id. |
+| `pageIds` | Links that name a page [only by its title](guide.md#links-that-hold-only-a-title) | The `pageId` for one `spaceKey` and `title`, in any case. `pageLinks` then answers for that id. |
 | `pageTrees` | `pagetree` and `children` macros | The `entries` for one `macro` and `root`. Leave `root` out for a macro that names none. Only `title` is required in an entry. |
 | `excerpts` | `excerpt-include` macros | The `markdown` for one `page` and `excerptName`. Leave the name out for the unnamed excerpt. |
 | `extensions` | Any extension | A Markdown `template` for one `extensionKey`, and for one `extensionType` if present. Each `{name}` becomes the macro parameter of that name, or nothing. |
@@ -364,6 +367,7 @@ The CLI is built on [aesh](https://aeshell.github.io/), which also provides shel
 | `--page-url TPL` | `resolvers.pageLinks.template` |
 | `--page-map FILE` | `resolvers.pageLinks.urls` |
 | `--page-title-map FILE` | `resolvers.pageLinks.titles` |
+| `--page-id-map FILE` | `resolvers.pageIds` |
 | `--page-tree-map FILE` | `resolvers.pageTrees` |
 | `--excerpt-map FILE` | `resolvers.excerpts` |
 | `--extension-map FILE` | `resolvers.extensions` |

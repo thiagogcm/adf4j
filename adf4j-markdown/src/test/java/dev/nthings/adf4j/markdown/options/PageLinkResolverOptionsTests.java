@@ -15,6 +15,7 @@ import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.ast.InlineCard;
 import dev.nthings.adf4j.ast.MediaLayout;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
+import dev.nthings.adf4j.options.PageIdRequest;
 import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.options.PageLinkRequest;
 import dev.nthings.adf4j.options.PageLinkResolver;
@@ -242,5 +243,36 @@ class PageLinkResolverOptionsTests {
         .isEqualTo("[a](%1$s.md%2$s) [T](%1$s.md%2$s)".formatted(id, fragment));
     assertThat(result.metadata().pages()).containsExactly(id);
     assertThat(result.metadata().links()).isEmpty();
+  }
+
+  @Test
+  void a_link_that_names_its_page_by_title_reaches_the_resolver_once_it_has_an_id() {
+    var url = "https://example.atlassian.net/wiki/display/OF/Rollout+plan#Scope";
+    var document = doc(paragraph(text("a", link(url)), text(" "), inlineCard(url)));
+    var untitled =
+        resolving(link -> PageLink.of(link.pageId() + ".md" + link.fragment()).withTitle("Plan"));
+    var requests = new ArrayList<PageIdRequest>();
+    var converter =
+        untitled.toBuilder()
+            .resolvers(
+                r ->
+                    r.pageIds(
+                        page -> {
+                          requests.add(page);
+                          return "77";
+                        }))
+            .build();
+
+    var result = converter.convert(document);
+
+    assertThat(untitled.convert(document).body()).isEqualTo("[a](%1$s) <%1$s>".formatted(url));
+    assertThat(result.body()).isEqualTo("[a](77.md#Scope) [Plan](77.md#Scope)");
+    assertThat(result.metadata().links()).containsExactly(url);
+    assertThat(requests).extracting(PageIdRequest::spaceKey).containsOnly("OF");
+    assertThat(requests).extracting(PageIdRequest::title).containsOnly("Rollout plan");
+    assertThat(requests).extracting(PageIdRequest::href).containsOnly(url);
+    assertThat(requests)
+        .extracting(PageIdRequest::path)
+        .containsExactly("/content/0/content/0/marks/0", "/content/0/content/2");
   }
 }

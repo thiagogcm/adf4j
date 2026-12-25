@@ -87,6 +87,7 @@ class ConverterBuilderTests {
                 r ->
                     r.files(file -> "file")
                         .pageLinks(page -> PageLink.of("page"))
+                        .pageIds(page -> "1")
                         .pageTrees(tree -> List.of())
                         .excerpts(include -> new ExcerptDefinition(null, List.of()))
                         .extensions((_, _) -> "extension"))
@@ -95,7 +96,13 @@ class ConverterBuilderTests {
     var cleared =
         configured.toBuilder()
             .resolvers(
-                r -> r.files(null).pageLinks(null).pageTrees(null).excerpts(null).extensions())
+                r ->
+                    r.files(null)
+                        .pageLinks(null)
+                        .pageIds(null)
+                        .pageTrees(null)
+                        .excerpts(null)
+                        .extensions())
             .build();
 
     assertThat(configured.convert(EVERY_CALLBACK)).isNotEqualTo(plain.convert(EVERY_CALLBACK));

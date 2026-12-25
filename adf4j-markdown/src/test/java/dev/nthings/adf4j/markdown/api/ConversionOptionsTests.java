@@ -125,7 +125,7 @@ class ConversionOptionsTests {
               "resolvers": {
                 "files": {"media": {"urls": null, "template": null}, "attachments": null},
                 "pageLinks": {"urls": {"1": null}, "titles": {"1": null}},
-                "pageTrees": null, "excerpts": null, "extensions": null
+                "pageIds": null, "pageTrees": null, "excerpts": null, "extensions": null
               },
               "context": {"title": null, "attachments": null}
             }
@@ -164,6 +164,8 @@ class ConversionOptionsTests {
           {"resolvers":{"pageLinks":{"urls":[]}}}  | /resolvers/pageLinks/urls    | resolvers.pageLinks.urls must be an object
           {"resolvers":{"pageLinks":{"urls":{"1":2}}}} | /resolvers/pageLinks/urls/1 | resolvers.pageLinks.urls.1 must be a string
           {"resolvers":{"pageLinks":{"titles":{"1":2}}}} | /resolvers/pageLinks/titles/1 | resolvers.pageLinks.titles.1 must be a string
+          {"resolvers":{"pageIds":[{"spaceKey":"A","title":"B"}]}} | /resolvers/pageIds/0/pageId | resolvers.pageIds[0].pageId is required
+          {"resolvers":{"pageIds":[{"spaceKey":" ","title":"B","pageId":"1"}]}} | /resolvers/pageIds/0/spaceKey | resolvers.pageIds[0].spaceKey must be a string that is not blank
           {"resolvers":{"files":{"media":{"titles":{}}}}} | /resolvers/files/media/titles | unknown key resolvers.files.media.titles
           {"resolvers":{"pageTrees":{}}}           | /resolvers/pageTrees         | resolvers.pageTrees must be an array
           {"resolvers":{"pageTrees":[{"macro":"pagetree"}]}} | /resolvers/pageTrees/0/macro | resolvers.pageTrees[0].macro must be one of PAGETREE, CHILDREN

@@ -12,6 +12,7 @@ import dev.nthings.adf4j.ast.SyncBlock;
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
 import dev.nthings.adf4j.internal.AttachmentReferences;
+import dev.nthings.adf4j.internal.LinkedPage;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.Unresolved;
 import dev.nthings.adf4j.internal.analyze.ConfluenceMacro;
@@ -196,7 +197,11 @@ final class MacroRenderer {
                 .session()
                 .events()
                 .resolve(
-                    () -> context.session().resources().pageUrl(pageId, null, context.path()),
+                    () ->
+                        context
+                            .session()
+                            .resources()
+                            .pageUrl(new LinkedPage.ById(pageId), null, context.path()),
                     // The title still names the page; an untitled entry disappears.
                     label.isEmpty() ? Impact.CONTENT_DROPPED : Impact.NONE,
                     reason -> new Unresolved.Page(pageId, context.path(), reason, label));

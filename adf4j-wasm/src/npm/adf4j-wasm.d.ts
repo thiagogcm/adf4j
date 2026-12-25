@@ -36,6 +36,8 @@ export interface Adf4jResolvers {
   } | null;
   /** Links to other pages and folders. Placeholder: `{pageId}`. */
   pageLinks?: Adf4jPageLinks | null;
+  /** The ids of pages that links name only by title, for `pageLinks`. Case makes no difference. */
+  pageIds?: { spaceKey: string; title: string; pageId: string }[] | null;
   /** The pages that a macro lists. Leave `root` out for a macro that names none. */
   pageTrees?:
     | {

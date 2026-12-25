@@ -199,9 +199,9 @@ Confluence-specific knowledge is isolated, and all of it is internal:
 - `internal.analyze.ConfluenceMacro` classifies an extension node from its type, key, and parameters. It is the single place macro parameters are normalized, and both analysis and rendering switch over its sealed cases.
 - `internal.AttachmentInventory` indexes the caller's `DocumentContext.attachments()` for one call. It is keyed by `fileId`, with a separate title index for macros, and it distinguishes an unknown inventory from an empty one.
 - `internal.AttachmentReferences` resolves a macro to an attachment and classifies images from MIME types and file names.
-- `internal.ConfluenceSupport` finds the page or folder that a link points at, from its URL or its metadata. It decodes the id in a short link.
+- `internal.ConfluenceSupport` finds the page or folder that a link points at, from its URL or its metadata. It decodes the id in a short link, or the space and title in a link without an id.
 
-The AST stays product-neutral. Page links are decided in one place, `ConfluenceSupport.pageNodeId`, shared by metadata extraction and `PageLinkResolver` rewriting.
+The AST stays product-neutral. Page links are decided in one place, `ConfluenceSupport.linkedPage`, shared by metadata extraction and `PageLinkResolver` rewriting. Its `LinkedPage` holds an id or only a title. For a title, `ResourceResolver` asks the `PageIdResolver` for the id before the `PageLinkResolver`, while metadata extraction, which has no resolver, keeps the URL as a plain link.
 
 ## Phase 3: Rendering
 
@@ -248,13 +248,14 @@ The `resolvers` section of the builder takes functional hooks for caller-owned d
 | ------------------- | -------------------------- |
 | `FileResolver`      | Media and attachment URLs. |
 | `PageLinkResolver`  | Page URLs and titles.      |
+| `PageIdResolver`    | Page ids by title.         |
 | `PageTreeResolver`  | Page hierarchy entries.    |
 | `ExcerptResolver`   | Excerpt blocks.            |
 | `ExtensionRenderer` | Custom extension Markdown. |
 
 Each resolver takes one request, a sealed interface that only `internal.Requests` implements, so a request can gain accessors without breaking a resolver. Every request carries the JSON Pointer of the node that needs the answer.
 
-Hooks that throw emit `CALLBACK_FAILED` and use normal fallback. Returning `null` or a blank URL declines a resource lookup. An `ExtensionRenderer` receives the `AdfExtension` node and an `ExtensionContext`, and declines with `null` too. Non-null answers are authoritative. The attachment inventory is data rather than a hook: `DocumentContext.attachments()`, where `null` means unknown and a list is authoritative.
+Hooks that throw emit `CALLBACK_FAILED` and use normal fallback. Returning `null`, a blank URL, or a blank page id declines a resource lookup. An `ExtensionRenderer` receives the `AdfExtension` node and an `ExtensionContext`, and declines with `null` too. Non-null answers are authoritative. The attachment inventory is data rather than a hook: `DocumentContext.attachments()`, where `null` means unknown and a list is authoritative.
 
 The internal `ResourceResolvers` groups the renderer-neutral hooks, so the pipeline takes them without knowing the backend.
 
