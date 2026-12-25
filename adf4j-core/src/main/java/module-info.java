@@ -3,8 +3,6 @@
 @SuppressWarnings("module") // The sibling modules compile after this one.
 module dev.nthings.adf4j.core {
   requires org.jspecify;
-  requires tools.jackson.core;
-  requires tools.jackson.databind;
 
   exports dev.nthings.adf4j;
   exports dev.nthings.adf4j.ast;
@@ -17,6 +15,8 @@ module dev.nthings.adf4j.core {
   exports dev.nthings.adf4j.internal.analyze to
       dev.nthings.adf4j.markdown;
   exports dev.nthings.adf4j.internal.engine to
+      dev.nthings.adf4j.markdown;
+  exports dev.nthings.adf4j.internal.json to
       dev.nthings.adf4j.markdown;
   exports dev.nthings.adf4j.internal.parser to
       dev.nthings.adf4j.validation;

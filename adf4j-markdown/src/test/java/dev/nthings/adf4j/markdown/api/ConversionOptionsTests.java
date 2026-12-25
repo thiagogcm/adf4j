@@ -11,6 +11,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
+import dev.nthings.adf4j.internal.json.JsonException;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.MarkdownResult;
 import dev.nthings.adf4j.markdown.TableFallback;
@@ -31,7 +32,6 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /// The portable JSON configuration becomes a converter and a document context.
@@ -202,7 +202,7 @@ class ConversionOptionsTests {
               var diagnostic = failure.diagnostics().getFirst();
               assertThat(diagnostic.details())
                   .containsExactly(entry("line", "2"), entry("column", "3"));
-              assertThat(diagnostic.cause()).isInstanceOf(JacksonException.class);
+              assertThat(diagnostic.cause()).isInstanceOf(JsonException.class);
             });
   }
 

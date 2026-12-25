@@ -1,7 +1,7 @@
 // Tests the npm package that `just wasm-npm` assembles in dist/npm/adf4j-wasm.
 
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 
@@ -39,6 +39,11 @@ test('each export and each declared file is in the package', () => {
   for (const file of pkg.files) {
     assert.ok(existsSync(new URL(file, packageRoot)), file);
   }
+});
+
+// The size sets the load time. A general JSON library or `String.format` in the image multiplies it.
+test('the module stays under 5 MB', () => {
+  assert.ok(statSync(new URL('adf4j-wasm.js.wasm', packageRoot)).size < 5_000_000);
 });
 
 test('the Vite plugin keeps the package out of pre-bundling', () => {

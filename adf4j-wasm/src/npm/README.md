@@ -6,7 +6,7 @@ WebAssembly build of [adf4j](https://github.com/thiagogcm/adf4j), callable from 
 npm install @nthings.dev/adf4j-wasm
 ```
 
-The same entry point works everywhere; `loadAdf4j()` detects the runtime and loads the matching assets. The first call boots the ~16 MB module once and caches it, so reuse the resolved API.
+The same entry point works everywhere; `loadAdf4j()` detects the runtime and loads the matching assets. The first call boots the ~4 MB module once and caches it, so reuse the resolved API.
 
 ## Node.js, Bun, Deno
 
