@@ -149,6 +149,25 @@ class ConfiguredResolversTests {
   }
 
   @Test
+  void a_page_id_answers_for_one_space_and_one_title() {
+    var document =
+        doc(
+            paragraph(
+                text("a", link("https://x.atlassian.net/wiki/display/docs/Release+Notes")),
+                text("b", link("https://x.atlassian.net/wiki/display/OPS/Release+Notes"))));
+
+    assertThat(
+            convert(
+                    """
+                    {"pageLinks":{"template":"{pageId}.md"},
+                     "pageIds":[{"spaceKey":"DOCS","title":" Release notes ","pageId":"7"}]}
+                    """,
+                    document)
+                .body())
+        .isEqualTo("[a](7.md)[b](https://x.atlassian.net/wiki/display/OPS/Release+Notes)");
+  }
+
+  @Test
   void page_trees_answer_for_one_macro_and_one_root() {
     var document =
         doc(

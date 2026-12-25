@@ -240,6 +240,17 @@ test('configured resolvers answer for page links', () => {
   assert.deepEqual(result.unresolved, []);
 });
 
+test('configured page ids answer for links that name a title', () => {
+  const url = 'https://x.atlassian.net/wiki/display/S/The+plan';
+  const result = adf4j.convert(doc([{ type: 'blockCard', attrs: { url } }]), {
+    resolvers: {
+      pageLinks: { template: 'pages/{pageId}.md', titles: { 7: 'The plan' } },
+      pageIds: [{ spaceKey: 's', title: 'the plan', pageId: '7' }],
+    },
+  });
+  assert.equal(result.body, '[The plan](pages/7.md)');
+});
+
 test('a result states the schema that describes it', () => {
   const { $schema } = adf4j.convert(doc([para('body')]));
   assert.match($schema, /\/v2\/operation-result\.schema\.json$/);

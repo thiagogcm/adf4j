@@ -164,13 +164,14 @@ adf4j does no I/O. ADF points to media, attachments, pages, and server-side macr
 | --- | --- | --- | --- | --- |
 | `files` | `FileResolver` | Media nodes and attachment macros | `FileRequest` | URL `String` |
 | `pageLinks` | `PageLinkResolver` | Page links, smart cards, page-tree entries | `PageLinkRequest` | `PageLink` |
+| `pageIds` | `PageIdResolver` | Page links and smart cards that name a page only by its title | `PageIdRequest` | Page id `String` |
 | `pageTrees` | `PageTreeResolver` | `pagetree` and `children` macros | `PageTreeRequest` | `List<PageTreeEntry>` |
 | `excerpts` | `ExcerptResolver` | `excerpt-include` macros | `ExcerptRequest` | `ExcerptDefinition` |
 | `extensions` | `ExtensionRenderer` | Custom or overridden extensions | `AdfExtension` and `ExtensionContext` | Markdown `String` |
 
 A request describes one lookup. Its `path()`, like that of `ExtensionContext`, is the JSON Pointer of the node that needs the answer.
 
-Decline a lookup by returning `null`. A blank URL also declines. A non-null answer is authoritative, including empty answers:
+Decline a lookup by returning `null`. A blank URL or page id also declines. A non-null answer is authoritative, including empty answers:
 
 - An empty `List` from `PageTreeResolver` means the page has no descendants.
 - An `ExcerptDefinition` with no content renders nothing.
@@ -320,7 +321,28 @@ The resolver is used for inline page links, page smart cards, and page-tree entr
 | `viewpage.action` | `/wiki/pages/viewpage.action?pageId=98765` |
 | Short link | `/wiki/x/zYEB` |
 
-The id alone does not tell a folder from a page. If your output has no page for a folder, return `null` for its id. Links that name a page only by its title, and `/l/cp/` share links, hold no id and stay as they are.
+The id alone does not tell a folder from a page. If your output has no page for a folder, return `null` for its id. Links that name a page [only by its title](#links-that-hold-only-a-title) need its id first. `/l/cp/` share links hold neither and stay as they are.
+
+### Links that hold only a title
+
+Older Confluence links name a page by its space and title, such as `/wiki/display/DOCS/Release+notes` and `/wiki/pages/viewpage.action?spaceKey=DOCS&title=Release+notes`. `PageIdResolver` finds the id of that page, and `PageLinkResolver` then receives the link like any other:
+
+```java
+import dev.nthings.adf4j.options.PageLink;
+import java.util.Map;
+
+Map<String, String> pageIds = Map.of("release notes", "98767");
+
+AdfToMarkdown converter = AdfToMarkdown.builder()
+    .resolvers(r -> r
+        .pageIds(page -> page.spaceKey().equalsIgnoreCase("DOCS")
+            ? pageIds.get(page.title().toLowerCase())
+            : null)
+        .pageLinks(link -> PageLink.of("/docs/" + link.pageId() + ".html")))
+    .build();
+```
+
+`spaceKey()` and `title()` are decoded, and `href()` is the original URL. Compare titles without case, as Confluence does. Without an id, the link stays as it is. `ContentMetadata` lists these links in `links()`, because the document alone does not tell their ids.
 
 ### Titles of smart links
 

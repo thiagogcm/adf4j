@@ -6,6 +6,7 @@ import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.ExcerptRequest;
 import dev.nthings.adf4j.options.FileRequest;
+import dev.nthings.adf4j.options.PageIdRequest;
 import dev.nthings.adf4j.options.PageLinkRequest;
 import dev.nthings.adf4j.options.PageTreeRequest;
 import org.jspecify.annotations.Nullable;
@@ -33,6 +34,9 @@ public final class Requests {
       return fragment.length() == 1 ? "" : fragment;
     }
   }
+
+  public record PageId(String spaceKey, String title, String href, String path)
+      implements PageIdRequest {}
 
   public record PageTree(PageTreeReference reference, String path) implements PageTreeRequest {}
 

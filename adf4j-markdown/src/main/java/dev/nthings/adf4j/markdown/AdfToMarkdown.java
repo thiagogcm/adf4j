@@ -15,6 +15,7 @@ import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.ExcerptResolver;
 import dev.nthings.adf4j.options.FileResolver;
+import dev.nthings.adf4j.options.PageIdResolver;
 import dev.nthings.adf4j.options.PageLinkResolver;
 import dev.nthings.adf4j.options.PageTreeResolver;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
@@ -237,6 +238,12 @@ public final class AdfToMarkdown {
     /// Where links to other pages go, and what those pages are called.
     public Resolvers pageLinks(@Nullable PageLinkResolver resolver) {
       resources = resources.withPageLinkResolver(resolver);
+      return this;
+    }
+
+    /// Which pages the links that name only a title mean. {@link #pageLinks} then receives them.
+    public Resolvers pageIds(@Nullable PageIdResolver resolver) {
+      resources = resources.withPageIdResolver(resolver);
       return this;
     }
 

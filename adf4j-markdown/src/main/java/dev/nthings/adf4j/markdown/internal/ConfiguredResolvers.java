@@ -8,6 +8,7 @@ import dev.nthings.adf4j.markdown.ExtensionContext;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeMacro;
 import dev.nthings.adf4j.options.FileRequest;
+import dev.nthings.adf4j.options.PageIdRequest;
 import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.options.PageLinkRequest;
 import dev.nthings.adf4j.options.PageTreeEntry;
@@ -23,12 +24,14 @@ import org.jspecify.annotations.Nullable;
 public record ConfiguredResolvers(
     Files files,
     PageLinks pageLinks,
+    List<PageId> pageIds,
     List<PageTree> pageTrees,
     List<Excerpt> excerpts,
     List<Extension> extensions) {
 
   static final ConfiguredResolvers NONE =
-      new ConfiguredResolvers(Files.NONE, PageLinks.NONE, List.of(), List.of(), List.of());
+      new ConfiguredResolvers(
+          Files.NONE, PageLinks.NONE, List.of(), List.of(), List.of(), List.of());
 
   /// Media nodes and attachment macros each have their own URLs, and never use those of the other.
   record Files(UrlLookup media, UrlLookup attachments) {
@@ -39,6 +42,9 @@ public record ConfiguredResolvers(
   record PageLinks(UrlLookup urls, Map<String, String> titles) {
     static final PageLinks NONE = new PageLinks(UrlLookup.NONE, Map.of());
   }
+
+  /// The id of the page with this title in the space with this key.
+  record PageId(String spaceKey, String title, String pageId) {}
 
   /// The pages below `root`, or below a macro that names no root when it is `null`.
   record PageTree(PageTreeMacro macro, @Nullable String root, List<PageTreeEntry> entries) {}
@@ -55,6 +61,7 @@ public record ConfiguredResolvers(
     return new ResourceResolvers(
         files.equals(Files.NONE) ? null : this::file,
         pageLinks.equals(PageLinks.NONE) ? null : this::pageLink,
+        pageIds.isEmpty() ? null : this::pageId,
         pageTrees.isEmpty() ? null : this::pageTree,
         null);
   }
@@ -101,6 +108,17 @@ public record ConfiguredResolvers(
     var url = pageLinks.urls().url(id, _ -> id);
     return PageLink.of(url == null || url.contains("#") ? url : url + request.fragment())
         .withTitle(pageLinks.titles().get(id));
+  }
+
+  // As in Confluence, case makes no difference.
+  private @Nullable String pageId(PageIdRequest request) {
+    for (var page : pageIds) {
+      if (page.spaceKey().equalsIgnoreCase(request.spaceKey())
+          && page.title().equalsIgnoreCase(request.title())) {
+        return page.pageId();
+      }
+    }
+    return null;
   }
 
   private @Nullable List<PageTreeEntry> pageTree(PageTreeRequest request) {

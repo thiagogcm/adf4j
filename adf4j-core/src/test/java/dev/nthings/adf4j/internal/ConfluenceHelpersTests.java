@@ -12,7 +12,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.FieldSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /// Confluence heuristics shared by analysis and rendering: page ids of links, attachment matching
 /// for macros, and media types from file names.
@@ -86,6 +88,44 @@ class ConfluenceHelpersTests {
   @FieldSource("confluence_page_id_urls")
   void a_page_url_names_its_page(String url, String pageId) {
     assertThat(ConfluenceSupport.pageNodeId(url, Attributes.empty())).isEqualTo(pageId);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "https://example.atlassian.net/wiki/display/DOCS/Release+notes, DOCS, Release notes",
+    "/wiki/display/DOCS/R%26D+100%25+C%2B%2B/?src=mail#R&D-Scope, DOCS, R&D 100% C++",
+    "/wiki/display/%7Eana/Caf%C3%A9, ~ana, Café",
+    "/wiki/pages/viewpage.action?spaceKey=DOCS&title=What%3F#Scope, DOCS, What?",
+    "/wiki/pages/viewpage.action?src=mail&title=Release+notes&spaceKey=DOCS, DOCS, Release notes"
+  })
+  void a_url_without_an_id_names_its_page_by_title(String url, String spaceKey, String title) {
+    assertThat(ConfluenceSupport.linkedPage(url, Attributes.empty()))
+        .isEqualTo(new LinkedPage.ByTitle(spaceKey, title, url));
+    assertThat(ConfluenceSupport.pageNodeId(url, Attributes.empty())).isNull();
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "/wiki/display/DOCS",
+        "/wiki/display/DOCS/2026/12/24/News",
+        "/wiki/display/DOCS/100%",
+        "/wiki/display/DOCS/+",
+        "/wiki/pages/viewpage.action?title=Release+notes",
+        "/wiki/pages/viewpage.action?spaceKey=DOCS&title=",
+        "/wiki/pages/createpage.action?spaceKey=DOCS&title=Release+notes",
+        "https://example.com/display/DOCS/Release+notes"
+      })
+  void a_url_that_names_no_single_page_is_not_a_page(String url) {
+    assertThat(ConfluenceSupport.linkedPage(url, Attributes.empty())).isNull();
+  }
+
+  @Test
+  void link_metadata_with_an_id_wins_over_the_title_in_the_url() {
+    var url = "/wiki/display/DOCS/Release+notes";
+
+    assertThat(ConfluenceSupport.linkedPage(url, metadata(Map.of("contentId", "42"))))
+        .isEqualTo(new LinkedPage.ById("42"));
   }
 
   @Test

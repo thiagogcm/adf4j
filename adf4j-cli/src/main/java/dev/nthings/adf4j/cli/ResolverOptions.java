@@ -37,6 +37,11 @@ final class ResolverOptions {
   @Nullable String pageTitleMap;
 
   @Option(
+      name = "page-id-map",
+      description = "JSON array file: the ids of pages that links name by title")
+  @Nullable String pageIdMap;
+
+  @Option(
       name = "page-tree-map",
       description = "JSON array file: the pages that pagetree/children macros list")
   @Nullable String pageTreeMap;
@@ -59,6 +64,7 @@ final class ResolverOptions {
     config.setFromFile("--page-map", "/resolvers/pageLinks/urls", pageMap);
     config.set("--page-url", "/resolvers/pageLinks/template", pageUrl);
     config.setFromFile("--page-title-map", "/resolvers/pageLinks/titles", pageTitleMap);
+    config.setFromFile("--page-id-map", "/resolvers/pageIds", pageIdMap);
     config.setFromFile("--page-tree-map", "/resolvers/pageTrees", pageTreeMap);
     config.setFromFile("--excerpt-map", "/resolvers/excerpts", excerptMap);
     config.setFromFile("--extension-map", "/resolvers/extensions", extensionMap);

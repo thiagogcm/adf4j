@@ -21,6 +21,7 @@ import dev.nthings.adf4j.ast.Underline;
 import dev.nthings.adf4j.ast.UnknownMark;
 import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.CssSafety;
+import dev.nthings.adf4j.internal.LinkedPage;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.markdown.internal.InlineFragment.Delimited;
 import dev.nthings.adf4j.markdown.internal.InlineFragment.Kind;
@@ -59,9 +60,9 @@ final class TextMarkRenderer {
 
   private record Css(int rank, String declaration) implements MarkEffect {}
 
-  /// `pageId` is the `PageLinkResolver` lookup. Links that can resolve differently differ
-  /// here without a resolver call.
-  record LinkTarget(String href, @Nullable String title, @Nullable String pageId) {}
+  /// `page` is what the resolvers look up. Links that can resolve differently differ here without a
+  /// resolver call.
+  record LinkTarget(String href, @Nullable String title, @Nullable LinkedPage page) {}
 
   /// Effective style: `effects` by rank, where a later mark replaces an earlier one of the same
   /// rank. A code mark makes the text literal and drops the effects. Equal styles render
@@ -188,7 +189,7 @@ final class TextMarkRenderer {
     return new LinkTarget(
         href,
         Strings.firstNonBlank(link.title()),
-        session.resources().linkedPageId(href, link.attrs()));
+        session.resources().linkedPage(href, link.attrs()));
   }
 
   // Whitespace around the text stays outside the marks. Blank text takes none.
@@ -241,7 +242,7 @@ final class TextMarkRenderer {
   private static InlineFragment applyLink(
       InlineFragment label, LinkTarget link, String linkPath, RenderContext context) {
     var session = context.session();
-    var resolved = session.resources().pageUrl(link.pageId(), link.href(), linkPath);
+    var resolved = session.resources().pageUrl(link.page(), link.href(), linkPath);
     var destination = resolved == null ? withinDocument(link.href(), session) : resolved;
     return label.wrap("[", MarkdownText.linkEnd(destination, link.title()));
   }
