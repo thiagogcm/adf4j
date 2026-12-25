@@ -38,7 +38,7 @@ public class ConvertCommand extends Adf4jSubcommand {
   @Option(
       name = "fail-on-unresolved",
       hasValue = false,
-      description = "Exit 4 when output has unresolved dependencies")
+      description = "Exit 4 when output has unresolved dependencies, and list each on stderr")
   boolean failOnUnresolved;
 
   @Mixin RenderingOptions rendering = new RenderingOptions();
@@ -59,7 +59,7 @@ public class ConvertCommand extends Adf4jSubcommand {
     var result = options.toBuilder().build().convert(parseInput(), options.context());
     var content = format.equals("json") ? ResultJson.write(result, !compact) + "\n" : result.body();
     CliIo.writeOutput(output, content);
-    printDiagnostics(result);
+    printDiagnostics(result, failOnUnresolved);
 
     if (!result.isSuccess()) {
       return ExitCodes.CONTENT_FAILURE;
