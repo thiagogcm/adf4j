@@ -1,6 +1,7 @@
 package dev.nthings.adf4j.internal;
 
 import dev.nthings.adf4j.ast.AdfDocument;
+import dev.nthings.adf4j.internal.analyze.HeadingOutline;
 import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.result.AnalysisResult;
 import dev.nthings.adf4j.result.Diagnostic;
@@ -26,7 +27,12 @@ public final class Results {
     }
   }
 
-  public record Analyzed(ContentMetadata metadata, List<Diagnostic> diagnostics)
+  /// `title` is that of the document, which fragments of the old Confluence editor start with.
+  public record Analyzed(
+      ContentMetadata metadata,
+      HeadingOutline outline,
+      @Nullable String title,
+      List<Diagnostic> diagnostics)
       implements AnalysisResult {
     public Analyzed {
       diagnostics = List.copyOf(diagnostics);
@@ -34,7 +40,12 @@ public final class Results {
 
     /// A failure before any content is read: empty metadata.
     public static Analyzed failed(List<Diagnostic> diagnostics) {
-      return new Analyzed(ContentMetadata.empty(), diagnostics);
+      return new Analyzed(ContentMetadata.empty(), HeadingOutline.empty(), null, diagnostics);
+    }
+
+    @Override
+    public @Nullable String anchorOf(String fragment) {
+      return outline.anchorOf(fragment.startsWith("#") ? fragment.substring(1) : fragment, title);
     }
   }
 

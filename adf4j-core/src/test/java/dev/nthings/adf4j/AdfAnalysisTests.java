@@ -3,9 +3,11 @@ package dev.nthings.adf4j;
 import static dev.nthings.adf4j.ast.Adf.doc;
 import static dev.nthings.adf4j.ast.Adf.extension;
 import static dev.nthings.adf4j.ast.Adf.heading;
+import static dev.nthings.adf4j.ast.Adf.inlineExtension;
 import static dev.nthings.adf4j.ast.Adf.macroParameters;
 import static dev.nthings.adf4j.ast.Adf.media;
 import static dev.nthings.adf4j.ast.Adf.mediaSingle;
+import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
@@ -20,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -86,6 +89,46 @@ class AdfAnalysisTests {
     assertThatExceptionOfType(AdfException.class)
         .isThrownBy(analysis::requireSuccess)
         .satisfies(failure -> assertThat(failure.diagnostics()).isEqualTo(analysis.diagnostics()));
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "#Known-issues-%26-fixes            | known-issues--fixes",
+        "Known-issues-%26-fixes             | known-issues--fixes",
+        "#known-issues--fixes               | known-issues--fixes",
+        "#ReleaseNotes2.9-KnownIssues&Fixes | known-issues--fixes",
+        "#ReleaseNotes2.9-demo              | demo server",
+        "#demo%20server                     | demo server",
+        "#Instala%C3%A7%C3%A3o              | instalação",
+        "#instala%C3%A7%C3%A3o              | instalação",
+        "#Removed-section                   |",
+        "#100%                              |",
+        "#                                  |",
+        "''                                 |",
+      })
+  void a_link_from_another_page_finds_the_anchor_of_its_section(String fragment, String anchor) {
+    var demo =
+        inlineExtension(
+            "com.atlassian.confluence.macro.core",
+            "anchor",
+            macroParameters(Map.of("", "demo server", "legacyAnchorId", "ReleaseNotes2.9-demo")));
+    var page = doc(paragraph(demo), heading(2, "Known issues & fixes"), heading(2, "Instalação"));
+
+    var analysis =
+        AdfAnalysis.analyze(page, DocumentContext.empty().withTitle("Release Notes 2.9"));
+
+    assertThat(analysis.anchorOf(fragment)).isEqualTo(anchor);
+  }
+
+  @Test
+  void the_old_form_of_a_section_link_needs_the_title_of_the_page() {
+    var page = doc(heading(2, "Known issues"));
+
+    assertThat(AdfAnalysis.analyze(page).anchorOf("#ReleaseNotes-KnownIssues")).isNull();
+    assertThat(AdfAnalysis.analyze(page).anchorOf("#Known-issues")).isEqualTo("known-issues");
+    assertThat(AdfAnalysis.analyze("{").anchorOf("#Known-issues")).isNull();
   }
 
   @Test

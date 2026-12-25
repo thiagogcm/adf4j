@@ -21,12 +21,20 @@ public record HeadingOutline(
     Map<String, String> anchorsByLegacyId,
     Set<String> renamedAnchors) {
 
+  private static final HeadingOutline EMPTY =
+      new HeadingOutline(Map.of(), List.of(), Set.of(), Map.of(), Set.of());
+
   public HeadingOutline {
     headingsByPath = OrderedMaps.copy(headingsByPath);
     tocRanges = List.copyOf(tocRanges);
     explicitAnchors = Set.copyOf(explicitAnchors);
     anchorsByLegacyId = Map.copyOf(anchorsByLegacyId);
     renamedAnchors = Set.copyOf(renamedAnchors);
+  }
+
+  /// The outline of a document without content.
+  public static HeadingOutline empty() {
+    return EMPTY;
   }
 
   public List<OutlineHeading> headings() {
@@ -47,13 +55,17 @@ public record HeadingOutline(
     return headingsByPath.get(path);
   }
 
-  /// The anchor that `fragment` means in a link within the document titled `title`, or `null` when
-  /// nothing here has it. Confluence writes the text of a heading with `-` for each space. The old
-  /// editor wrote it with no spaces, after the title: `#ReleaseNotes-KnownIssues`.
+  /// The anchor that `fragment`, without its `#`, means in a link to the document titled
+  /// `title`, or `null` when nothing here has it. Confluence writes the text of a heading with
+  /// `-` for each space. The old editor wrote it with no spaces, after the title:
+  /// `#ReleaseNotes-KnownIssues`.
   public @Nullable String anchorOf(String fragment, @Nullable String title) {
-    var decoded = decoded(fragment);
-    if (isAnchor(fragment) || isAnchor(decoded)) {
+    if (isAnchor(fragment)) {
       return fragment;
+    }
+    var decoded = decoded(fragment);
+    if (isAnchor(decoded)) {
+      return decoded;
     }
     var anchor = anchorsByLegacyId.getOrDefault(fragment, anchorsByLegacyId.get(decoded));
     if (anchor != null) {
@@ -90,7 +102,8 @@ public record HeadingOutline(
         || headingsByPath.values().stream().anyMatch(heading -> heading.anchor().equals(value));
   }
 
-  private static String decoded(String fragment) {
+  /// `fragment` without its percent-encoding, or as it is when that is malformed.
+  public static String decoded(String fragment) {
     try {
       // The decoder is for form data, where `+` is a space.
       return URLDecoder.decode(fragment.replace("+", "%2B"), StandardCharsets.UTF_8);

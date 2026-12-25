@@ -13,7 +13,8 @@ public sealed interface PageLinkRequest permits Requests.PageLink {
   @Nullable String href();
 
   /// The fragment of {@link #href} with its `#`, such as `#Rollout-plan`, or an empty string. It
-  /// can follow the new destination as it is.
+  /// can follow the new destination as it is. For the anchor that the section has in the Markdown
+  /// of its page, ask {@link dev.nthings.adf4j.result.AnalysisResult#anchorOf}.
   String fragment();
 
   /// JSON Pointer to the link mark, card, or page-tree macro.

@@ -23,6 +23,7 @@ import dev.nthings.adf4j.internal.AdfText;
 import dev.nthings.adf4j.internal.CssSafety;
 import dev.nthings.adf4j.internal.LinkedPage;
 import dev.nthings.adf4j.internal.Strings;
+import dev.nthings.adf4j.internal.analyze.HeadingOutline;
 import dev.nthings.adf4j.markdown.internal.InlineFragment.Delimited;
 import dev.nthings.adf4j.markdown.internal.InlineFragment.Kind;
 import java.util.ArrayList;
@@ -254,13 +255,14 @@ final class TextMarkRenderer {
 
   // Confluence names a section in its own way. Any other link stays as it is.
   private static String withinDocument(String href, RenderSession session) {
+    if (!href.startsWith("#")) {
+      return href;
+    }
+    var fragment = href.substring(1);
     var anchor =
-        href.startsWith("#")
-            ? session
-                .headingOutline()
-                .anchorOf(href.substring(1), session.environment().document().title())
-            : null;
-    return anchor == null ? href : "#" + anchor;
+        session.headingOutline().anchorOf(fragment, session.environment().document().title());
+    // The encoded form of an anchor leads to it too.
+    return anchor == null || anchor.equals(HeadingOutline.decoded(fragment)) ? href : "#" + anchor;
   }
 
   // Values are untrusted ADF JSON: anything outside a known-safe shape drops the declaration.

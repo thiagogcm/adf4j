@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.nthings.adf4j.internal.ContentMetadataRecord;
 import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.internal.Results;
+import dev.nthings.adf4j.internal.analyze.HeadingOutline;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.ResultJson;
 import java.util.LinkedHashMap;
@@ -35,7 +36,9 @@ class StableIterationOrderTests {
             List.of(),
             List.of());
 
-    assertThat(ResultJson.write(new Results.Analyzed(metadata, List.of())))
+    assertThat(
+            ResultJson.write(
+                new Results.Analyzed(metadata, HeadingOutline.empty(), null, List.of())))
         .contains(PARAMETER_ORDER);
   }
 

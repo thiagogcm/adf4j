@@ -46,7 +46,8 @@ public final class AdfAnalysis {
   }
 
   /// Keeps the parse diagnostics in the result. The attachments of `context` complete what the
-  /// document says about its files. Its title is not part of the metadata.
+  /// document says about its files. Its title is not part of the metadata, and only
+  /// {@link AnalysisResult#anchorOf} reads it.
   public static AnalysisResult analyze(ParseResult parsed, DocumentContext context) {
     Objects.requireNonNull(context);
     var document = parsed.document();
@@ -61,7 +62,8 @@ public final class AdfAnalysis {
             attachments,
             (card, _) -> card.title(),
             Set.of());
-    return new Results.Analyzed(facts.metadata(), parsed.diagnostics());
+    return new Results.Analyzed(
+        facts.metadata(), facts.outline(), context.title(), parsed.diagnostics());
   }
 
   /// Analyzes a document that needs no {@link DocumentContext}.
