@@ -326,7 +326,7 @@ class ContentMetadataTests {
             new PageTreeReference(PageTreeMacro.CHILDREN, Map.of("page", "@self")));
     assertThat(metadata.pageTrees())
         .extracting(PageTreeReference::root)
-        .containsExactly("Docs Home", null);
+        .containsExactly("Docs Home", "@self");
   }
 
   @Test

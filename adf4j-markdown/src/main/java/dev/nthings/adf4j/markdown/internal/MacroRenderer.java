@@ -150,10 +150,8 @@ final class MacroRenderer {
     var fallback =
         switch (reference.macro()) {
           case CHILDREN -> {
-            var depth = reference.depth();
-            yield reference.all() || depth.isEmpty()
-                ? "{{children}}"
-                : "{{children:" + depth.getAsInt() + "}}";
+            var depth = reference.depth().orElse(1);
+            yield depth == 1 ? "{{children}}" : "{{children:" + depth + "}}";
           }
           case PAGETREE -> {
             var root = pageTreeRoot(reference.root(), context);
@@ -211,9 +209,10 @@ final class MacroRenderer {
     return label.isEmpty() ? null : context.session().writer().text(label, true);
   }
 
-  // Root for the {{pagetree:<root>}} token: escaped, whitespace collapsed, braces dropped.
-  private static @Nullable String pageTreeRoot(@Nullable String root, RenderContext context) {
-    if (root == null) {
+  // Root for the {{pagetree:<root>}} token: escaped, whitespace collapsed, braces dropped. Null for
+  // a keyword, which names no page.
+  private static @Nullable String pageTreeRoot(String root, RenderContext context) {
+    if (root.startsWith("@")) {
       return null;
     }
     var flattened = Strings.collapseWhitespace(root).replace("{", "").replace("}", "").strip();

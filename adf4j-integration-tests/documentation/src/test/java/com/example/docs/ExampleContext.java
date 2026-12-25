@@ -97,7 +97,7 @@ public abstract class ExampleContext {
   }
 
   public static final class Hierarchy {
-    public List<Descendant> descendants(String root, boolean wholeTree, int depth) {
+    public List<Descendant> descendants(String root, @Nullable String currentPageId, int levels) {
       return List.of(new Descendant(0, "Onboarding", "98765"));
     }
   }

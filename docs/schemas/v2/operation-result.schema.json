@@ -407,19 +407,15 @@
           ]
         },
         "root": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string",
+          "description": "The page whose descendants the macro lists: a title, @self, @parent, @home, or @none for the pages without a parent."
         },
         "depth": {
           "type": [
             "integer",
             "null"
-          ]
-        },
-        "all": {
-          "type": "boolean"
+          ],
+          "description": "How many levels the macro lists. Null means all of them."
         },
         "parameters": {
           "type": "object",
@@ -432,7 +428,6 @@
         "macro",
         "root",
         "depth",
-        "all",
         "parameters"
       ],
       "additionalProperties": false

@@ -169,31 +169,41 @@ class PageTreeResolverOptionsTests {
   }
 
   @Test
-  void the_request_root_is_null_for_a_keyword_root_but_the_keyword_stays_in_the_parameters() {
-    var self = requested(doc(macro("extension", "pagetree", "{\"root\":{\"value\":\"@self\"}}")));
+  void the_root_is_a_title_or_a_keyword_and_the_parameters_keep_the_raw_value() {
+    var self = requested(doc(macro("extension", "pagetree", "{\"root\":{\"value\":\"@Self\"}}")));
 
-    assertThat(self.root()).isNull();
-    assertThat(self.parameters()).containsEntry("root", "@self");
+    assertThat(self.root()).isEqualTo("@self");
+    assertThat(self.parameters()).containsEntry("root", "@Self");
+    assertThat(request(Map.of("page", " DOCS:Home ")).root()).isEqualTo("DOCS:Home");
   }
 
   @Test
-  void request_depth_is_empty_for_absent_blank_invalid_or_non_positive_values() {
-    assertThat(request(Map.of()).depth()).isEmpty();
-    assertThat(request(Map.of("depth", "  ")).depth()).isEmpty();
-    assertThat(request(Map.of("depth", "deep")).depth()).isEmpty();
-    assertThat(request(Map.of("depth", "0")).depth()).isEmpty();
-    assertThat(request(Map.of("depth", "-3")).depth()).isEmpty();
+  void a_macro_without_a_root_lists_what_confluence_lists() {
+    assertThat(request(Map.of()).root()).isEqualTo("@self");
+    assertThat(request(Map.of("page", " ")).root()).isEqualTo("@self");
+    assertThat(request(Map.of("page", "/")).root()).isEqualTo("@none");
+    assertThat(new PageTreeReference(PageTreeMacro.PAGETREE, Map.of()).root()).isEqualTo("@home");
+  }
+
+  @Test
+  void children_lists_one_level_unless_the_macro_asks_for_more() {
+    assertThat(request(Map.of()).depth()).hasValue(1);
+    assertThat(request(Map.of("depth", "  ")).depth()).hasValue(1);
+    assertThat(request(Map.of("depth", "deep")).depth()).hasValue(1);
+    assertThat(request(Map.of("depth", "0")).depth()).hasValue(1);
     assertThat(request(Map.of("depth", " 4 ")).depth()).hasValue(4);
+    assertThat(request(Map.of("all", "yes")).depth()).hasValue(1);
+    // Confluence lists only the children for it.
+    assertThat(request(Map.of("allChildren", "true")).depth()).hasValue(1);
   }
 
   @Test
-  void request_all_accepts_true_case_insensitively_and_ignores_all_children() {
-    assertThat(request(Map.of()).all()).isFalse();
-    assertThat(request(Map.of("all", "TRUE")).all()).isTrue();
-    assertThat(request(Map.of("all", "yes")).all()).isFalse();
-    assertThat(request(Map.of("all", " ")).all()).isFalse();
-    // Confluence lists only the children for it.
-    assertThat(request(Map.of("allChildren", "true")).all()).isFalse();
+  void an_empty_depth_lists_every_level() {
+    assertThat(request(Map.of("all", "TRUE")).depth()).isEmpty();
+    // Confluence ignores the depth when it shows all descendants.
+    assertThat(request(Map.of("all", "true", "depth", "3")).depth()).isEmpty();
+    assertThat(new PageTreeReference(PageTreeMacro.PAGETREE, Map.of("startDepth", "2")).depth())
+        .isEmpty();
   }
 
   private static PageTreeReference request(Map<String, String> parameters) {

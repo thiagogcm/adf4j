@@ -385,16 +385,15 @@ Confluence writes a fragment from the heading text, such as `#Rollout-plan`. Tra
 `pagetree` and `children` macros depend on the Confluence page hierarchy, which is not embedded in ADF. Without a resolver, they render as tokens such as `{{pagetree}}`, `{{pagetree:<root>}}`, `{{children}}`, or `{{children:<depth>}}`, and are recorded in `result.unresolved()`.
 
 ```java
-import dev.nthings.adf4j.metadata.PageTreeMacro;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.PageTreeResolver;
 
 PageTreeResolver hierarchy = request -> {
-    PageTreeReference reference = request.reference();
-    boolean wholeTree = reference.macro() == PageTreeMacro.PAGETREE || reference.all();
+    PageTreeReference macro = request.reference();
+    int levels = macro.depth().orElse(Integer.MAX_VALUE);
     return myHierarchy
-        .descendants(reference.root(), wholeTree, reference.depth().orElse(1)).stream()
+        .descendants(macro.root(), request.document().id(), levels).stream()
         .map(p -> PageTreeEntry.of(p.depth(), p.title()).withPageId(p.id()))
         .toList();
 };
@@ -406,7 +405,19 @@ AdfToMarkdown converter = AdfToMarkdown.builder()
     .build();
 ```
 
-Each `PageTreeEntry` has a 0-based `depth`, a visible `title`, and an optional `pageId`. The shallowest entry shifts to column 0. If the page id does not resolve through `PageLinkResolver`, the title renders as plain text and the page is recorded in `result.unresolved()`.
+`root()` names the page whose descendants the macro lists. It is never `null`, because a macro that names no page gets the default of Confluence:
+
+| `root()` | Page |
+| --- | --- |
+| A title, such as `Home` or `DOCS:Home` | The page with that title, in the space with that key if there is one. |
+| `@self` | The page being converted. The default of `children`. |
+| `@parent` | The parent of the page being converted. |
+| `@home` | The home page of the space. The default of `pagetree`. |
+| `@none` | None. The list starts with the pages that have no parent. |
+
+`depth()` is how many levels below the root to list, and empty for all of them.
+
+An answer holds the entries in display order. Each `PageTreeEntry` has a 0-based `depth`, a visible `title`, and an optional `pageId`. The shallowest entry shifts to column 0. If the page id does not resolve through `PageLinkResolver`, the title renders as plain text and the page is recorded in `result.unresolved()`.
 
 ## Expanding excerpt-include macros
 

@@ -286,7 +286,7 @@ class ConversionGoldenTests {
                 r ->
                     r.pageTrees(
                         request ->
-                            request.reference().root() == null
+                            request.reference().root().startsWith("@")
                                 ? null
                                 : List.of(PageTreeEntry.of(0, "Child").withPageId("1"))))
             .build();

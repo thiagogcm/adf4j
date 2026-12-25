@@ -2,9 +2,9 @@ package dev.nthings.adf4j.metadata;
 
 import dev.nthings.adf4j.internal.OrderedMaps;
 import dev.nthings.adf4j.internal.Strings;
+import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalInt;
-import org.jspecify.annotations.Nullable;
 
 /// A `pagetree` or `children` macro occurrence: a metadata fact that the document depends on the
 /// page hierarchy, and what a `PageTreeResolver` expands.
@@ -16,28 +16,44 @@ public record PageTreeReference(PageTreeMacro macro, Map<String, String> paramet
     parameters = parameters == null ? Map.of() : OrderedMaps.copy(parameters);
   }
 
-  /// The root page: the trimmed `root` parameter of `pagetree`, or `page` of `children`. `null`
-  /// when absent, blank, or an `@keyword` such as `@self` (the current page).
-  public @Nullable String root() {
-    var name =
-        switch (macro) {
-          case PAGETREE -> "root";
-          case CHILDREN -> "page";
-        };
-    var root = Strings.trimToNull(parameters.get(name));
-    return root == null || root.startsWith("@") ? null : root;
+  /// The page whose descendants the macro lists. It is a title, which can start with the key of its
+  /// space, as in `DOCS:Home`, or one of these keywords:
+  ///
+  /// - `@self` is the current page, and what `children` lists by default.
+  /// - `@parent` is the parent of the current page.
+  /// - `@home` is the home page of the space, and what `pagetree` lists by default.
+  /// - `@none` is no page: the list starts with the pages that have no parent. `children` writes it
+  ///   as `/`.
+  public String root() {
+    var root =
+        Strings.trimToNull(
+            parameters.get(
+                switch (macro) {
+                  case PAGETREE -> "root";
+                  case CHILDREN -> "page";
+                }));
+    if (root == null) {
+      return switch (macro) {
+        case PAGETREE -> "@home";
+        case CHILDREN -> "@self";
+      };
+    }
+    if (macro == PageTreeMacro.CHILDREN && root.equals("/")) {
+      return "@none";
+    }
+    return root.startsWith("@") ? root.toLowerCase(Locale.ROOT) : root;
   }
 
-  /// The `depth` parameter as a positive count. Empty when absent, blank, non-numeric, or not
-  /// positive.
+  /// How many levels below the root the macro lists. Empty means all of them.
+  ///
+  /// `pagetree` lists all. `children` lists one, unless its `depth` or `all` parameter asks for
+  /// more.
   public OptionalInt depth() {
-    var depth = Strings.parseInt(parameters.get("depth"), 0);
-    return depth > 0 ? OptionalInt.of(depth) : OptionalInt.empty();
-  }
-
-  /// Whether the `all` parameter is `true`, any case: every descendant, not only the children.
-  /// Confluence ignores the `allChildren` that older macros also carry.
-  public boolean all() {
-    return "true".equalsIgnoreCase(Strings.trimToNull(parameters.get("all")));
+    // Confluence ignores the `allChildren` that older macros also carry.
+    if (macro == PageTreeMacro.PAGETREE
+        || "true".equalsIgnoreCase(Strings.trimToNull(parameters.get("all")))) {
+      return OptionalInt.empty();
+    }
+    return OptionalInt.of(Math.max(1, Strings.parseInt(parameters.get("depth"), 1)));
   }
 }

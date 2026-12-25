@@ -161,13 +161,13 @@ class ConvertCommandTest {
         """
         {"type":"doc","version":1,"content":[{"type":"extension","attrs":{
           "extensionType":"com.atlassian.confluence.macro.core","extensionKey":"children",
-          "parameters":{"macroParams":{"depth":{"value":"2"},"all":{"value":"true"}}}}}]}
+          "parameters":{"macroParams":{"depth":{"value":"2"}}}}}]}
         """;
     var result = convert(pageTree, "-f", "json", "--compact");
     var output = JsonMapper.builder().build().readTree(result.out());
     assertThat(output.get("unresolved").get(0).get("path").asString()).isEqualTo("/content/0");
     assertThat(output.get("unresolved").get(0).get("fallback").asString())
-        .isEqualTo("{{children}}");
+        .isEqualTo("{{children:2}}");
     assertThat(output.get("metadata").get("pageTrees").get(0).get("depth").asInt()).isEqualTo(2);
   }
 

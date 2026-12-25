@@ -1209,7 +1209,7 @@ body: # [Reporting icon](media:contentId-reporting/children-reporting-icon) **Re
 warnings: true
 diagnostic: MEDIA_UNRESOLVED|WARNING|PLACEHOLDER|/content/0/content/0|Media 'children-reporting-icon' not resolved.|{id=children-reporting-icon, reason=NO_ANSWER}
 diagnostic: VISUAL_MARK_OMITTED|INFO|STYLE_OMITTED|/content/0/content/1/marks/0|Visual mark 'textColor' omitted from the output.|{type=textColor}
-diagnostic: PAGE_TREE_UNRESOLVED|WARNING|PLACEHOLDER|/content/1|Page tree not resolved.|{macro=CHILDREN, reason=NO_ANSWER}
+diagnostic: PAGE_TREE_UNRESOLVED|WARNING|PLACEHOLDER|/content/1|Page tree '@self' not resolved.|{macro=CHILDREN, reason=NO_ANSWER, root=@self}
 unresolved: [Media{media=MediaInline{attrs=Attributes{values={alt=Reporting icon, collection=contentId-reporting, height=512, id=children-reporting-icon, type=image, width=512}}, marks=[]}, path=/content/0/content/0, reason=NO_ANSWER, fallback=media:contentId-reporting/children-reporting-icon}, PageTree{reference=PageTreeReference{macro=CHILDREN, parameters={allChildren=true}}, path=/content/1, reason=NO_ANSWER, fallback={{children}}}]
 pages: []
 links: []

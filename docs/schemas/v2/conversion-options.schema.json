@@ -246,7 +246,7 @@
                   "string",
                   "null"
                 ],
-                "description": "The root page that the macro names. Absent for a macro that names none."
+                "description": "The root of the macro, as pageTrees in the metadata gives it. Absent for a macro that names none."
               },
               "entries": {
                 "type": "array",

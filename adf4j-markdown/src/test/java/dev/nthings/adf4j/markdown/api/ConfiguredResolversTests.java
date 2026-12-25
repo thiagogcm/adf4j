@@ -199,6 +199,30 @@ class ConfiguredResolversTests {
   }
 
   @Test
+  void a_page_tree_without_a_root_answers_for_the_default_root_of_its_macro() {
+    var document =
+        doc(
+            macro("children", ""),
+            macro("children", "\"page\":{\"value\":\"@self\"}"),
+            macro("children", "\"page\":{\"value\":\"@parent\"}"),
+            macro("pagetree", "\"root\":{\"value\":\"@home\"}"));
+
+    var result =
+        convert(
+            """
+            {"pageTrees":[
+               {"macro":"CHILDREN","entries":[{"title":"Child"}]},
+               {"macro":"CHILDREN","root":"@parent","entries":[{"title":"Sibling"}]},
+               {"macro":"PAGETREE","entries":[{"title":"Top"}]}]}
+            """,
+            document);
+
+    assertThat(result.body().lines().filter(line -> line.startsWith("- ")))
+        .containsExactly("- Child", "- Child", "- Sibling", "- Top");
+    assertThat(result.unresolved()).isEmpty();
+  }
+
+  @Test
   void excerpts_answer_for_one_page_and_one_name() {
     var document =
         doc(
