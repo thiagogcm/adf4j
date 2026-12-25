@@ -101,6 +101,28 @@ class IncludedDocumentTests {
   }
 
   @Test
+  void a_heading_that_the_outer_page_repeats_gets_its_anchor_without_a_table_of_contents() {
+    pages.put(
+        "Part",
+        doc(
+            paragraph(text("See", link("#Scope"))),
+            heading(2, text("Scope")),
+            heading(2, text("Dates"))));
+
+    assertThat(convert(doc(include("Part"), heading(1, text("Scope")))).body())
+        .isEqualTo(
+            """
+            [See](#scope-1)
+
+            <a id="scope-1"></a>
+            ## Scope
+
+            ## Dates
+
+            # Scope""");
+  }
+
+  @Test
   void a_page_included_twice_gets_different_anchors() {
     pages.put("Part", doc(toc(), heading(2, text("Scope"))));
 

@@ -116,7 +116,7 @@ Default rendering behavior. Markdown escaping, anchors, autolinks, and URL sanit
 
 | ADF construct | Rendered as |
 | --- | --- |
-| `heading` levels 1 to 6 | `#` through `######`; other levels clamp into the range. An `<a id>` precedes any heading at a level a `toc` macro covers, and any with an explicit `anchor` macro. |
+| `heading` levels 1 to 6 | `#` through `######`; other levels clamp into the range. An `<a id>` precedes any heading at a level a `toc` macro covers, any with an explicit `anchor` macro, and any in an [included page](guide.md#including-a-whole-page) whose generated anchor another heading already has. |
 | `paragraph` | Text block. |
 | `bulletList` / `orderedList` | `-` / `1.` items, with nesting and `order` honored. |
 | `taskList` | `- [x]` or `- [ ]`. |

@@ -72,6 +72,8 @@ final class AdfHeadingCollector {
   // Slugs avoid the reserved anchors, and every explicit one, wherever it sits.
   HeadingOutline build() {
     var slugger = new HeadingSlugger(explicitAnchors, reservedAnchors);
+    var ownSlugger = new HeadingSlugger(explicitAnchors, Set.of());
+    var renamed = new HashSet<String>();
     var headingsByPath = new LinkedHashMap<String, OutlineHeading>();
     for (var occurrence : headings) {
       var heading = occurrence.node();
@@ -79,15 +81,19 @@ final class AdfHeadingCollector {
       if (text.isBlank()) {
         continue;
       }
-      var explicit = HeadingContent.extractAnchorId(heading.content());
+      var anchor = HeadingContent.extractAnchorId(heading.content());
+      if (anchor == null) {
+        anchor = slugger.uniqueSlug(text);
+        if (!anchor.equals(ownSlugger.uniqueSlug(text))) {
+          renamed.add(anchor);
+        }
+      }
       headingsByPath.put(
           occurrence.path(),
-          new OutlineHeading(
-              AdfText.clampHeadingLevel(heading.level()),
-              text,
-              explicit != null ? explicit : slugger.uniqueSlug(text)));
+          new OutlineHeading(AdfText.clampHeadingLevel(heading.level()), text, anchor));
     }
-    return new HeadingOutline(headingsByPath, tocRanges, explicitAnchors, anchorsByLegacyId);
+    return new HeadingOutline(
+        headingsByPath, tocRanges, explicitAnchors, anchorsByLegacyId, renamed);
   }
 
   private void recordMacro(AdfExtension extension) {
