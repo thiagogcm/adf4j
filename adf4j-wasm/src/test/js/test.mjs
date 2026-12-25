@@ -134,6 +134,16 @@ test('quoted text survives in the body', () => {
   assert.equal(markdown(doc([para('say "hi"')])).trim(), 'say "hi"');
 });
 
+// The bridge copies text in pieces, so one of these characters is on a boundary.
+test('text of any length and script crosses the bridge unchanged', () => {
+  const unit = 'aé漢\u2028😀\ud800';
+  for (const length of [0, 1, 8191, 8192, 8193, 100_000]) {
+    const text = unit.repeat(Math.ceil(length / unit.length)).slice(0, length);
+    assert.equal(markdown(doc([{ type: 'codeBlock', content: [{ type: 'text', text }] }])),
+      `\`\`\`\n${text}\n\`\`\``);
+  }
+});
+
 test('unknown content produces a warning and a usable placeholder', () => {
   const r = adf4j.convert(doc([{ type: 'bogusBlock' }]));
   assert.equal(r.ok, true);
