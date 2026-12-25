@@ -15,18 +15,16 @@ import { loadAdf4j } from "@nthings.dev/adf4j-wasm";
 
 const adf4j = await loadAdf4j();
 
-const result = adf4j.convert(
-  JSON.stringify({
-    version: 1,
-    type: "doc",
-    content: [
-      {
-        type: "paragraph",
-        content: [{ type: "text", text: "Hello from ADF" }],
-      },
-    ],
-  }),
-);
+const result = adf4j.convert({
+  version: 1,
+  type: "doc",
+  content: [
+    {
+      type: "paragraph",
+      content: [{ type: "text", text: "Hello from ADF" }],
+    },
+  ],
+});
 
 if (!result.ok) {
   throw new Error(result.error);
@@ -91,11 +89,11 @@ In Node.js, pass file URLs for custom assets. Without a `wasmUrl`, the loader ta
 
 | Call | Result |
 | --- | --- |
-| `convert(json, config?)` | Conversion outcome with Markdown, source metadata, diagnostics, and unresolved resources. |
-| `analyze(json, config?)` | Source metadata and parse diagnostics, without rendering. Reads only `context.attachments` of `config`. |
+| `convert(adf, config?)` | Conversion outcome with Markdown, source metadata, diagnostics, and unresolved resources. |
+| `analyze(adf, config?)` | Source metadata and parse diagnostics, without rendering. Reads only `context.attachments` of `config`. |
 | `version()` | Package version. |
 
-ADF input is a JSON string. Both operations expose `ok`, `hasWarnings`, and `diagnostics`. Failure includes `error`; failed conversion always has an empty body. TypeScript narrows the outcome on `ok`.
+`adf` is a JSON string, or the parsed object, such as a rich text field in a response of the Jira REST API. Both operations expose `ok`, `hasWarnings`, and `diagnostics`. Failure includes `error`, the first error with its code and path; failed conversion always has an empty body. TypeScript narrows the outcome on `ok`.
 
 ```js
 const config = {

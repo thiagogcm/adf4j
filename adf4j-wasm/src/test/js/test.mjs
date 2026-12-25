@@ -200,9 +200,16 @@ test('blank input reports its cause', () => {
   assert.equal(r.diagnostics[0].code, 'EMPTY_INPUT');
 });
 
-test('a non-string input fails without throwing', () => {
+test('missing input fails without throwing', () => {
   assertFails(adf4j.convert(undefined), /blank/);
-  assertFails(adf4j.convert({ type: 'doc' }), /Failed to parse/);
+  assertFails(adf4j.analyze(null), /blank/);
+});
+
+test('ADF as an object gives the same result as its JSON text', () => {
+  const adf = { version: 1, type: 'doc', content: [para('body')] };
+  assert.deepEqual(adf4j.convert(adf), adf4j.convert(JSON.stringify(adf)));
+  assert.deepEqual(adf4j.analyze(adf), adf4j.analyze(JSON.stringify(adf)));
+  assertFails(adf4j.convert({ type: 'doc' }), /^INVALID_VERSION at \/version: .* \(first of 2 errors\)$/);
 });
 
 test('a failed title-only conversion is still a failure', () => {

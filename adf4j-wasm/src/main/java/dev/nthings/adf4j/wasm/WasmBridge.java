@@ -57,8 +57,8 @@ public final class WasmBridge {
       const text = (value) =>
         value == null ? '' : typeof value === 'string' ? value : String(JSON.stringify(value));
       globalThis.adf4j = {
-        convert: (json, config) => JSON.parse(convertFn(String(json ?? ''), text(config))),
-        analyze: (json, config) => JSON.parse(analyzeFn(String(json ?? ''), text(config))),
+        convert: (adf, config) => JSON.parse(convertFn(text(adf), text(config))),
+        analyze: (adf, config) => JSON.parse(analyzeFn(text(adf), text(config))),
         version: () => versionFn()
       };
       """)

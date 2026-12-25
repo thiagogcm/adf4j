@@ -154,7 +154,7 @@ The reference describes the [configuration](reference.md#portable-configuration)
 
 ## JavaScript and TypeScript
 
-The second argument is now the [portable configuration](reference.md#portable-configuration), with `markdown`, `resolvers`, and `context` sections. `analyze` is available for planning fetches before conversion. Result types discriminate on `ok`; a failure always has `error`, and a failed conversion has an empty body.
+The second argument is now the [portable configuration](reference.md#portable-configuration), with `markdown`, `resolvers`, and `context` sections. `analyze` is available for planning fetches before conversion. The first argument can also be the ADF as an object, as in a response of the Jira REST API. Result types discriminate on `ok`; a failure always has `error`, and a failed conversion has an empty body.
 
 ```js
 const config = {

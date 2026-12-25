@@ -430,4 +430,4 @@ Releases include GraalVM native executables for Linux, macOS, and Windows, plus 
 
 The CLI jar is not a standalone fat jar. To run it on the JVM, put adf4j and its dependencies on the class or module path.
 
-The WASM build exposes `convert(json, config?)`, `analyze(json, config?)`, and `version()`. `config` is the [portable configuration](#portable-configuration) and results are the [JSON output](#json-output), both shared with the CLI. `analyze` reads only `context.attachments` from the configuration. Callbacks exist only in Java, so give the answers as [configured resolvers](#configured-resolvers).
+The WASM build exposes `convert(adf, config?)`, `analyze(adf, config?)`, and `version()`. `adf` is the JSON text or the parsed object, `config` is the [portable configuration](#portable-configuration) and results are the [JSON output](#json-output), both shared with the CLI. `analyze` reads only `context.attachments` from the configuration. Callbacks exist only in Java, so give the answers as [configured resolvers](#configured-resolvers).

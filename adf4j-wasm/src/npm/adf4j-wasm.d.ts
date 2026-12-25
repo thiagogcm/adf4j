@@ -176,10 +176,16 @@ export type Adf4jResult = Outcome & {
 export type Adf4jAnalysisResult = Outcome & Status & { metadata: Adf4jMetadata };
 
 export interface Adf4jWasmApi {
-  /** Converts ADF JSON to Markdown. Malformed ADF returns `ok: false`, never a Markdown body. */
-  convert(json: string, config?: Adf4jConfig): Adf4jResult;
-  /** Analyzes ADF JSON without producing Markdown. Reads only `context.attachments` of `config`. */
-  analyze(json: string, config?: Adf4jConfig): Adf4jAnalysisResult;
+  /**
+   * Converts ADF to Markdown. `adf` is its JSON text, or the object that `JSON.parse` makes of it,
+   * as in a response of the Jira REST API. Malformed ADF returns `ok: false`, never a Markdown body.
+   */
+  convert(adf: string | object, config?: Adf4jConfig): Adf4jResult;
+  /**
+   * Analyzes ADF, given as in `convert`, without producing Markdown. Reads only
+   * `context.attachments` of `config`.
+   */
+  analyze(adf: string | object, config?: Adf4jConfig): Adf4jAnalysisResult;
   /** The adf4j library version. */
   version(): string;
 }
