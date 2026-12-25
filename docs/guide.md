@@ -384,7 +384,39 @@ AdfToMarkdown converter = AdfToMarkdown.builder()
     .build();
 ```
 
-Confluence writes a fragment from the heading text, such as `#Rollout-plan`. Translate it when your output uses other anchors. A link that is only a fragment stays within the page, and adf4j [translates it for you](reference.md#lossy-and-by-design-behaviours).
+Confluence writes a fragment from the heading text, such as `#Rollout-plan`, while the heading has the anchor `rollout-plan` in the Markdown. A link that is only a fragment stays within the page, and adf4j [translates it for you](reference.md#lossy-and-by-design-behaviours). For a link to another page, analyze that page and ask for the anchor:
+
+```java
+import dev.nthings.adf4j.AdfAnalysis;
+import dev.nthings.adf4j.options.DocumentContext;
+import dev.nthings.adf4j.result.AnalysisResult;
+import java.util.HashMap;
+import java.util.Map;
+
+Map<String, AnalysisResult> analyses = new HashMap<>();
+for (Page page : pages) {
+    var context = DocumentContext.of(page.title(), page.attachments());
+    analyses.put(page.id(), AdfAnalysis.analyze(page.adfJson(), context));
+}
+
+AdfToMarkdown converter = AdfToMarkdown.builder()
+    .resolvers(r -> r.pageLinks(link -> {
+        AnalysisResult target = analyses.get(link.pageId());
+        if (target == null) {
+            return null;
+        }
+        String url = link.pageId() + ".md";
+        String anchor = target.anchorOf(link.fragment());
+        return PageLink.of(anchor == null ? url : url + "#" + anchor);
+    }))
+    .build();
+```
+
+`anchorOf` returns `null` when the link has no fragment or the page has no such section. The link above then opens the top of the page.
+
+- Give the title of the page in the context. The old editor put it before the heading, as in `#ReleaseNotes-KnownIssues`.
+- A section that the page includes from another page or an excerpt is not found, because it belongs to the other page.
+- The two cases in which [`headings()` differs](#planning-fetches-with-analyze-first) from a conversion apply to the anchor too.
 
 ## Expanding page-tree and children macros
 

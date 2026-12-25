@@ -274,7 +274,7 @@ These outcomes are expected for the selected options or for GFM limits. The [con
 | Adjacent lists | Two lists of the same Markdown kind that would merge are separated by an invisible `<!-- -->` comment, however they were produced. |
 | Metadata scope | `ContentMetadata` reports what renders. A misplaced child contributes nothing, and a macro with a body adds no reference of its own, except an `excerpt`, which is a definition. |
 | Heading anchors | Explicit anchors are reserved first, so a generated slug never collides with one. `ContentMetadata.headings()` covers all rendered inlines, with a macro counted by its fallback label. |
-| Links within the page | `#Known-issues`, and `#ReleaseNotes-KnownIssues` from the old editor, go to the anchor of the heading "Known issues". The second form needs the page title in `DocumentContext`. The `legacyAnchorId` of an `anchor` macro goes to the anchor that the macro renders. Any other fragment stays as it is. |
+| Links within the page | `#Known-issues`, and `#ReleaseNotes-KnownIssues` from the old editor, go to the anchor of the heading "Known issues". The second form needs the page title in `DocumentContext`. The `legacyAnchorId` of an `anchor` macro goes to the anchor that the macro renders. Any other fragment stays as it is. For links to other pages, see [Links to a section](guide.md#links-to-a-section). |
 
 ## URL handling and safety
 
