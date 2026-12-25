@@ -3,10 +3,10 @@ package dev.nthings.adf4j.options;
 import dev.nthings.adf4j.internal.Requests;
 import org.jspecify.annotations.Nullable;
 
-/// A Confluence page that the output links to. Only the library creates it.
+/// A Confluence page or folder that the output links to. Only the library creates it.
 public sealed interface PageLinkRequest permits Requests.PageLink {
 
-  /// The Confluence page node id, as in `ContentMetadata.pages()`.
+  /// The Confluence node id of the page or folder, as in `ContentMetadata.pages()`.
   String pageId();
 
   /// The URL that the document has for the page, or `null` for a page-tree entry, which has none.

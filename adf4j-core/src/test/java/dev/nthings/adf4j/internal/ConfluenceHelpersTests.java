@@ -30,6 +30,31 @@ class ConfluenceHelpersTests {
               "67890"),
           argumentSet(
               "relative URL with fragment", "/wiki/spaces/OF/pages/54321/Runbook#details", "54321"),
+          argumentSet(
+              "folder URL",
+              "https://example.atlassian.net/wiki/spaces/OF/folder/2468?atlOrigin=abc",
+              "2468"),
+          argumentSet(
+              "viewpage URL",
+              "https://example.atlassian.net/wiki/pages/viewpage.action?pageId=13579",
+              "13579"),
+          argumentSet(
+              "viewpage URL with other parameters",
+              "/wiki/pages/viewpage.action?spaceKey=OF&pageId=13579&src=search#details",
+              "13579"),
+          argumentSet(
+              "viewpage URL that names no id",
+              "/wiki/pages/viewpage.action?spaceKey=OF&title=Runbook#&pageId=13579",
+              null),
+          argumentSet("short URL", "https://example.atlassian.net/wiki/x/AfIFKgE", "5000000001"),
+          argumentSet("short URL with fragment", "/wiki/x/OTA/?src=mail#details", "12345"),
+          argumentSet("short URL with - for /", "/wiki/x/--8", "65535"),
+          argumentSet("short URL with _ for +", "/wiki/x/____", "12513275"),
+          argumentSet("short URL of id zero", "/wiki/x/A", null),
+          argumentSet("short URL past the largest id", "/wiki/x/-----------", null),
+          argumentSet("key too long for an id", "/wiki/x/AfIFKgEAAAAA", null),
+          argumentSet("short path of another site", "https://example.com/x/AfIFKgE", null),
+          argumentSet("share URL", "https://example.atlassian.net/l/cp/AfIFKgE1", null),
           argumentSet("external URL", "https://external.example.com/docs", null));
 
   private static final List<Arguments> media_type_inference =
@@ -65,11 +90,15 @@ class ConfluenceHelpersTests {
 
   @Test
   void a_hostile_page_url_is_matched_in_linear_time() {
-    var url = "/pages/1?" + "#".repeat(200_000) + "\nx";
+    var tail = "/pages/1?" + "#".repeat(200_000) + "\nx";
+    var query = "/wiki/pages/viewpage.action?" + "pageId=1x&".repeat(20_000);
 
     assertTimeoutPreemptively(
         Duration.ofSeconds(5),
-        () -> assertThat(ConfluenceSupport.pageNodeId(url, Attributes.empty())).isEqualTo("1"));
+        () -> {
+          assertThat(ConfluenceSupport.pageNodeId(tail, Attributes.empty())).isEqualTo("1");
+          assertThat(ConfluenceSupport.pageNodeId(query, Attributes.empty())).isNull();
+        });
   }
 
   @Test
