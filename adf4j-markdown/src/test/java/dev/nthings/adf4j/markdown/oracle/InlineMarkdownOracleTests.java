@@ -282,6 +282,16 @@ class InlineMarkdownOracleTests {
   }
 
   @Test
+  void a_bare_url_starts_with_a_scheme_or_www_in_any_letter_case() {
+    assertThat(render(text("HTTPS://e.com!"))).isEqualTo("HTTPS\\://e.com\\!");
+    assertThat(render(text("fTp://e.com!"))).isEqualTo("fTp\\://e.com\\!");
+    assertThat(render(text("1WWW.e.com!"))).isEqualTo("1WWW\\.e.com\\!");
+    for (var other : List.of("xhttp://e.com", "awww.e.com", "ww.e.com", "https:/e.com", "s://e")) {
+      assertThat(render(text(other + "!"))).isEqualTo(other + "\\!");
+    }
+  }
+
+  @Test
   void a_bare_url_that_hides_nothing_stays_as_it_is() {
     for (var url : List.of("https://e.com/a_b?c=(d)", "ftp://e.com", "www.e.com")) {
       assertThat(render(text(url))).isEqualTo(url);

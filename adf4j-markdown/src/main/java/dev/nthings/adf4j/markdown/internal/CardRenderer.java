@@ -43,7 +43,7 @@ final class CardRenderer {
             && url.equals(MarkdownText.escapeUrlDestination(url))
             && UrlSafety.isAbsoluteUri(url);
     return autolinks
-        ? "<%s>".formatted(url)
+        ? "<" + url + ">"
         : session.writer().link(title == null ? url : title, destination);
   }
 }

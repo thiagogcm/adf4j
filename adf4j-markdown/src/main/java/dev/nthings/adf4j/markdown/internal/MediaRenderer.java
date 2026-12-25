@@ -91,12 +91,14 @@ final class MediaRenderer {
     }
 
     var alt = Strings.firstNonBlank(media.alt(), media.fileName(), media.name(), title);
-    return "![%s](%s)%s"
-        .formatted(
-            session.writer().alt(alt == null ? "media" : alt),
-            MarkdownText.escapeUrlDestination(destination),
-            // Non-GFM: opt-in only.
-            session.markdown().imageSizeAttributes() ? sizeAttributes(media) : "");
+    // Non-GFM: opt-in only.
+    var sizes = session.markdown().imageSizeAttributes() ? sizeAttributes(media) : "";
+    return "!["
+        + session.writer().alt(alt == null ? "media" : alt)
+        + "]("
+        + MarkdownText.escapeUrlDestination(destination)
+        + ")"
+        + sizes;
   }
 
   // Synthetic media:collection/id reference; "media" when the id is absent.
@@ -108,9 +110,9 @@ final class MediaRenderer {
 
     var collection = media.collection();
     if (collection == null || collection.isBlank()) {
-      return "media:%s".formatted(id);
+      return "media:" + id;
     }
-    return "media:%s/%s".formatted(collection, id);
+    return "media:" + collection + "/" + id;
   }
 
   // {width=… height=…}, with the sizes the node has.

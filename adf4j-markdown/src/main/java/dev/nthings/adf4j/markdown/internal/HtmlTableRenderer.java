@@ -80,7 +80,33 @@ final class HtmlTableRenderer {
       html.append(" rowspan=\"").append(cell.rowspan()).append('"');
     }
     var markdown = BlockRenderer.renderBlocks(cell, context.withSite(InlineSite.BODY));
-    html.append('>').append(HTML.render(PARSER.parse(markdown)).strip());
-    html.append("</").append(tag).append('>');
+    html.append('>').append(toHtml(markdown)).append("</").append(tag).append('>');
+  }
+
+  // Half of the cells are a few plain words, and CommonMark sets up a parser and a renderer for
+  // each call.
+  private static String toHtml(String markdown) {
+    var html = isPlainText(markdown) ? markdown : HTML.render(PARSER.parse(markdown));
+    return html.strip();
+  }
+
+  /// Whether `markdown` is one line that neither Markdown nor HTML reads as more than its text.
+  private static boolean isPlainText(String markdown) {
+    if (markdown.isEmpty()) {
+      return true;
+    }
+    // Any other start can be a block marker, and so can a number before `.` or `)`.
+    var first = markdown.charAt(0);
+    if (!Character.isLetterOrDigit(first)) {
+      return false;
+    }
+    var safe = Character.isDigit(first) ? " ,;:/%-" : " ,;:/%-.()?'";
+    for (var i = 1; i < markdown.length(); i++) {
+      var c = markdown.charAt(i);
+      if (!Character.isLetterOrDigit(c) && safe.indexOf(c) < 0) {
+        return false;
+      }
+    }
+    return true;
   }
 }
