@@ -36,6 +36,12 @@ public sealed interface AdfNode
     return Stream.concat(Stream.of(this), content().stream().flatMap(AdfNode::walk));
   }
 
+  /// The nodes of {@link #walk()} that are of `type`, such as `Heading.class`, `AdfMedia.class`, or
+  /// `AdfUnknown.class`.
+  default <T> Stream<T> walk(Class<T> type) {
+    return walk().filter(type::isInstance).map(type::cast);
+  }
+
   /// Marks, in source order.
   default List<AdfMark> marks() {
     return List.of();
