@@ -80,6 +80,37 @@ class OperationResultTests {
   }
 
   @Test
+  void an_error_message_says_what_failed_where_and_how_many_more_there_are() {
+    var one = AdfJson.parse("{\"type\": \"doc\", \"version\": 1}");
+    var two = AdfJson.parse("{\"type\": \"page\", \"version\": 1}");
+
+    assertThat(one.errorMessage())
+        .isEqualTo("INVALID_CONTENT at /content: ADF root must contain array field 'content'.");
+    assertThat(two.errorMessage())
+        .isEqualTo(
+            "INVALID_ROOT_NODE at /type: ADF root node must have type 'doc'. (first of 2 errors)");
+    assertThatThrownBy(two::requireSuccess)
+        .isInstanceOf(AdfException.class)
+        .hasMessage(two.errorMessage());
+  }
+
+  @Test
+  void a_success_has_no_error_message_even_with_warnings() {
+    var result = AdfJson.parse("{\"type\": \"doc\", \"version\": 2, \"content\": []}");
+
+    assertThat(result.hasWarnings()).isTrue();
+    assertThat(result.errorMessage()).isNull();
+  }
+
+  @Test
+  void a_diagnostic_prints_as_one_line_for_a_log() {
+    assertThat(DiagnosticRecord.of(Code.UNPRESERVED_JSON, "/content/0", "Null dropped."))
+        .hasToString("[WARNING] UNPRESERVED_JSON at /content/0: Null dropped.");
+    assertThat(DiagnosticRecord.of(Code.INVALID_JSON, "", "broken"))
+        .hasToString("[ERROR] INVALID_JSON: broken");
+  }
+
+  @Test
   void an_exception_needs_an_error() {
     var warning = DiagnosticRecord.of(Code.UNSUPPORTED_VERSION, "", "newer");
 

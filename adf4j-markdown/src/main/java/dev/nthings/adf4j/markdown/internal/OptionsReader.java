@@ -36,9 +36,7 @@ public final class OptionsReader {
       throw new AdfException(
           List.of(
               DiagnosticRecord.unreadableJson(
-                  Diagnostic.Code.INVALID_OPTIONS,
-                  "Invalid configuration: not readable as JSON",
-                  malformed)));
+                  Diagnostic.Code.INVALID_OPTIONS, "Not readable as JSON", malformed)));
     }
   }
 

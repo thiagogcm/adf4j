@@ -45,6 +45,16 @@ public record DiagnosticRecord(
         .withCause(cause);
   }
 
+  /// The cause, its place, and the message.
+  public String summary() {
+    return code + (path.isEmpty() ? "" : " at " + path) + ": " + message;
+  }
+
+  @Override
+  public String toString() {
+    return "[" + severity() + "] " + summary();
+  }
+
   public DiagnosticRecord withImpact(Impact value) {
     return new DiagnosticRecord(code, value, path, message, details, cause);
   }

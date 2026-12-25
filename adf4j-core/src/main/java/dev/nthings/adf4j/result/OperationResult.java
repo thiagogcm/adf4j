@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /// An operation's outcome. Expected input failures are diagnostics. Programming errors still throw.
 public sealed interface OperationResult
@@ -32,9 +33,10 @@ public sealed interface OperationResult
     return diagnostics().stream().anyMatch(d -> d.severity() == Diagnostic.Severity.WARNING);
   }
 
-  /// The first error's message, or a generic one. {@link #requireSuccess} throws this message.
-  default String errorMessage() {
-    return AdfException.firstErrorMessage(diagnostics());
+  /// The first error with its code and place, and how many errors there are. `null` on success. It
+  /// is the message of the exception that {@link #requireSuccess} throws.
+  default @Nullable String errorMessage() {
+    return AdfException.errorMessage(diagnostics());
   }
 
   /// This result, for chaining; throws AdfException with the diagnostics on failure.

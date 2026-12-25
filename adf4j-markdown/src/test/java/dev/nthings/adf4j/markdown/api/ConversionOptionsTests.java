@@ -182,7 +182,7 @@ class ConversionOptionsTests {
       String json, @Nullable String path, String problem) {
     assertThatExceptionOfType(AdfException.class)
         .isThrownBy(() -> ConversionOptions.fromJson(json))
-        .withMessage("Invalid configuration: " + problem)
+        .withMessage("INVALID_OPTIONS%s: %s".formatted(path == null ? "" : " at " + path, problem))
         .satisfies(
             failure ->
                 assertThat(failure.diagnostics())
@@ -196,7 +196,7 @@ class ConversionOptionsTests {
   void malformed_json_is_an_invalid_configuration() {
     assertThatExceptionOfType(AdfException.class)
         .isThrownBy(() -> ConversionOptions.fromJson("{\n  markdown: {}}"))
-        .withMessage("Invalid configuration: not readable as JSON at line 2, column 3.")
+        .withMessage("INVALID_OPTIONS: Not readable as JSON at line 2, column 3.")
         .satisfies(
             failure -> {
               var diagnostic = failure.diagnostics().getFirst();
@@ -218,7 +218,7 @@ class ConversionOptionsTests {
     assertThat(result.path("body").asString()).isEmpty();
     assertThat(result.at("/diagnostics/0/path").asString()).isEqualTo("/markdown");
     assertThat(result.path("error").asString())
-        .isEqualTo("Invalid configuration: markdown must be an object");
+        .isEqualTo("INVALID_OPTIONS at /markdown: markdown must be an object");
   }
 
   private static Schema schema() {

@@ -61,7 +61,7 @@ public class ValidateCommand extends Adf4jSubcommand {
     }
     sb.append("diagnostics:\n");
     for (var diagnostic : result.diagnostics()) {
-      sb.append("  ").append(describe(diagnostic)).append('\n');
+      sb.append("  ").append(diagnostic).append('\n');
     }
     return sb.toString();
   }

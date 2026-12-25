@@ -139,9 +139,7 @@ class ResolverOptionsTest {
     var map = write(dir, "map.json", content);
     var result = convert(SIMPLE_DOC, flag, map.toString());
     assertThat(result.exitCode()).isEqualTo(ExitCodes.USAGE);
-    assertThat(result.err())
-        .contains("error: " + flag + ": Invalid configuration: ")
-        .contains(named);
+    assertThat(result.err()).startsWith("error: " + flag + ": ").contains(named);
     assertThat(result.out()).isEmpty();
   }
 

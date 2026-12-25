@@ -163,6 +163,7 @@ interface Outcome {
   diagnostics: Adf4jDiagnostic[];
 }
 
+/** `error` is the first error with its code and place, and how many errors there are. */
 type Status = { ok: true; error?: never } | { ok: false; error: string };
 
 /** Conversion result. `ok: false` carries an `error` and an empty `body`. */

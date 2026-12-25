@@ -291,7 +291,7 @@ class ConvertCommandTest {
                 "headings" : [ ]
               },
               "unresolved" : [ ],
-              "error" : "ADF root node must have type 'doc'."
+              "error" : "INVALID_ROOT_NODE at /type: ADF root node must have type 'doc'. (first of 2 errors)"
             }
             """);
   }
