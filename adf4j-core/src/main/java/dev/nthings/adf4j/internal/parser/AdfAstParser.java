@@ -67,16 +67,17 @@ import dev.nthings.adf4j.ast.TextColor;
 import dev.nthings.adf4j.ast.Underline;
 import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.internal.Strings;
+import dev.nthings.adf4j.internal.json.JsonWriter;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
-import tools.jackson.databind.JsonNode;
 
 /// Maps ADF JSON onto the AST without interpreting it. Records keep `attrs`, `content`, and
 /// `marks`; an unknown `type` keeps its raw JSON. Anything the AST cannot hold (non-object
@@ -100,10 +101,10 @@ final class AdfAstParser {
   }
 
   /// `root` has passed {@link RootValidator}.
-  AdfDocument document(JsonNode root) {
+  AdfDocument document(Map<String, @Nullable Object> root) {
     checkKeys(root, "doc", ROOT_KEYS);
-    var version = root.path("version");
-    if (!version.isNumber()) {
+    var version = root.get("version");
+    if (!(version instanceof Number)) {
       unpreserved("/version", "doc", "version", "is not an integer");
     }
     return new AdfDocument(
@@ -122,32 +123,34 @@ final class AdfAstParser {
             .withDetail("field", field));
   }
 
-  private List<AdfBlock> blocks(JsonNode parent, String parentType) {
+  private List<AdfBlock> blocks(Map<String, @Nullable Object> parent, String parentType) {
     return children(parent, parentType, "content", this::block);
   }
 
-  private List<AdfMark> marks(JsonNode parent, String parentType) {
+  private List<AdfMark> marks(Map<String, @Nullable Object> parent, String parentType) {
     return children(parent, parentType, "marks", this::mark);
   }
 
   // Maps the field's object elements through fn. The only array traversal.
   private <T> List<T> children(
-      JsonNode parent, String parentType, String field, Function<JsonNode, T> fn) {
-    var arrayNode = parent.get(field);
-    if (arrayNode == null || isAbsent(arrayNode)) {
+      Map<String, @Nullable Object> parent,
+      String parentType,
+      String field,
+      Function<Map<String, @Nullable Object>, T> fn) {
+    var value = parent.get(field);
+    if (isAbsent(value)) {
       return List.of();
     }
-    if (!arrayNode.isArray()) {
+    if (!(value instanceof List<?> elements)) {
       unpreserved("/" + field, parentType, field, "is not an array");
       return List.of();
     }
-    var result = new ArrayList<T>(arrayNode.size());
+    var result = new ArrayList<T>(elements.size());
     var parentLength = path.length();
-    for (var i = 0; i < arrayNode.size(); i++) {
-      var child = arrayNode.get(i);
-      if (child.isObject()) {
+    for (var i = 0; i < elements.size(); i++) {
+      if (elements.get(i) instanceof Map<?, ?> child) {
         path.append('/').append(field).append('/').append(i);
-        result.add(fn.apply(child));
+        result.add(fn.apply(members(child)));
         path.setLength(parentLength);
       } else {
         unpreserved("/" + field + "/" + i, parentType, field, "has a non-object element");
@@ -156,26 +159,32 @@ final class AdfAstParser {
     return result;
   }
 
-  private AdfBlock withBlocks(JsonNode node, String type, ContainerFactory<AdfBlock> factory) {
+  private AdfBlock withBlocks(
+      Map<String, @Nullable Object> node, String type, ContainerFactory<AdfBlock> factory) {
     return factory.create(attrs(node, type, CONTAINER_KEYS), blocks(node, type), marks(node, type));
   }
 
-  private AdfBlock withInlines(JsonNode node, String type, ContainerFactory<AdfInline> factory) {
+  private AdfBlock withInlines(
+      Map<String, @Nullable Object> node, String type, ContainerFactory<AdfInline> factory) {
     return factory.create(
         attrs(node, type, CONTAINER_KEYS),
         children(node, type, "content", this::inline),
         marks(node, type));
   }
 
-  private <N> N leaf(JsonNode node, String type, BiFunction<Attributes, List<AdfMark>, N> factory) {
+  private <N> N leaf(
+      Map<String, @Nullable Object> node,
+      String type,
+      BiFunction<Attributes, List<AdfMark>, N> factory) {
     return factory.apply(attrs(node, type, LEAF_KEYS), marks(node, type));
   }
 
-  private AdfMark markOf(JsonNode node, String type, Function<Attributes, AdfMark> factory) {
+  private AdfMark markOf(
+      Map<String, @Nullable Object> node, String type, Function<Attributes, AdfMark> factory) {
     return factory.apply(attrs(node, type, MARK_KEYS));
   }
 
-  AdfBlock block(JsonNode node) {
+  AdfBlock block(Map<String, @Nullable Object> node) {
     var type = scalar(node, "type");
     return switch (type) {
       case "paragraph" -> withInlines(node, type, Paragraph::new);
@@ -216,11 +225,11 @@ final class AdfAstParser {
       case "bodiedSyncBlock" -> withBlocks(node, type, BodiedSyncBlock::new);
       case "blockCard" -> leaf(node, type, BlockCard::new);
       case "embedCard" -> leaf(node, type, EmbedCard::new);
-      default -> new UnknownNodes.Block(type, rawAttributes(node), node.toString());
+      default -> new UnknownNodes.Block(type, rawAttributes(node), JsonWriter.write(node));
     };
   }
 
-  AdfInline inline(JsonNode node) {
+  AdfInline inline(Map<String, @Nullable Object> node) {
     var type = scalar(node, "type");
     return switch (type) {
       case "text" -> text(node);
@@ -235,20 +244,19 @@ final class AdfAstParser {
       case "placeholder" -> leaf(node, type, Placeholder::new);
       case "status" -> leaf(node, type, Status::new);
       case "inlineExtension" -> leaf(node, type, InlineExtension::new);
-      default -> new UnknownNodes.Inline(type, rawAttributes(node), node.toString());
+      default -> new UnknownNodes.Inline(type, rawAttributes(node), JsonWriter.write(node));
     };
   }
 
-  private Text text(JsonNode node) {
+  private Text text(Map<String, @Nullable Object> node) {
     checkKeys(node, "text", TEXT_KEYS);
-    var text = node.get("text");
-    if (text == null || !text.isString()) {
+    if (!(node.get("text") instanceof String)) {
       unpreserved("/text", "text", "text", "is not a string");
     }
     return new Text(scalar(node, "text"), attributes(node, "text"), marks(node, "text"));
   }
 
-  AdfMark mark(JsonNode node) {
+  AdfMark mark(Map<String, @Nullable Object> node) {
     var type = scalar(node, "type");
     return switch (type) {
       case "strong" -> markOf(node, type, Strong::new);
@@ -268,22 +276,23 @@ final class AdfAstParser {
       case "breakout" -> markOf(node, type, Breakout::new);
       case "fragment" -> markOf(node, type, Fragment::new);
       case "dataConsumer" -> markOf(node, type, DataConsumer::new);
-      default -> new UnknownNodes.Mark(type, rawAttributes(node), node.toString());
+      default -> new UnknownNodes.Mark(type, rawAttributes(node), JsonWriter.write(node));
     };
   }
 
-  private Attributes attrs(JsonNode node, String type, Set<String> allowedKeys) {
+  private Attributes attrs(
+      Map<String, @Nullable Object> node, String type, Set<String> allowedKeys) {
     checkKeys(node, type, allowedKeys);
     return attributes(node, type);
   }
 
-  private void checkKeys(JsonNode node, String type, Set<String> allowed) {
-    for (var property : node.properties()) {
+  private void checkKeys(Map<String, @Nullable Object> node, String type, Set<String> allowed) {
+    for (var property : node.entrySet()) {
       var key = property.getKey();
       var value = property.getValue();
       var keptOrEquivalent =
           allowed.contains(key)
-              || value.isNull()
+              || value == null
               || (key.equals("attrs") && hasOnlyNulls(value))
               || (NODE_FIELDS.contains(key) && isAbsent(value));
       if (!keptOrEquivalent) {
@@ -292,16 +301,16 @@ final class AdfAstParser {
     }
   }
 
-  private Attributes attributes(JsonNode owner, String type) {
-    var attrs = owner.get("attrs");
-    if (attrs == null || isAbsent(attrs)) {
+  private Attributes attributes(Map<String, @Nullable Object> owner, String type) {
+    var value = owner.get("attrs");
+    if (isAbsent(value)) {
       return Attributes.empty();
     }
-    if (!attrs.isObject()) {
+    if (!(value instanceof Map<?, ?> attrs)) {
       unpreserved("/attrs", type, "attrs", "is not an object");
       return Attributes.empty();
     }
-    return new Attributes(plainObject(attrs));
+    return new Attributes(withoutNulls(attrs));
   }
 
   @FunctionalInterface
@@ -310,57 +319,66 @@ final class AdfAstParser {
   }
 
   // Null and empty mean the same as absent.
-  private static boolean isAbsent(JsonNode node) {
-    return node.isNull() || (node.isContainer() && node.isEmpty());
+  private static boolean isAbsent(@Nullable Object value) {
+    return switch (value) {
+      case Map<?, ?> members -> members.isEmpty();
+      case List<?> elements -> elements.isEmpty();
+      case null -> true;
+      default -> false;
+    };
   }
 
   // Attributes drops nulls: these write back with no attrs.
-  private static boolean hasOnlyNulls(JsonNode attrs) {
-    return attrs.isObject() && attrs.valueStream().allMatch(JsonNode::isNull);
+  private static boolean hasOnlyNulls(Object attrs) {
+    return attrs instanceof Map<?, ?> members
+        && members.values().stream().allMatch(Objects::isNull);
   }
 
   // Nulls drop out of objects and stay in arrays, preserving indices.
-  private static LinkedHashMap<String, Object> plainObject(JsonNode object) {
+  private static Map<String, Object> withoutNulls(Map<?, ?> object) {
     var map = LinkedHashMap.<String, Object>newLinkedHashMap(object.size());
-    for (var entry : object.properties()) {
-      var value = plainValue(entry.getValue());
+    for (var entry : object.entrySet()) {
+      var value = withoutNulls(entry.getValue());
       if (value != null) {
-        map.put(entry.getKey(), value);
+        map.put((String) entry.getKey(), value);
       }
     }
     return map;
   }
 
-  private static @Nullable Object plainValue(JsonNode node) {
-    if (node.isNull()) {
-      return null;
-    }
-    if (node.isObject()) {
-      return plainObject(node);
-    }
-    if (node.isArray()) {
-      var items = new ArrayList<@Nullable Object>(node.size());
-      for (var child : node) {
-        items.add(plainValue(child));
+  private static @Nullable Object withoutNulls(@Nullable Object value) {
+    return switch (value) {
+      case Map<?, ?> object -> withoutNulls(object);
+      case List<?> array -> {
+        var items = new ArrayList<@Nullable Object>(array.size());
+        for (var item : array) {
+          items.add(withoutNulls(item));
+        }
+        yield items;
       }
-      return items;
-    }
-    if (node.isBoolean()) {
-      return node.booleanValue();
-    }
-    return node.isNumber() ? node.numberValue() : node.stringValue();
+      case null, default -> value;
+    };
   }
 
   // Nothing to report: `rawJson` keeps what `attrs` cannot hold.
-  private static Attributes rawAttributes(JsonNode node) {
-    var attrs = node.get("attrs");
-    return attrs != null && attrs.isObject()
-        ? new Attributes(plainObject(attrs))
+  private static Attributes rawAttributes(Map<String, @Nullable Object> node) {
+    return node.get("attrs") instanceof Map<?, ?> attrs
+        ? new Attributes(withoutNulls(attrs))
         : Attributes.empty();
   }
 
   // "" for absent, null or a container.
-  private static String scalar(JsonNode node, String field) {
-    return node.path(field).asString("");
+  static String scalar(Map<String, @Nullable Object> node, String field) {
+    return switch (node.get(field)) {
+      case String text -> text;
+      case Number number -> number.toString();
+      case Boolean flag -> flag.toString();
+      case null, default -> "";
+    };
+  }
+
+  @SuppressWarnings("unchecked") // The reader gives objects no other keys.
+  static Map<String, @Nullable Object> members(Map<?, ?> object) {
+    return (Map<String, @Nullable Object>) object;
   }
 }

@@ -1,6 +1,7 @@
 package dev.nthings.adf4j.result;
 
 import dev.nthings.adf4j.ast.AdfMedia;
+import dev.nthings.adf4j.internal.json.JsonWriter;
 import dev.nthings.adf4j.metadata.AttachmentReference;
 import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
@@ -8,15 +9,13 @@ import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.MentionReference;
 import dev.nthings.adf4j.metadata.OutlineHeading;
 import dev.nthings.adf4j.metadata.PageTreeReference;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import tools.jackson.core.util.DefaultIndenter;
-import tools.jackson.core.util.DefaultPrettyPrinter;
-import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ArrayNode;
-import tools.jackson.databind.node.ObjectNode;
+import org.jspecify.annotations.Nullable;
 
 /// Writes a result as the portable JSON that the CLI and the WASM build also emit. {@link #SCHEMA}
 /// describes it. Exceptions and the content of excerpts stay Java-only. Thread-safe.
@@ -28,15 +27,9 @@ public final class ResultJson {
   public static final String SCHEMA =
       "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json";
 
-  private static final JsonMapper JSON = JsonMapper.shared();
-
   /// The keys of the `metadata` object, in output order.
   public static final List<String> METADATA_SECTIONS =
-      List.copyOf(metadata(ContentMetadata.empty()).propertyNames());
-
-  // `\n` newlines, not System.lineSeparator(): pretty output matches across platforms.
-  private static final DefaultPrettyPrinter PRETTY =
-      new DefaultPrettyPrinter().withObjectIndenter(new DefaultIndenter("  ", "\n"));
+      List.copyOf(metadata(ContentMetadata.empty()).keySet());
 
   /// Writes a result on one line.
   public static String write(OperationResult result) {
@@ -48,101 +41,112 @@ public final class ResultJson {
   /// The keys are `$schema`, `ok`, `body`, `hasWarnings`, `diagnostics`, `metadata`, `unresolved`
   /// and `error`, in that order. Each is there only for the results that carry it.
   public static String write(OperationResult result, boolean pretty) {
-    var output = JSON.createObjectNode();
+    var output = new LinkedHashMap<String, @Nullable Object>();
     output.put("$schema", SCHEMA);
     output.put("ok", result.isSuccess());
     if (result instanceof ConversionResult converted) {
       output.put("body", converted.body());
     }
     output.put("hasWarnings", result.hasWarnings());
-    output.set("diagnostics", diagnostics(result.diagnostics()));
+    output.put("diagnostics", diagnostics(result.diagnostics()));
     switch (result) {
       case ConversionResult converted -> {
-        output.set("metadata", metadata(converted.metadata()));
-        output.set("unresolved", nodes(converted.unresolved(), ResultJson::node));
+        output.put("metadata", metadata(converted.metadata()));
+        output.put("unresolved", nodes(converted.unresolved(), ResultJson::node));
       }
-      case AnalysisResult analyzed -> output.set("metadata", metadata(analyzed.metadata()));
+      case AnalysisResult analyzed -> output.put("metadata", metadata(analyzed.metadata()));
       case ParseResult _, ValidationResult _ -> {}
     }
     if (!result.isSuccess()) {
       output.put("error", result.errorMessage());
     }
-    return pretty
-        ? JSON.writer().with(PRETTY).writeValueAsString(output)
-        : JSON.writeValueAsString(output);
+    return pretty ? JsonWriter.writePretty(output) : JsonWriter.write(output);
   }
 
   private ResultJson() {}
 
-  private static ObjectNode metadata(ContentMetadata metadata) {
-    var node = JSON.createObjectNode();
-    node.set("pages", strings(metadata.pages()));
-    node.set("links", strings(metadata.links()));
-    node.set("mentions", nodes(metadata.mentions(), ResultJson::node));
-    node.set("attachments", nodes(metadata.attachments(), ResultJson::node));
-    node.set("referencedFileIds", strings(metadata.referencedFileIds()));
-    node.set("pageTrees", nodes(metadata.pageTrees(), ResultJson::node));
-    node.set("excerptIncludes", nodes(metadata.excerptIncludes(), ResultJson::node));
-    node.set("excerpts", nodes(metadata.excerpts(), ResultJson::node));
-    node.set("headings", nodes(metadata.headings(), ResultJson::node));
+  private static Map<String, @Nullable Object> metadata(ContentMetadata metadata) {
+    var node = new LinkedHashMap<String, @Nullable Object>();
+    node.put("pages", List.copyOf(metadata.pages()));
+    node.put("links", List.copyOf(metadata.links()));
+    node.put("mentions", nodes(metadata.mentions(), ResultJson::node));
+    node.put("attachments", nodes(metadata.attachments(), ResultJson::node));
+    node.put("referencedFileIds", List.copyOf(metadata.referencedFileIds()));
+    node.put("pageTrees", nodes(metadata.pageTrees(), ResultJson::node));
+    node.put("excerptIncludes", nodes(metadata.excerptIncludes(), ResultJson::node));
+    node.put("excerpts", nodes(metadata.excerpts(), ResultJson::node));
+    node.put("headings", nodes(metadata.headings(), ResultJson::node));
     return node;
   }
 
-  private static ArrayNode diagnostics(List<Diagnostic> diagnostics) {
+  private static List<Map<String, @Nullable Object>> diagnostics(List<Diagnostic> diagnostics) {
     return nodes(
         diagnostics,
         diagnostic -> {
-          var item = JSON.createObjectNode();
+          var item = new LinkedHashMap<String, @Nullable Object>();
           item.put("code", diagnostic.code().name());
           item.put("severity", diagnostic.severity().name());
           item.put("impact", diagnostic.impact().name());
           item.put("path", diagnostic.path());
           item.put("message", diagnostic.message());
-          var details = item.putObject("details");
-          diagnostic.details().forEach(details::put);
+          item.put("details", diagnostic.details());
           return item;
         });
   }
 
-  private static ObjectNode node(UnresolvedResource resource) {
-    var item = JSON.createObjectNode();
+  private static Map<String, @Nullable Object> node(UnresolvedResource resource) {
+    var item = new LinkedHashMap<String, @Nullable Object>();
     switch (resource) {
-      case UnresolvedResource.Media missing ->
-          item.put("kind", "MEDIA").set("media", identity(missing.media()));
-      case UnresolvedResource.Attachment missing ->
-          item.put("kind", "ATTACHMENT").set("reference", node(missing.reference()));
-      case UnresolvedResource.UnlistedAttachment missing ->
-          item.put("kind", "UNLISTED_ATTACHMENT").put("name", missing.name());
+      case UnresolvedResource.Media missing -> {
+        item.put("kind", "MEDIA");
+        item.put("media", identity(missing.media()));
+      }
+      case UnresolvedResource.Attachment missing -> {
+        item.put("kind", "ATTACHMENT");
+        item.put("reference", node(missing.reference()));
+      }
+      case UnresolvedResource.UnlistedAttachment missing -> {
+        item.put("kind", "UNLISTED_ATTACHMENT");
+        item.put("name", missing.name());
+      }
       case UnresolvedResource.AttachmentInventory _ -> item.put("kind", "ATTACHMENT_INVENTORY");
-      case UnresolvedResource.Page missing ->
-          item.put("kind", "PAGE").put("pageId", missing.pageId());
-      case UnresolvedResource.PageTree missing ->
-          item.put("kind", "PAGE_TREE").set("reference", node(missing.reference()));
-      case UnresolvedResource.Excerpt missing ->
-          item.put("kind", "EXCERPT").set("reference", node(missing.reference()));
+      case UnresolvedResource.Page missing -> {
+        item.put("kind", "PAGE");
+        item.put("pageId", missing.pageId());
+      }
+      case UnresolvedResource.PageTree missing -> {
+        item.put("kind", "PAGE_TREE");
+        item.put("reference", node(missing.reference()));
+      }
+      case UnresolvedResource.Excerpt missing -> {
+        item.put("kind", "EXCERPT");
+        item.put("reference", node(missing.reference()));
+      }
     }
-    return item.put("path", resource.path())
-        .put("reason", resource.reason().name())
-        .put("fallback", resource.fallback());
+    item.put("path", resource.path());
+    item.put("reason", resource.reason().name());
+    item.put("fallback", resource.fallback());
+    return item;
   }
 
   // What a media lookup needs; the rest of the node stays in the source at `path`.
-  private static ObjectNode identity(AdfMedia media) {
-    return JSON.createObjectNode()
-        .put("id", media.id())
-        .put("collection", media.collection())
-        .put("localId", media.localId());
+  private static Map<String, @Nullable Object> identity(AdfMedia media) {
+    var item = new LinkedHashMap<String, @Nullable Object>();
+    item.put("id", media.id());
+    item.put("collection", media.collection());
+    item.put("localId", media.localId());
+    return item;
   }
 
-  private static ObjectNode node(MentionReference mention) {
-    var item = JSON.createObjectNode();
+  private static Map<String, @Nullable Object> node(MentionReference mention) {
+    var item = new LinkedHashMap<String, @Nullable Object>();
     item.put("id", mention.id());
     item.put("text", mention.text());
     return item;
   }
 
-  private static ObjectNode node(AttachmentReference attachment) {
-    var item = JSON.createObjectNode();
+  private static Map<String, @Nullable Object> node(AttachmentReference attachment) {
+    var item = new LinkedHashMap<String, @Nullable Object>();
     item.put("fileId", attachment.fileId());
     item.put("title", attachment.title());
     item.put("mediaType", attachment.mediaType());
@@ -150,57 +154,42 @@ public final class ResultJson {
     return item;
   }
 
-  private static ObjectNode node(PageTreeReference reference) {
-    var item = JSON.createObjectNode();
+  private static Map<String, @Nullable Object> node(PageTreeReference reference) {
+    var item = new LinkedHashMap<String, @Nullable Object>();
     item.put("macro", reference.macro().name());
     item.put("root", reference.root());
     var depth = reference.depth();
-    if (depth.isPresent()) {
-      item.put("depth", depth.getAsInt());
-    } else {
-      item.putNull("depth");
-    }
-    item.set("parameters", stringMap(reference.parameters()));
+    item.put("depth", depth.isPresent() ? depth.getAsInt() : null);
+    item.put("parameters", reference.parameters());
     return item;
   }
 
-  private static ObjectNode node(ExcerptIncludeReference reference) {
-    var item = JSON.createObjectNode();
+  private static Map<String, @Nullable Object> node(ExcerptIncludeReference reference) {
+    var item = new LinkedHashMap<String, @Nullable Object>();
     item.put("page", reference.page());
     item.put("excerptName", reference.excerptName());
-    item.set("parameters", stringMap(reference.parameters()));
+    item.put("parameters", reference.parameters());
     return item;
   }
 
-  private static ObjectNode node(ExcerptDefinition excerpt) {
-    var item = JSON.createObjectNode();
+  private static Map<String, @Nullable Object> node(ExcerptDefinition excerpt) {
+    var item = new LinkedHashMap<String, @Nullable Object>();
     item.put("name", excerpt.name());
     return item;
   }
 
-  private static ObjectNode node(OutlineHeading heading) {
-    var item = JSON.createObjectNode();
+  private static Map<String, @Nullable Object> node(OutlineHeading heading) {
+    var item = new LinkedHashMap<String, @Nullable Object>();
     item.put("level", heading.level());
     item.put("text", heading.text());
     item.put("anchor", heading.anchor());
     return item;
   }
 
-  private static <T> ArrayNode nodes(Collection<T> values, Function<T, ObjectNode> project) {
-    var array = JSON.createArrayNode();
-    values.forEach(value -> array.add(project.apply(value)));
-    return array;
-  }
-
-  private static ArrayNode strings(Collection<String> values) {
-    var array = JSON.createArrayNode();
-    values.forEach(array::add);
-    return array;
-  }
-
-  private static ObjectNode stringMap(Map<String, String> values) {
-    var node = JSON.createObjectNode();
-    values.forEach(node::put);
-    return node;
+  private static <T> List<Map<String, @Nullable Object>> nodes(
+      Collection<T> values, Function<T, Map<String, @Nullable Object>> project) {
+    var nodes = new ArrayList<Map<String, @Nullable Object>>(values.size());
+    values.forEach(value -> nodes.add(project.apply(value)));
+    return nodes;
   }
 }

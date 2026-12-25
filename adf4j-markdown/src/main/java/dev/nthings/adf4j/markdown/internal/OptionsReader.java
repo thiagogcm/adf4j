@@ -2,6 +2,8 @@ package dev.nthings.adf4j.markdown.internal;
 
 import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.internal.Strings;
+import dev.nthings.adf4j.internal.json.JsonException;
+import dev.nthings.adf4j.internal.json.JsonReader;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.metadata.PageTreeMacro;
@@ -15,13 +17,9 @@ import dev.nthings.adf4j.result.Diagnostic;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.json.JsonMapper;
 
 /// Reads the portable configuration that `conversion-options.schema.json` describes.
 public final class OptionsReader {
-  private static final JsonMapper JSON = JsonMapper.shared();
-
   private OptionsReader() {}
 
   /// Null or blank input means defaults. Malformed JSON, unknown keys or wrong types throw an
@@ -31,8 +29,8 @@ public final class OptionsReader {
       return ConversionOptionsRecord.DEFAULTS;
     }
     try {
-      return options(OptionValue.root(JSON.readTree(json)));
-    } catch (JacksonException malformed) {
+      return options(OptionValue.root(JsonReader.read(json)));
+    } catch (JsonException malformed) {
       throw new AdfException(
           List.of(
               DiagnosticRecord.unreadableJson(

@@ -111,11 +111,11 @@ Public methods expose the pipeline at different depths:
 
 ## Phase 1: Parsing
 
-The parser uses Jackson in tree mode and a hand-written recursive descent parser. It validates the document envelope before building the AST.
+`JsonReader` turns the text into plain maps and lists, `RootValidator` checks the document envelope, and `AdfAstParser` builds the AST from the maps.
 
 ```mermaid
 flowchart TB
-    raw["Raw JSON"] --> read["Jackson readTree<br/>depth capped at 100"]
+    raw["Raw JSON"] --> read["JsonReader<br/>depth capped at 100"]
     read --> validate["RootValidator"]
     read -->|invalid JSON| invalid["ParseResult with no document"]
     validate -->|any ERROR| invalid
@@ -131,7 +131,7 @@ flowchart TB
 Robustness checks:
 
 - Blank input yields no document and an `EMPTY_INPUT` error. Invalid JSON yields no document and `INVALID_JSON`. Neither throws.
-- Nesting is capped at depth 100.
+- Nesting is capped at depth 100, and a number at 1,000 characters.
 - Root validation reports missing document, invalid root type, invalid root node, invalid version, invalid content, and unsupported version.
 - Unsupported version is a warning; parsing continues best effort.
 
@@ -161,7 +161,7 @@ Unknown block and inline nodes keep their raw JSON in `Unknown*` nodes. The pars
 
 `AdfJson.write` turns an `AdfDocument` back into ADF JSON with `AdfJsonWriter`. A parsed document writes back as the same JSON, ignoring key order, null-valued keys, and empty `attrs`, `content`, or `marks`, and comparing numbers by value. Unknown nodes and marks write their raw JSON.
 
-The parser reports anything that guarantee cannot cover as one `UNPRESERVED_JSON` warning: non-object array elements, unknown keys, and values of the wrong JSON type on structural fields. These occur only in malformed input. Duplicate keys are the one silent exception: Jackson keeps the last value before the AST sees the node.
+The parser reports anything that guarantee cannot cover as one `UNPRESERVED_JSON` warning: non-object array elements, unknown keys, and values of the wrong JSON type on structural fields. These occur only in malformed input. Duplicate keys are the one silent exception: `JsonReader` keeps the last value before the AST sees the node.
 
 ### Validation
 
@@ -307,12 +307,12 @@ The library targets JDK 25 and uses:
 
 | Dependency | Used by | Purpose |
 | --- | --- | --- |
-| Jackson | All three | JSON tree reading and writing. |
+| Jackson | `adf4j-validation` | The JSON tree that json-schema-validator reads. |
 | CommonMark plus GFM extensions | `adf4j-markdown` | Markdown parsing and HTML conversion for table fallback (`markdown.internal`). |
 | json-schema-validator | `adf4j-validation` | Schema validation in `AdfValidation`. It logs through SLF4J, so the CLI binds the no-op provider. |
 | JSpecify | All three | Nullness annotations. |
 
-`adf4j-cli` is a thin wrapper built on [aesh](https://aeshell.github.io/). Commands are annotated classes; the aesh annotation processor generates command metadata and field accessors at compile time (plus the matching `META-INF/native-image` configs), so command parsing stays reflection-free in the native image. Jackson runs in tree mode. Release artifacts are native executables plus the optional WASM build. The CLI jar is not a fat jar.
+`adf4j-cli` is a thin wrapper built on [aesh](https://aeshell.github.io/). Commands are annotated classes; the aesh annotation processor generates command metadata and field accessors at compile time (plus the matching `META-INF/native-image` configs), so command parsing stays reflection-free in the native image. The CLI reads its configuration files with Jackson in tree mode. Release artifacts are native executables plus the optional WASM build. The CLI jar is not a fat jar.
 
 ## Key design decisions
 
@@ -327,6 +327,7 @@ The library targets JDK 25 and uses:
 | `localId`s derived per node in `doc` | Rebuilt documents write the same JSON, and an item's id ignores its state and other items. A hash of the whole document would change every id on any edit. | `doc` and `append` rebuild the tree, editing an item changes its id, and a list's id depends on its position. |
 | `withX` methods on records for optional attributes | Immutable, discoverable, and consistent with `DocumentContext` and `AttachmentEntry`. | Only common attributes have one; the rest go through `Attributes.with`. |
 | One analysis walk with two collectors | Metadata and outline share traversal cost. | The collectors must stay independent, and the walker must track what the renderer renders. |
+| Own JSON reader and writer in `internal.json` | With Jackson the WASM module is four times as large, and its size sets its load time. Users of `adf4j-core` and `adf4j-markdown` get no JSON library. | About 450 lines to maintain. The tests compare them with Jackson on edited JSON. |
 | `JsText` copies text between JavaScript and WASM | GraalVM's own conversions took almost half of the time of a conversion. | It calls exports that GraalVM does not document, so a new version can break it. The npm package tests catch that. |
 | List separation reads rendered Markdown | It sees through transparent containers and macros that expand to lists. | It depends on the output's line shape, not the AST. |
 | Diagnostics as data | Callers can inspect quality without catching exceptions. | Callers must check `hasWarnings()` or severity. |

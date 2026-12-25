@@ -27,11 +27,13 @@
             <groupId>org.jspecify</groupId>
             <artifactId>jspecify</artifactId>
         </dependency>
+
+        <!-- Checks the JSON reader and writer against an independent one. -->
         <dependency>
             <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
+            <scope>test</scope>
         </dependency>
-
         <!-- Checks built documents against docs/spec/adf-schema.json. -->
         <dependency>
             <groupId>com.networknt</groupId>

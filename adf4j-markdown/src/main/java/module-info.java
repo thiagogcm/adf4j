@@ -2,8 +2,6 @@
 module dev.nthings.adf4j.markdown {
   requires transitive dev.nthings.adf4j.core;
   requires org.jspecify;
-  requires tools.jackson.core;
-  requires tools.jackson.databind;
   requires org.commonmark;
   requires org.commonmark.ext.gfm.alerts;
   requires org.commonmark.ext.gfm.strikethrough;

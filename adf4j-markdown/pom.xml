@@ -55,11 +55,13 @@
             <groupId>org.commonmark</groupId>
             <artifactId>commonmark-ext-task-list-items</artifactId>
         </dependency>
+
+        <!-- Checks the JSON reader and writer against an independent one. -->
         <dependency>
             <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
+            <scope>test</scope>
         </dependency>
-
         <!-- Reads the rendered Markdown as HTML. -->
         <dependency>
             <groupId>org.jsoup</groupId>

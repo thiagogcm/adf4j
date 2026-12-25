@@ -1,36 +1,36 @@
 package dev.nthings.adf4j.internal.parser;
 
 import dev.nthings.adf4j.internal.DiagnosticRecord;
+import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.Diagnostic.Code;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
-import tools.jackson.databind.JsonNode;
 
 /// Validates the ADF root node, reporting structural problems as {@link Diagnostic}s.
 final class RootValidator {
 
   private RootValidator() {}
 
-  static List<Diagnostic> validate(JsonNode document) {
-    if (!document.isObject()) {
+  static List<Diagnostic> validate(@Nullable Object root) {
+    if (!(root instanceof Map<?, ?> document)) {
       return List.of(
           DiagnosticRecord.of(Code.INVALID_ROOT_TYPE, "", "ADF root must be an object."));
     }
 
     var issues = new ArrayList<Diagnostic>();
-    var type = document.path("type").asString(null);
-    if (!Objects.equals("doc", type)) {
+    var type = AdfAstParser.scalar(AdfAstParser.members(document), "type");
+    if (!type.equals("doc")) {
       issues.add(
           DiagnosticRecord.of(
                   Code.INVALID_ROOT_NODE, "/type", "ADF root node must have type 'doc'.")
-              .withDetail("type", type));
+              .withDetail("type", Strings.trimToNull(type)));
     }
 
-    var versionNode = document.get("version");
-    var version = versionNode == null ? null : versionOf(versionNode);
+    var version = versionOf(document.get("version"));
     if (version == null) {
       issues.add(
           DiagnosticRecord.of(
@@ -42,8 +42,7 @@ final class RootValidator {
               .withDetail("version", version.toString()));
     }
 
-    var contentNode = document.get("content");
-    if (contentNode == null || !contentNode.isArray()) {
+    if (!(document.get("content") instanceof List<?>)) {
       issues.add(
           DiagnosticRecord.of(
               Code.INVALID_CONTENT, "/content", "ADF root must contain array field 'content'."));
@@ -52,17 +51,15 @@ final class RootValidator {
   }
 
   /// Accepts a whole number or numeric string; anything else is null.
-  static @Nullable Integer versionOf(JsonNode versionNode) {
-    if (versionNode.isNumber()) {
-      return versionNode.canConvertToExactIntegral() ? versionNode.asInt() : null;
+  static @Nullable Integer versionOf(@Nullable Object version) {
+    try {
+      return switch (version) {
+        case Number number -> new BigDecimal(number.toString()).intValueExact();
+        case String text -> Integer.parseInt(text.trim());
+        case null, default -> null;
+      };
+    } catch (ArithmeticException | NumberFormatException _) {
+      return null;
     }
-    if (versionNode.isString()) {
-      try {
-        return Integer.parseInt(versionNode.asString("").trim());
-      } catch (NumberFormatException _) {
-        return null;
-      }
-    }
-    return null;
   }
 }

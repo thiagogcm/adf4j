@@ -11,9 +11,7 @@ import dev.nthings.adf4j.ast.Media;
 import dev.nthings.adf4j.ast.Rule;
 import dev.nthings.adf4j.ast.SyncBlock;
 import dev.nthings.adf4j.ast.Text;
-import java.io.StringWriter;
-import tools.jackson.core.JsonGenerator;
-import tools.jackson.databind.json.JsonMapper;
+import dev.nthings.adf4j.internal.json.JsonWriter;
 
 /// Writes an {@link AdfDocument} as ADF JSON. Empty `attrs` and `marks` are omitted; containers
 /// always write `content`, which several nodes require.
@@ -22,53 +20,68 @@ public final class AdfJsonWriter {
   private AdfJsonWriter() {}
 
   public static String write(AdfDocument document) {
-    var json = new StringWriter();
-    try (var out = JsonMapper.shared().createGenerator(json)) {
-      write(document, out);
-    }
+    var json = new StringBuilder();
+    write(document, json);
     return json.toString();
   }
 
-  private static void write(AdfNode node, JsonGenerator out) {
+  private static void write(AdfNode node, StringBuilder out) {
     if (node instanceof AdfUnknown unknown) {
-      out.writeRawValue(unknown.rawJson());
+      out.append(unknown.rawJson());
       return;
     }
-    out.writeStartObject();
-    out.writeStringProperty("type", node.type());
+    writeType(node.type(), out);
     switch (node) {
-      case AdfDocument document -> out.writeNumberProperty("version", document.version());
-      case Text text -> out.writeStringProperty("text", text.text());
+      case AdfDocument document -> out.append(",\"version\":").append(document.version());
+      case Text text -> {
+        out.append(",\"text\":");
+        JsonWriter.appendString(out, text.text());
+      }
       default -> {}
     }
     writeAttrs(node.attrs(), out);
     if (isContainer(node)) {
-      out.writeArrayPropertyStart("content");
-      node.content().forEach(child -> write(child, out));
-      out.writeEndArray();
+      out.append(",\"content\":[");
+      var separator = "";
+      for (var child : node.content()) {
+        out.append(separator);
+        write(child, out);
+        separator = ",";
+      }
+      out.append(']');
     }
     if (!node.marks().isEmpty()) {
-      out.writeArrayPropertyStart("marks");
-      node.marks().forEach(mark -> write(mark, out));
-      out.writeEndArray();
+      out.append(",\"marks\":[");
+      var separator = "";
+      for (var mark : node.marks()) {
+        out.append(separator);
+        write(mark, out);
+        separator = ",";
+      }
+      out.append(']');
     }
-    out.writeEndObject();
+    out.append('}');
   }
 
-  private static void write(AdfMark mark, JsonGenerator out) {
+  private static void write(AdfMark mark, StringBuilder out) {
     if (mark instanceof AdfUnknown unknown) {
-      out.writeRawValue(unknown.rawJson());
+      out.append(unknown.rawJson());
       return;
     }
-    out.writeStartObject();
-    out.writeStringProperty("type", mark.type());
+    writeType(mark.type(), out);
     writeAttrs(mark.attrs(), out);
-    out.writeEndObject();
+    out.append('}');
   }
 
-  private static void writeAttrs(Attributes attrs, JsonGenerator out) {
+  private static void writeType(String type, StringBuilder out) {
+    out.append("{\"type\":");
+    JsonWriter.appendString(out, type);
+  }
+
+  private static void writeAttrs(Attributes attrs, StringBuilder out) {
     if (!attrs.isEmpty()) {
-      out.writePOJOProperty("attrs", attrs.values());
+      out.append(",\"attrs\":");
+      JsonWriter.append(out, attrs.values());
     }
   }
 

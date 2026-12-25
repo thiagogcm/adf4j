@@ -4,6 +4,7 @@ import dev.nthings.adf4j.internal.DiagnosticRecord;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -12,15 +13,14 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
-import tools.jackson.databind.JsonNode;
 
 /// One value of the portable configuration, with its place in it. Each accessor throws an
 /// `AdfException` that names the full key when the value has another type. A `null` value counts as
 /// an absent key.
-record OptionValue(JsonNode node, String pointer, String key) {
+record OptionValue(@Nullable Object value, String pointer, String key) {
 
-  static OptionValue root(JsonNode node) {
-    return new OptionValue(node, "", "");
+  static OptionValue root(@Nullable Object value) {
+    return new OptionValue(value, "", "");
   }
 
   private static AdfException invalid(String pointer, String problem) {
@@ -30,13 +30,10 @@ record OptionValue(JsonNode node, String pointer, String key) {
 
   /// This value, once it is known to be an object without any key besides `keys`.
   OptionValue object(String... keys) {
-    if (!node.isObject()) {
-      throw mustBe("an object");
-    }
     var known = List.of(keys);
-    for (var name : node.propertyNames()) {
+    for (var name : members().keySet()) {
       if (!known.contains(name)) {
-        var unknown = child(name, node);
+        var unknown = child(name, value);
         throw invalid(unknown.pointer, "unknown key " + unknown.key);
       }
     }
@@ -44,27 +41,26 @@ record OptionValue(JsonNode node, String pointer, String key) {
   }
 
   <T extends @Nullable Object> T read(String name, T fallback, Function<OptionValue, T> reader) {
-    var value = node.get(name);
-    return value == null || value.isNull() ? fallback : reader.apply(child(name, value));
+    var member = members().get(name);
+    return member == null ? fallback : reader.apply(child(name, member));
   }
 
   OptionValue required(String name) {
-    var value = node.get(name);
-    if (value == null || value.isNull()) {
-      var missing = child(name, node);
-      throw invalid(missing.pointer, missing.key + " is required");
+    var member = child(name, members().get(name));
+    if (member.value == null) {
+      throw invalid(member.pointer, member.key + " is required");
     }
-    return child(name, value);
+    return member;
   }
 
   <T> List<T> elements(Function<OptionValue, T> reader) {
-    if (!node.isArray()) {
+    if (!(value instanceof List<?> array)) {
       throw mustBe("an array");
     }
-    var elements = new ArrayList<T>(node.size());
-    for (var i = 0; i < node.size(); i++) {
+    var elements = new ArrayList<T>(array.size());
+    for (var i = 0; i < array.size(); i++) {
       elements.add(
-          reader.apply(new OptionValue(node.get(i), pointer + "/" + i, key + "[" + i + "]")));
+          reader.apply(new OptionValue(array.get(i), pointer + "/" + i, key + "[" + i + "]")));
     }
     return elements;
   }
@@ -72,38 +68,44 @@ record OptionValue(JsonNode node, String pointer, String key) {
   /// The values of an object whose keys are data, such as ids. A key with a `null` value is left
   /// out.
   <T> Map<String, T> entries(Function<OptionValue, T> reader) {
-    if (!node.isObject()) {
-      throw mustBe("an object");
-    }
     var entries = new LinkedHashMap<String, T>();
-    for (var entry : node.properties()) {
-      if (!entry.getValue().isNull()) {
-        entries.put(entry.getKey(), reader.apply(child(entry.getKey(), entry.getValue())));
-      }
-    }
+    members()
+        .forEach(
+            (name, member) -> {
+              if (member != null) {
+                entries.put(name, reader.apply(child(name, member)));
+              }
+            });
     return entries;
   }
 
   boolean bool() {
-    if (!node.isBoolean()) {
+    if (!(value instanceof Boolean bool)) {
       throw mustBe("a boolean");
     }
-    return node.asBoolean();
+    return bool;
   }
 
   /// An integer that is not negative.
   int count() {
-    if (!node.canConvertToExactIntegral() || !node.canConvertToInt() || node.asInt() < 0) {
-      throw mustBe("an integer that is not negative");
+    try {
+      if (value instanceof Number number) {
+        var count = new BigDecimal(number.toString()).intValueExact();
+        if (count >= 0) {
+          return count;
+        }
+      }
+    } catch (ArithmeticException _) {
+      // Has a fraction or is out of range.
     }
-    return node.asInt();
+    throw mustBe("an integer that is not negative");
   }
 
   String string() {
-    if (!node.isString()) {
+    if (!(value instanceof String string)) {
       throw mustBe("a string");
     }
-    return node.asString();
+    return string;
   }
 
   /// A string that is not blank.
@@ -122,8 +124,11 @@ record OptionValue(JsonNode node, String pointer, String key) {
     for (var name : Placeholders.names(value)) {
       if (!known.contains(name)) {
         throw rejected(
-            "has the unknown placeholder {%s}; allowed: {%s}"
-                .formatted(name, String.join("}, {", known)));
+            "has the unknown placeholder {"
+                + name
+                + "}; allowed: {"
+                + String.join("}, {", known)
+                + "}");
       }
     }
     return value;
@@ -149,8 +154,18 @@ record OptionValue(JsonNode node, String pointer, String key) {
     return invalid(pointer, (key.isEmpty() ? "it" : key) + " " + problem);
   }
 
-  private OptionValue child(String name, JsonNode value) {
+  @SuppressWarnings("unchecked") // The reader gives objects no other keys.
+  private Map<String, @Nullable Object> members() {
+    if (!(value instanceof Map<?, ?> object)) {
+      throw mustBe("an object");
+    }
+    return (Map<String, @Nullable Object>) object;
+  }
+
+  private OptionValue child(String name, @Nullable Object member) {
     return new OptionValue(
-        value, pointer + "/" + Strings.pointerToken(name), key.isEmpty() ? name : key + "." + name);
+        member,
+        pointer + "/" + Strings.pointerToken(name),
+        key.isEmpty() ? name : key + "." + name);
   }
 }

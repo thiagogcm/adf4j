@@ -41,7 +41,9 @@ public final class AdfValidation {
 
   private static ValidationResult validate(AdfParsingService.Tree tree) {
     var root = tree.root();
-    return root == null ? new Results.Validated(tree.diagnostics()) : schemaViolations(root);
+    return root == null
+        ? new Results.Validated(tree.diagnostics())
+        : schemaViolations(JsonMapper.shared().valueToTree(root));
   }
 
   private static ValidationResult schemaViolations(JsonNode root) {

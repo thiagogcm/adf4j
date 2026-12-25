@@ -19,7 +19,7 @@ Outputs:
 
 ```bash
 target/adf4j-wasm.js        # generated JS runtime
-target/adf4j-wasm.js.wasm   # the compiled module (~16 MB)
+target/adf4j-wasm.js.wasm   # the compiled module (~4 MB)
 ```
 
 ## Using it from JavaScript
