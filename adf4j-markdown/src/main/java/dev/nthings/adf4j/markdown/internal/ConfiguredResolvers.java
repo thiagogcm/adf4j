@@ -46,8 +46,8 @@ public record ConfiguredResolvers(
   /// The id of the page with this title in the space with this key.
   record PageId(String spaceKey, String title, String pageId) {}
 
-  /// The pages below `root`, or below a macro that names no root when it is `null`.
-  record PageTree(PageTreeMacro macro, @Nullable String root, List<PageTreeEntry> entries) {}
+  /// The pages below `root`, as `PageTreeReference.root()` states it.
+  record PageTree(PageTreeMacro macro, String root, List<PageTreeEntry> entries) {}
 
   /// The content of an excerpt: `name` is `null` for the unnamed one of the page.
   record Excerpt(String page, @Nullable String name, String markdown) {}
@@ -124,7 +124,7 @@ public record ConfiguredResolvers(
   private @Nullable List<PageTreeEntry> pageTree(PageTreeRequest request) {
     var reference = request.reference();
     for (var tree : pageTrees) {
-      if (tree.macro() == reference.macro() && Objects.equals(tree.root(), reference.root())) {
+      if (tree.macro() == reference.macro() && tree.root().equals(reference.root())) {
         return tree.entries();
       }
     }

@@ -64,7 +64,7 @@ class ConfluenceMacroTests {
   }
 
   @Test
-  void a_page_tree_root_ignores_blanks_and_keywords() {
+  void a_page_tree_root_is_a_trimmed_title_or_a_keyword() {
     assertThat(classify(MACRO, "pagetree", Map.of("root", " Home ")))
         .isInstanceOfSatisfying(
             PageTree.class,
@@ -72,12 +72,12 @@ class ConfluenceMacroTests {
               assertThat(tree.reference().macro()).isEqualTo(PageTreeMacro.PAGETREE);
               assertThat(tree.reference().root()).isEqualTo("Home");
             });
-    assertThat(classify(MACRO, "children", Map.of("page", "@self")))
+    assertThat(classify(MACRO, "children", Map.of("page", " @Self ")))
         .isInstanceOfSatisfying(
             PageTree.class,
             tree -> {
               assertThat(tree.reference().macro()).isEqualTo(PageTreeMacro.CHILDREN);
-              assertThat(tree.reference().root()).isNull();
+              assertThat(tree.reference().root()).isEqualTo("@self");
             });
   }
 

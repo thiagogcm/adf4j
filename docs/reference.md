@@ -98,7 +98,7 @@ The `resolvers` section of the portable configuration answers the same lookups a
 | `files.attachments` | Attachment macros, such as `viewpdf` | URLs by file id. Placeholders: `{fileId}`, `{title}`. |
 | `pageLinks` | Page links, smart cards, and page-tree entries | URLs by page id. Placeholder: `{pageId}`. `titles` holds the labels of smart cards by page id. |
 | `pageIds` | Links that name a page [only by its title](guide.md#links-that-hold-only-a-title) | The `pageId` for one `spaceKey` and `title`, in any case. `pageLinks` then answers for that id. |
-| `pageTrees` | `pagetree` and `children` macros | The `entries` for one `macro` and `root`. Leave `root` out for a macro that names none. Only `title` is required in an entry. |
+| `pageTrees` | `pagetree` and `children` macros | The `entries` for one `macro` and `root`, which is as in [`pageTrees[]`](#json-output). Leave `root` out for a macro that names none. Only `title` is required in an entry. |
 | `excerpts` | `excerpt-include` macros | The `markdown` for one `page` and `excerptName`. Leave the name out for the unnamed excerpt. |
 | `extensions` | Any extension | A Markdown `template` for one `extensionKey`, and for one `extensionType` if present. Each `{name}` becomes the macro parameter of that name, or nothing. |
 
@@ -392,7 +392,7 @@ The CLI is built on [aesh](https://aeshell.github.io/), which also provides shel
 | `pages`, `links`, `referencedFileIds` | Arrays of strings: page node ids, URLs, and file ids. |
 | `mentions[]` | `{ id, text }`. `text` is `null` when the mention states none. |
 | `attachments[]` | `{ fileId, title, mediaType, downloadUrl }` |
-| `pageTrees[]` | `{ macro, root, depth, all, parameters }`. `macro` is `PAGETREE` or `CHILDREN`. `depth` is `null` when the macro sets none. |
+| `pageTrees[]` | `{ macro, root, depth, parameters }`. `macro` is `PAGETREE` or `CHILDREN`. `root` is a title or a [keyword](guide.md#expanding-page-tree-and-children-macros). `depth` is how many levels the macro lists, or `null` for all of them. |
 | `excerptIncludes[]` | `{ page, excerptName, parameters }`. `page` is the macro's unnamed parameter; `parameters` holds the named ones. |
 | `excerpts[]` | `{ name }` describing source excerpts. |
 | `headings[]` | `{ level, text, anchor }` |

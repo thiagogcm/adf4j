@@ -152,7 +152,7 @@ class AnalyzeCommandTest {
     assertThat(text)
         .contains("id=u1 text=@Ann")
         .contains("fileId=f1 title=null mediaType=null downloadUrl=null")
-        .contains("macro=PAGETREE root=Docs depth=2 all=false parameters={")
+        .contains("macro=PAGETREE root=Docs depth=null parameters={")
         .contains("page=Source excerptName=intro parameters={")
         .contains("name=null");
   }

@@ -5,6 +5,7 @@ import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.TableFallback;
 import dev.nthings.adf4j.metadata.PageTreeMacro;
+import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.PageTreeEntry;
@@ -128,9 +129,11 @@ public final class OptionsReader {
 
   private static ConfiguredResolvers.PageTree pageTree(OptionValue value) {
     var object = value.object("macro", "root", "entries");
+    var macro = object.required("macro").constant(PageTreeMacro.values());
+    var root = Strings.trimToNull(object.read("root", null, OptionValue::string));
     return new ConfiguredResolvers.PageTree(
-        object.required("macro").constant(PageTreeMacro.values()),
-        Strings.trimToNull(object.read("root", null, OptionValue::string)),
+        macro,
+        root == null ? new PageTreeReference(macro, Map.of()).root() : root,
         object.required("entries").elements(OptionsReader::pageTreeEntry));
   }
 

@@ -160,7 +160,6 @@ public final class ResultJson {
     } else {
       item.putNull("depth");
     }
-    item.put("all", reference.all());
     item.set("parameters", stringMap(reference.parameters()));
     return item;
   }

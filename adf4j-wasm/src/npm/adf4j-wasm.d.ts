@@ -38,7 +38,10 @@ export interface Adf4jResolvers {
   pageLinks?: Adf4jPageLinks | null;
   /** The ids of pages that links name only by title, for `pageLinks`. Case makes no difference. */
   pageIds?: { spaceKey: string; title: string; pageId: string }[] | null;
-  /** The pages that a macro lists. Leave `root` out for a macro that names none. */
+  /**
+   * The pages that a macro lists. `root` is as in `Adf4jPageTreeReference`. Leave it out for a macro
+   * that names none.
+   */
   pageTrees?:
     | {
         macro: 'PAGETREE' | 'CHILDREN';
@@ -100,9 +103,13 @@ export interface Adf4jAttachmentReference {
 /** A page-tree macro (`pagetree` or `children`) found in the document. */
 export interface Adf4jPageTreeReference {
   macro: 'PAGETREE' | 'CHILDREN';
-  root: string | null;
+  /**
+   * The page whose descendants the macro lists: a title, `@self`, `@parent`, `@home`, or `@none` for
+   * the pages without a parent.
+   */
+  root: string;
+  /** How many levels the macro lists; `null` for all of them. */
   depth: number | null;
-  all: boolean;
   parameters: Record<string, string>;
 }
 
