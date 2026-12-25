@@ -382,6 +382,41 @@ class ConvertCommandTest {
   }
 
   @Test
+  void unresolvedGateListsEveryMissingDependency() {
+    var missing =
+        """
+        {"type":"doc","version":1,"content":[
+          {"type":"mediaSingle","content":[{"type":"media","attrs":{"type":"file","id":"f1"}}]},
+          {"type":"mediaSingle","content":[{"type":"media","attrs":{"type":"file","id":"f2"}}]},
+          {"type":"extension","attrs":{
+            "extensionType":"com.atlassian.confluence.macro.core","extensionKey":"viewpdf",
+            "parameters":{"macroParams":{"name":{"value":"guide.pdf"}}}}},
+          {"type":"bogusBlock"},
+          {"type":"bogusBlock"}]}
+        """;
+    var media = "[WARNING] MEDIA_UNRESOLVED at /content/0/content/0: Media 'f1' not resolved.";
+    var attachment =
+        "[WARNING] ATTACHMENT_UNRESOLVED at /content/2: Attachment 'guide.pdf' not resolved.";
+    var unknown =
+        "[WARNING] UNKNOWN_NODE_PLACEHOLDER at /content/3: Unknown node 'bogusBlock' rendered as a"
+            + " placeholder. (first of 2)";
+
+    var gated = convert(missing, "--fail-on-unresolved");
+    assertThat(gated.exitCode()).isEqualTo(ExitCodes.QUALITY_GATE);
+    assertThat(gated.err().lines())
+        .containsExactly(
+            media,
+            "[WARNING] MEDIA_UNRESOLVED at /content/1/content/0: Media 'f2' not resolved.",
+            attachment,
+            unknown);
+    assertThat(convert(missing, "--fail-on-unresolved", "-q").err()).isEmpty();
+
+    var ungated = convert(missing);
+    assertThat(ungated.exitCode()).isZero();
+    assertThat(ungated.err().lines()).containsExactly(media + " (first of 2)", attachment, unknown);
+  }
+
+  @Test
   void presentationChangeGateWorksWithoutWarnings() {
     var styled =
         """

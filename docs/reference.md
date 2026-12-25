@@ -296,7 +296,7 @@ Caller-provided Markdown from `ExtensionRenderer` is inserted verbatim. Escape u
 adf4j <command> [options] [<input-file>]
 ```
 
-Input comes from `<input-file>` or stdin (also when the file is `-`) and must be UTF-8. Stdout contains only the requested output. Diagnostics and warnings go to stderr, with one line per code that shows the first occurrence and the count. `validate` instead reports every diagnostic as its stdout output. `-o` writes atomically. Help output honors the `NO_COLOR` environment variable.
+Input comes from `<input-file>` or stdin (also when the file is `-`) and must be UTF-8. Stdout contains only the requested output. Diagnostics and warnings go to stderr, with one line per code that shows the first occurrence and the count. With `--fail-on-unresolved`, `convert` prints one line for each unresolved dependency. `validate` instead reports every diagnostic as its stdout output. `-o` writes atomically. Help output honors the `NO_COLOR` environment variable.
 
 | Command | Library method | Output |
 | --- | --- | --- |
@@ -326,7 +326,7 @@ The CLI is built on [aesh](https://aeshell.github.io/), which also provides shel
 | `--config FILE` | Read the [portable configuration](#portable-configuration) from `FILE`. The other flags override it. |
 | `--fail-on-warning` | Exit 4 when warnings are present. |
 | `--fail-on-changes` | Exit 4 when a diagnostic has an [impact](#impact) other than `NONE`. |
-| `--fail-on-unresolved` | Exit 4 when the output has unresolved dependencies. |
+| `--fail-on-unresolved` | Exit 4 when the output has unresolved dependencies, and list each one on stderr. |
 | `--attachments FILE` | Supplies the attachment inventory. |
 | `-t, --title TITLE` | Prepend a level-1 heading. |
 | `-c, --collapse-hard-breaks` | Render hard breaks as soft breaks. |

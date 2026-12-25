@@ -77,14 +77,19 @@ abstract class Adf4jSubcommand implements Command<CommandInvocation> {
   }
 
   /// Prints one line per cause on stderr, unless `--quiet`: its first occurrence and the count.
-  void printDiagnostics(OperationResult result) {
+  /// `listUnresolved` prints every occurrence of an unresolved dependency instead.
+  void printDiagnostics(OperationResult result, boolean listUnresolved) {
     if (quiet) {
       return;
     }
     for (var occurrences : result.diagnosticsByCode().values()) {
       var first = occurrences.getFirst();
-      var count = occurrences.size();
-      System.err.println(count == 1 ? first : first + " (first of " + count + ")");
+      // Only an unresolved dependency has a reason.
+      if (occurrences.size() == 1 || (listUnresolved && first.details().containsKey("reason"))) {
+        occurrences.forEach(System.err::println);
+      } else {
+        System.err.println(first + " (first of " + occurrences.size() + ")");
+      }
     }
   }
 }
