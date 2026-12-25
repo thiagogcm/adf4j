@@ -89,6 +89,13 @@
             "type": "string"
           }
         },
+        "unlistedAttachments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Names of the files that attachment macros give by name alone and that are not in the attachment inventory."
+        },
         "mentions": {
           "type": "array",
           "items": {

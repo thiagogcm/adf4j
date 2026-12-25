@@ -343,7 +343,7 @@ The CLI is built on [aesh](https://aeshell.github.io/), which also provides shel
 | Flag | Effect |
 | --- | --- |
 | `-f, --format json\|text` | Output format; `json` is the default. `text` carries the same data as one line per item. |
-| `--select SECTIONS` | Comma-separated subset of `pages`, `links`, `mentions`, `attachments`, `referencedFileIds`, `pageTrees`, `excerptIncludes`, `excerpts`, `headings`. Defaults to every section. |
+| `--select SECTIONS` | Comma-separated subset of `pages`, `links`, `mentions`, `attachments`, `referencedFileIds`, `unlistedAttachments`, `pageTrees`, `excerptIncludes`, `excerpts`, `headings`. Defaults to every section. |
 | `--attachments FILE` | Supplies the attachment inventory, so attachment macros can contribute file IDs. |
 
 `analyze` takes no rendering or resolver flags. It extracts metadata without rendering, so the inventory is its only input besides the document, and its diagnostics are those of the parse. To see what a conversion loses, use `convert -f json`.
@@ -392,6 +392,7 @@ The CLI is built on [aesh](https://aeshell.github.io/), which also provides shel
 | `error` | On failure only: the first error with its code and path, and the number of errors when there are more. |
 | `diagnostics[]` | `{ code, severity, impact, path, message, details }` |
 | `pages`, `links`, `referencedFileIds` | Arrays of strings: page node ids, URLs, and file ids. |
+| `unlistedAttachments[]` | The name of a file that an attachment macro gives by name alone and that is not in the inventory. |
 | `mentions[]` | `{ id, text }`. `text` is `null` when the mention states none. |
 | `attachments[]` | `{ fileId, title, mediaType, downloadUrl }` |
 | `pageTrees[]` | `{ macro, root, depth, parameters }`. `macro` is `PAGETREE` or `CHILDREN`. `root` is a title or a [keyword](guide.md#expanding-page-tree-and-children-macros). `depth` is how many levels the macro lists, or `null` for all of them. |

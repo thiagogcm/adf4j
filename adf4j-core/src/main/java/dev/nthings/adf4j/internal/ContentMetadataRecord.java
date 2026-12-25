@@ -15,6 +15,7 @@ public record ContentMetadataRecord(
     List<String> links,
     List<MentionReference> mentions,
     List<AttachmentReference> attachments,
+    List<String> unlistedAttachments,
     List<PageTreeReference> pageTrees,
     List<ExcerptIncludeReference> excerptIncludes,
     List<ExcerptDefinition> excerpts,
@@ -23,13 +24,15 @@ public record ContentMetadataRecord(
 
   public static final ContentMetadata EMPTY =
       new ContentMetadataRecord(
-          List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+          List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
+          List.of());
 
   public ContentMetadataRecord {
     pages = List.copyOf(pages);
     links = List.copyOf(links);
     mentions = List.copyOf(mentions);
     attachments = List.copyOf(attachments);
+    unlistedAttachments = List.copyOf(unlistedAttachments);
     pageTrees = List.copyOf(pageTrees);
     excerptIncludes = List.copyOf(excerptIncludes);
     excerpts = List.copyOf(excerpts);

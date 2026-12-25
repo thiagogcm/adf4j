@@ -61,6 +61,7 @@ class AnalyzeCommandTest {
                 "mentions" : [ ],
                 "attachments" : [ ],
                 "referencedFileIds" : [ ],
+                "unlistedAttachments" : [ ],
                 "pageTrees" : [ ],
                 "excerptIncludes" : [ ],
                 "excerpts" : [ ],

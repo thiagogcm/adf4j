@@ -67,6 +67,7 @@ class ConvertCommandTest {
                 "mentions" : [ ],
                 "attachments" : [ ],
                 "referencedFileIds" : [ ],
+                "unlistedAttachments" : [ ],
                 "pageTrees" : [ ],
                 "excerptIncludes" : [ ],
                 "excerpts" : [ ],
@@ -106,6 +107,7 @@ class ConvertCommandTest {
                 "mentions" : [ ],
                 "attachments" : [ ],
                 "referencedFileIds" : [ ],
+                "unlistedAttachments" : [ ],
                 "pageTrees" : [ ],
                 "excerptIncludes" : [ ],
                 "excerpts" : [ {
@@ -145,6 +147,7 @@ class ConvertCommandTest {
                   "downloadUrl" : "https://x/f"
                 } ],
                 "referencedFileIds" : [ "FILE_ID" ],
+                "unlistedAttachments" : [ ],
                 "pageTrees" : [ ],
                 "excerptIncludes" : [ ],
                 "excerpts" : [ ],
@@ -178,7 +181,7 @@ class ConvertCommandTest {
     assertThat(result.out())
         .isEqualTo(
             """
-            {"$schema":"https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json","ok":true,"body":"# Hello\\n\\nWorld","hasWarnings":false,"diagnostics":[],"metadata":{"pages":[],"links":[],"mentions":[],"attachments":[],"referencedFileIds":[],"pageTrees":[],"excerptIncludes":[],"excerpts":[],"headings":[{"level":1,"text":"Hello","anchor":"hello"}]},"unresolved":[]}
+            {"$schema":"https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json","ok":true,"body":"# Hello\\n\\nWorld","hasWarnings":false,"diagnostics":[],"metadata":{"pages":[],"links":[],"mentions":[],"attachments":[],"referencedFileIds":[],"unlistedAttachments":[],"pageTrees":[],"excerptIncludes":[],"excerpts":[],"headings":[{"level":1,"text":"Hello","anchor":"hello"}]},"unresolved":[]}
             """);
   }
 
@@ -285,6 +288,7 @@ class ConvertCommandTest {
                 "mentions" : [ ],
                 "attachments" : [ ],
                 "referencedFileIds" : [ ],
+                "unlistedAttachments" : [ ],
                 "pageTrees" : [ ],
                 "excerptIncludes" : [ ],
                 "excerpts" : [ ],

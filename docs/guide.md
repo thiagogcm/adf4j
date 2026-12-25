@@ -606,7 +606,9 @@ AdfToMarkdown converter = AdfToMarkdown.builder()
 String markdown = converter.convert(parsed).body();
 ```
 
-Media nodes always contribute to `referencedFileIds()`. A `viewpdf` macro contributes only when it carries a file id or its title resolves against the supplied attachment inventory, and an `attachments` macro contributes every inventory entry. Pass `analyze` the same `DocumentContext` that you plan to render with. A reference to an inventoried file also carries the entry's `downloadUrl`.
+Media nodes always contribute to `referencedFileIds()`. A `viewpdf` macro contributes when it carries a file id or the supplied attachment inventory has a file with its name, and an `attachments` macro contributes every inventory entry. Pass `analyze` the same `DocumentContext` that you plan to render with. A reference to an inventoried file also carries the entry's `downloadUrl`.
+
+A `viewpdf` macro often has only the name of its file. Without an inventory that lists the file, its name is in `unlistedAttachments()`. Find the file among the attachments of the page, and add it to [`withAttachments`](#resolving-media-and-attachments).
 
 `ContentMetadata` lists what the document contains and refers to. JSON output uses the same names:
 
@@ -617,6 +619,7 @@ Media nodes always contribute to `referencedFileIds()`. A `viewpdf` macro contri
 | `mentions()` | Distinct user mentions. |
 | `attachments()` | Distinct files that the document embeds or links, completed from the inventory. |
 | `referencedFileIds()` | The file ids of `attachments()`. |
+| `unlistedAttachments()` | Distinct names of the files that attachment macros give by name alone and that are not in the inventory. |
 | `pageTrees()` | Every `pagetree` and `children` macro. |
 | `excerptIncludes()` | Every `excerpt-include` macro. |
 | `excerpts()` | The excerpts that the document defines. |

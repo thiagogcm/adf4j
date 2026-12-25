@@ -72,6 +72,7 @@ public final class ResultJson {
     node.put("mentions", nodes(metadata.mentions(), ResultJson::node));
     node.put("attachments", nodes(metadata.attachments(), ResultJson::node));
     node.put("referencedFileIds", List.copyOf(metadata.referencedFileIds()));
+    node.put("unlistedAttachments", List.copyOf(metadata.unlistedAttachments()));
     node.put("pageTrees", nodes(metadata.pageTrees(), ResultJson::node));
     node.put("excerptIncludes", nodes(metadata.excerptIncludes(), ResultJson::node));
     node.put("excerpts", nodes(metadata.excerpts(), ResultJson::node));

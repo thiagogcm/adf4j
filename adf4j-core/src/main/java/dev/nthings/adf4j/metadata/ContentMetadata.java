@@ -26,10 +26,15 @@ public sealed interface ContentMetadata permits ContentMetadataRecord {
   /// Distinct files that the document embeds or links, completed from the attachment inventory.
   List<AttachmentReference> attachments();
 
-  /// The file ids of {@link #attachments}. A file absent from this list is never embedded.
+  /// The file ids of {@link #attachments}. The document embeds no other file, except those in
+  /// {@link #unlistedAttachments}.
   default List<String> referencedFileIds() {
     return attachments().stream().map(AttachmentReference::fileId).toList();
   }
+
+  /// Distinct names of the files that attachment macros give by name alone and that are not in the
+  /// attachment inventory. Their file ids are unknown, so {@link #attachments} does not have them.
+  List<String> unlistedAttachments();
 
   /// Every `pagetree` and `children` macro.
   List<PageTreeReference> pageTrees();
