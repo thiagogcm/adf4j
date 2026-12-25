@@ -1,5 +1,6 @@
 package dev.nthings.adf4j.markdown.internal;
 
+import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.ast.AdfExtension;
 import dev.nthings.adf4j.markdown.ExtensionContext;
 import dev.nthings.adf4j.options.DocumentContext;
@@ -24,6 +25,25 @@ public final class ExtensionCall implements ExtensionContext {
     if (rendered == null) {
       rendered = BlockRenderer.renderBlocks(node, context);
       body = rendered;
+    }
+    return rendered;
+  }
+
+  @Override
+  public String renderDocument(AdfDocument document, DocumentContext description) {
+    Objects.requireNonNull(document, "document");
+    Objects.requireNonNull(description, "context");
+    var rendered =
+        context
+            .session()
+            .resources()
+            .expandDocument(
+                document,
+                () ->
+                    BlockRenderer.renderBlocks(
+                        document, context.including(document, description).outsideHeading()));
+    if (rendered == null) {
+      throw new IllegalStateException("The document includes itself or is nested too deeply");
     }
     return rendered;
   }

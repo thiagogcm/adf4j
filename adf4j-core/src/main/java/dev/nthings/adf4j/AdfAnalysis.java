@@ -10,6 +10,7 @@ import dev.nthings.adf4j.result.AnalysisResult;
 import dev.nthings.adf4j.result.ParseResult;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /// Lists what a document contains and refers to, such as its files, links, and headings, without
@@ -55,7 +56,11 @@ public final class AdfAnalysis {
     var attachments = AttachmentInventory.from(context.attachments());
     var facts =
         AdfDocumentAnalyzer.analyze(
-            document, UnknownNodePolicy.PLACEHOLDER, attachments, (card, _) -> card.title());
+            document,
+            UnknownNodePolicy.PLACEHOLDER,
+            attachments,
+            (card, _) -> card.title(),
+            Set.of());
     return new Results.Analyzed(facts.metadata(), parsed.diagnostics());
   }
 

@@ -183,7 +183,7 @@ A `Diagnostic` reports one occurrence of an issue. `MarkdownResult.diagnostics()
 | `code()` | The cause. Codes are stable; match on them. |
 | `severity()` | Fixed by the code. |
 | `impact()` | What this occurrence did to the output. |
-| `path()` | JSON Pointer to the occurrence. The empty pointer is the whole input. Content that an `excerpt-include` macro brings from another page has the pointer of that macro. |
+| `path()` | JSON Pointer to the occurrence. The empty pointer is the whole input. Content that a macro brings from another page has the pointer of that macro. |
 | `message()` | English text for people. |
 | `details()` | Facts as strings. The tables below list the keys for each code. |
 | `cause()` | The exception behind the issue, or `null`. Java only. |
@@ -267,7 +267,7 @@ These outcomes are expected for the selected options or for GFM limits. The [con
 | Media and attachment placeholders | Without an attachment inventory carrying `downloadUrl`s or resolvers, media and attachments render to inert `media:` or `attachment:` destinations. A media node with no `id` renders to a bare `media` destination. |
 | Unsupported macros | No built-in or custom renderer means the node's `text` when it has one, with no diagnostic. Otherwise a placeholder. A body still renders below the placeholder. |
 | Dynamic page-list macros | `pagetree` and `children` need caller-supplied hierarchy. Without it they emit tokens and are recorded in `unresolved()`. |
-| Excerpts | `excerpt` renders its body. `excerpt-include` needs an `ExcerptResolver`; without one, the placeholder is recorded in `unresolved()`. Within a paragraph or a heading, an excerpt of one paragraph joins the text beside it. Any other excerpt stands on its own, between the paragraphs or headings that it splits. An excerpt can include others, up to 8 levels deep and 1,000 nested excerpts per conversion. An include past those limits, or one that would include itself, keeps the placeholder too. |
+| Excerpts | `excerpt` renders its body. `excerpt-include` needs an `ExcerptResolver`; without one, the placeholder is recorded in `unresolved()`. Within a paragraph or a heading, an excerpt of one paragraph joins the text beside it. Any other excerpt stands on its own, between the paragraphs or headings that it splits. An excerpt can include others, up to 8 levels deep and 1,000 nested excerpts per conversion. An include past those limits, or one that would include itself, keeps the placeholder too. Pages that an `ExtensionRenderer` [includes](guide.md#including-a-whole-page) count towards the same limits. |
 | Charts | Bodied charts keep caption and body data. Modern charts keep caption only because their data table is a separate node. Legacy bodyless charts lost their data, so only a label with the title stays, with a `WARNING`. |
 | Migration macros | `inline-media-image` follows normal media rendering and contributes its file ID to metadata. |
 | Adjacent lists | Two lists of the same Markdown kind that would merge are separated by an invisible `<!-- -->` comment, however they were produced. |

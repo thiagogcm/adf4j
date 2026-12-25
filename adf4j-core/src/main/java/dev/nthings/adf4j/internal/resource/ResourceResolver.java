@@ -2,6 +2,7 @@ package dev.nthings.adf4j.internal.resource;
 
 import dev.nthings.adf4j.ast.AdfBlock;
 import dev.nthings.adf4j.ast.AdfCard;
+import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.ast.AdfMedia;
 import dev.nthings.adf4j.ast.Attributes;
 import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
@@ -19,25 +20,24 @@ import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.options.PageTreeEntry;
+import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /// Caller-owned destinations, page hierarchies, and AST excerpts, with no output formatting.
 /// A `null` answer leaves the fallback to the renderer. One instance per render: it memoizes the
-/// answers for excerpts and cards, and tracks excerpts being expanded.
+/// answers for excerpts and cards, and tracks the content from elsewhere that is being expanded.
 public final class ResourceResolver {
-  private static final int MAX_EXCERPT_DEPTH = 8;
+  private static final int MAX_EXPANSION_DEPTH = 8;
 
   // The depth limit alone lets a few pages that include each other expand exponentially.
-  private static final int MAX_NESTED_EXCERPTS = 1_000;
+  private static final int MAX_NESTED_EXPANSIONS = 1_000;
 
   /// Identifies an excerpt regardless of the including macro's parameters.
   private record ExcerptKey(String page, @Nullable String excerptName) {}
@@ -51,15 +51,21 @@ public final class ResourceResolver {
   private final Map<ExcerptIncludeReference, Optional<ExcerptDefinition>> excerpts =
       new HashMap<>();
   private final Map<CardKey, Optional<PageLink>> cardLinks = new HashMap<>();
-  private final Set<ExcerptKey> expanding = new HashSet<>();
-  private int nestedExcerpts;
+  // What surrounds the current place: the document, then the excerpts, by key, and the documents
+  // that it includes.
+  private final List<Object> expanding = new ArrayList<>();
+  private int nestedExpansions;
 
-  /// `context` describes the document that this instance renders to the hooks.
+  /// `context` describes `document`, which this instance renders, to the hooks.
   public ResourceResolver(
-      ResourceResolvers hooks, CallbackTracker callbacks, DocumentContext context) {
+      ResourceResolvers hooks,
+      CallbackTracker callbacks,
+      AdfDocument document,
+      DocumentContext context) {
     this.hooks = Objects.requireNonNull(hooks, "hooks");
     this.callbacks = Objects.requireNonNull(callbacks, "callbacks");
     this.context = Objects.requireNonNull(context, "context");
+    expanding.add(document);
   }
 
   /// The caller's description of the document that this instance renders.
@@ -185,20 +191,32 @@ public final class ResourceResolver {
   public <T> @Nullable T expandExcerpt(
       ExcerptIncludeReference reference, String path, Function<List<AdfBlock>, T> render) {
     var key = new ExcerptKey(reference.page(), reference.excerptName());
-    if (expanding.contains(key)
-        || expanding.size() >= MAX_EXCERPT_DEPTH
-        || (!expanding.isEmpty() && ++nestedExcerpts > MAX_NESTED_EXCERPTS)) {
+    if (!canExpand(key)) {
       return null;
     }
     var excerpt = excerpt(reference, path);
-    if (excerpt == null) {
-      return null;
-    }
-    expanding.add(key);
+    return excerpt == null ? null : expand(key, () -> render.apply(excerpt.content()));
+  }
+
+  /// Renders `document`, which an extension renderer supplies, with `render`. Returns `null`
+  /// without calling it when that document is already around this place, and at a nesting limit.
+  public <T> @Nullable T expandDocument(AdfDocument document, Supplier<T> render) {
+    return canExpand(document) ? expand(document, render) : null;
+  }
+
+  // The document, always there, is not a nesting level.
+  private boolean canExpand(Object content) {
+    return !expanding.contains(content)
+        && expanding.size() <= MAX_EXPANSION_DEPTH
+        && (expanding.size() <= 1 || ++nestedExpansions <= MAX_NESTED_EXPANSIONS);
+  }
+
+  private <T> T expand(Object content, Supplier<T> render) {
+    expanding.addLast(content);
     try {
-      return render.apply(excerpt.content());
+      return render.get();
     } finally {
-      expanding.remove(key);
+      expanding.removeLast();
     }
   }
 

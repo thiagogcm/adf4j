@@ -60,7 +60,7 @@ class ResourceResolverTests {
   private final List<FileRequest> fileRequests = new ArrayList<>();
 
   private ResourceResolver resolver(ResourceResolvers hooks) {
-    return new ResourceResolver(hooks, callbacks, CONTEXT);
+    return new ResourceResolver(hooks, callbacks, Adf.doc(), CONTEXT);
   }
 
   private ResourceResolver answeringFiles(Function<FileRequest, String> answer) {

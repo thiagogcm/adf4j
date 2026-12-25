@@ -184,7 +184,7 @@ final class BlockRenderer {
   /// slugger of whatever displays the Markdown. The outline has no heading of an included excerpt.
   private static @Nullable String tocAnchor(RenderContext context) {
     var outline = context.session().headingOutline();
-    var heading = outline.headingAt(context.path());
+    var heading = outline.headingAt(context.pointer());
     return heading != null && outline.isTocReferenced(heading) ? heading.anchor() : null;
   }
 

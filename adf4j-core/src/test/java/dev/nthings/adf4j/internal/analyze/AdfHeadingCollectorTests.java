@@ -14,6 +14,7 @@ import dev.nthings.adf4j.internal.AttachmentInventory;
 import dev.nthings.adf4j.metadata.OutlineHeading;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -299,7 +300,8 @@ class AdfHeadingCollectorTests {
             document,
             UnknownNodePolicy.PLACEHOLDER,
             AttachmentInventory.from(null),
-            (card, _) -> card.title())
+            (card, _) -> card.title(),
+            Set.of())
         .outline();
   }
 

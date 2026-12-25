@@ -45,6 +45,7 @@ final class AdfHeadingCollector {
 
   private final UnknownNodePolicy unknownNodePolicy;
   private final BiFunction<AdfCard, String, @Nullable String> cardTitle;
+  private final Set<String> reservedAnchors;
   private final List<Located<Heading>> headings = new ArrayList<>();
   private final List<TocLevelRange> tocRanges = new ArrayList<>();
   private final Set<String> explicitAnchors = new HashSet<>();
@@ -52,9 +53,11 @@ final class AdfHeadingCollector {
 
   AdfHeadingCollector(
       UnknownNodePolicy unknownNodePolicy,
-      BiFunction<AdfCard, String, @Nullable String> cardTitle) {
+      BiFunction<AdfCard, String, @Nullable String> cardTitle,
+      Set<String> reservedAnchors) {
     this.unknownNodePolicy = unknownNodePolicy;
     this.cardTitle = cardTitle;
+    this.reservedAnchors = reservedAnchors;
   }
 
   void visit(AdfNode node, String path) {
@@ -66,9 +69,9 @@ final class AdfHeadingCollector {
     }
   }
 
-  // Slugs avoid every explicit anchor, wherever it sits.
+  // Slugs avoid the reserved anchors, and every explicit one, wherever it sits.
   HeadingOutline build() {
-    var slugger = new HeadingSlugger(explicitAnchors);
+    var slugger = new HeadingSlugger(explicitAnchors, reservedAnchors);
     var headingsByPath = new LinkedHashMap<String, OutlineHeading>();
     for (var occurrence : headings) {
       var heading = occurrence.node();

@@ -19,9 +19,10 @@ final class HeadingSlugger {
   private final Map<String, Integer> uses = new HashMap<>();
   private final Set<String> taken;
 
-  /// Slugs avoid each anchor in `reserved`.
-  HeadingSlugger(Set<String> reserved) {
-    this.taken = new HashSet<>(reserved);
+  /// Slugs avoid each anchor in `explicit` and `reserved`.
+  HeadingSlugger(Set<String> explicit, Set<String> reserved) {
+    this.taken = new HashSet<>(explicit);
+    taken.addAll(reserved);
   }
 
   /// A slug for `text` that this slugger has not returned before.

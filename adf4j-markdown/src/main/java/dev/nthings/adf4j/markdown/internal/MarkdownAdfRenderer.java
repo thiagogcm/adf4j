@@ -21,7 +21,7 @@ public final class MarkdownAdfRenderer {
   private static String render(AdfDocument document, RenderSession session) {
     var context = new RenderContext(session);
     var body = BlockRenderer.renderBlocks(document, context);
-    var title = session.environment().title();
+    var title = session.environment().document().title();
     return title == null
         ? body
         : MarkdownBlocks.join(
