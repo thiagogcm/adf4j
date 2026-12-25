@@ -251,7 +251,9 @@ final class TextMarkRenderer {
   private static String withinDocument(String href, RenderSession session) {
     var anchor =
         href.startsWith("#")
-            ? session.headingOutline().anchorOf(href.substring(1), session.environment().title())
+            ? session
+                .headingOutline()
+                .anchorOf(href.substring(1), session.environment().document().title())
             : null;
     return anchor == null ? href : "#" + anchor;
   }

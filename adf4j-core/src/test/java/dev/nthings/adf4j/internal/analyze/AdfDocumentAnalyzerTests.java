@@ -7,6 +7,7 @@ import dev.nthings.adf4j.internal.AttachmentInventory;
 import dev.nthings.adf4j.metadata.OutlineHeading;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class AdfDocumentAnalyzerTests {
@@ -53,6 +54,7 @@ class AdfDocumentAnalyzerTests {
         AdfJson.parse(json).requireDocument(),
         policy,
         AttachmentInventory.from(null),
-        (card, _) -> card.title());
+        (card, _) -> card.title(),
+        Set.of());
   }
 }

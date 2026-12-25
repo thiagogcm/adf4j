@@ -1,25 +1,37 @@
 package dev.nthings.adf4j.markdown.internal;
 
+import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.ast.AdfNode;
 import dev.nthings.adf4j.internal.Located;
+import dev.nthings.adf4j.options.DocumentContext;
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
-/// Traversal position: output site, whether output here starts a line, and JSON Pointer of the
-/// node.
+/// Traversal position: output site, whether output here starts a line, and JSON Pointer of the node
+/// in the document of the session.
 /// Renderers descend with {@link #children} and {@link #at}, so pointers follow source position.
-/// `included` content comes from another page. The source has no pointer to it, so all of it sits
-/// at the node that includes it.
+/// `includedAt` is where the source includes this content from another page, or `null`. The source
+/// has no pointer to such content, so all of it is reported there.
 record RenderContext(
-    RenderSession session, InlineSite site, boolean lineStart, String path, boolean included) {
+    RenderSession session,
+    InlineSite site,
+    boolean lineStart,
+    String pointer,
+    @Nullable String includedAt) {
 
   /// The root of a document.
   RenderContext(RenderSession session) {
-    this(session, InlineSite.BODY, true, "", false);
+    this(session, InlineSite.BODY, true, "", null);
+  }
+
+  /// Where the source has this node, for diagnostics and callbacks.
+  String path() {
+    return includedAt == null ? pointer : includedAt;
   }
 
   RenderContext withSite(InlineSite value) {
-    return new RenderContext(session, value, lineStart, path, included);
+    return new RenderContext(session, value, lineStart, pointer, includedAt);
   }
 
   /// The position of whole blocks here. They end a heading, and stay in a cell.
@@ -28,7 +40,7 @@ record RenderContext(
   }
 
   RenderContext withLineStart(boolean value) {
-    return new RenderContext(session, site, value, path, included);
+    return new RenderContext(session, site, value, pointer, includedAt);
   }
 
   /// Whether text written here opens a line, so that a leading block marker needs escaping.
@@ -38,12 +50,23 @@ record RenderContext(
 
   /// The position of content from another page that the node here includes.
   RenderContext including() {
-    return new RenderContext(session, site, lineStart, path, true);
+    return new RenderContext(session, site, lineStart, pointer, path());
+  }
+
+  /// The root of `document`, which the node here includes and `description` describes.
+  RenderContext including(AdfDocument document, DocumentContext description) {
+    var environment = session.environment().including(document, description, path());
+    return new RenderContext(
+        new RenderSession(environment, session.markdown(), session.extensions()),
+        site,
+        lineStart,
+        "",
+        path());
   }
 
   /// The position of `child`, which starts a line unless the caller says otherwise.
   RenderContext at(Located<?> child) {
-    return new RenderContext(session, site, true, child.path(), included);
+    return new RenderContext(session, site, true, child.path(), includedAt);
   }
 
   /// The `type` children of `parent`, which this context sits at. Those are all that `parent`
@@ -52,7 +75,7 @@ record RenderContext(
     var content = parent.content();
     var children = new ArrayList<Located<T>>(content.size());
     for (var i = 0; i < content.size(); i++) {
-      var child = new Located<>(content.get(i), included ? path : Located.child(path, i));
+      var child = new Located<>(content.get(i), Located.child(pointer, i));
       if (type.isInstance(child.node())) {
         children.add(new Located<>(type.cast(child.node()), child.path()));
       } else {
@@ -63,7 +86,7 @@ record RenderContext(
   }
 
   void reportDropped(Located<?> child, AdfNode parent) {
-    session.events().droppedChild(child.node(), parent, child.path());
+    session.events().droppedChild(child.node(), parent, at(child).path());
   }
 
   /// Records the marks of `node`, which this context sits at, that Markdown loses.
@@ -81,6 +104,6 @@ record RenderContext(
 
   /// Pointer of the mark at `index` of the node this context sits at.
   String markPath(int index) {
-    return included ? path : Located.mark(path, index);
+    return includedAt == null ? Located.mark(pointer, index) : includedAt;
   }
 }

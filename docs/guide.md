@@ -75,7 +75,7 @@ Each `Diagnostic` describes one occurrence, so three unknown nodes yield three d
 | Question | Accessor |
 | --- | --- |
 | What happened? | `code()` names the cause and fixes `severity()`. `details()` holds its facts, such as the `type` of an unknown node. |
-| Where? | `path()` is one JSON Pointer into the source. Content that an `excerpt-include` macro embeds is reported at the macro. |
+| Where? | `path()` is one JSON Pointer into the source. Content that a macro brings from another page is reported at the macro. |
 | What did it do to the output? | `impact()` is `NONE`, `STYLE_OMITTED`, `STRUCTURE_CHANGED`, `PLACEHOLDER`, or `CONTENT_DROPPED`. |
 
 Severity separates lost content from cosmetic loss:
@@ -458,20 +458,22 @@ Register `ExtensionRenderer`s to render unsupported macros or override built-ins
 ```java
 import dev.nthings.adf4j.markdown.ExtensionRenderer;
 
-ExtensionRenderer details = (extension, context) -> {
-    if (!"com.atlassian.confluence.macro.core".equals(extension.extensionType())
-            || !"details".equals(extension.extensionKey())) {
-        return null;
+ExtensionRenderer macros = (extension, context) -> switch (extension.extensionKey()) {
+    case "details" -> {
+        String label = extension.macroParams().get("label");
+        String heading = label == null ? "Details" : context.escape(label);
+        yield "**" + heading + "**\n\n" + context.renderBody();
     }
-    String label = extension.macroParams().get("label");
-    String heading = label == null ? "Details" : context.escape(label);
-    return "**" + heading + "**\n\n" + context.renderBody();
+    case "recently-updated" -> ""; // Lists changes in the live site, so leave it out.
+    case null, default -> null;
 };
 
 AdfToMarkdown converter = AdfToMarkdown.builder()
-    .resolvers(r -> r.extensions(details))
+    .resolvers(r -> r.extensions(macros))
     .build();
 ```
+
+The key alone tells the macros of Confluence apart. Compare `extensionType()` too when an app in your site uses the same key.
 
 The renderer receives the node as an `AdfExtension`, which exposes `extensionType()`, `extensionKey()`, `text()`, the flattened `macroParams()` map, and the raw `parameters()` envelope, the only place some extensions keep their data.
 
@@ -480,8 +482,33 @@ The `ExtensionContext` offers what a renderer needs from the conversion:
 | Method | Returns |
 | --- | --- |
 | `renderBody()` | The extension's body as Markdown, or an empty string when it has none. An answer without it leaves the body out. |
+| `renderDocument(document, context)` | Another document as Markdown, for a macro that [shows a whole page](#including-a-whole-page). |
 | `escape(text)` | The text with Markdown and HTML syntax escaped. Use it for macro parameters and other untrusted text, because the answer is inserted verbatim. |
-| `path()` | The JSON Pointer of the extension. |
+| `document()`, `path()` | Where the answer goes, as in the [request of a resolver](#the-resolver-model). |
+
+### Including a whole page
+
+The `include` macro of Confluence shows another page, and ADF stores only the title of that page. Find the page and render it in place of the macro:
+
+```java
+ExtensionRenderer include = (extension, context) -> {
+    Page page = "include".equals(extension.extensionKey())
+        ? wiki.page(extension.macroParams().get(""))
+        : null;
+    return page == null
+        ? null
+        : context.renderDocument(
+            AdfJson.parse(page.adfJson()).requireDocument(),
+            DocumentContext.of(page.title(), page.attachments()));
+};
+```
+
+The page renders with the options and callbacks of the converter:
+
+- The `DocumentContext` describes the included page. Its attachments name the files in it. Its title helps links within the page, and the output does not show it.
+- A table of contents in the included page lists the headings of that page. That of the page being converted does not list them.
+- `document()` and `path()` stay those of the page being converted and the macro in it, because the output belongs there. Diagnostics and unresolved resources use the same path.
+- Pages that include each other, and pages nested too deeply, throw `IllegalStateException`. Let it through, and the macro keeps its placeholder with a `CALLBACK_FAILED` diagnostic. The [limits](reference.md#lossy-and-by-design-behaviours) are those of excerpts.
 
 ## Controlling unknown nodes
 

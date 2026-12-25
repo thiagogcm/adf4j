@@ -14,6 +14,7 @@ import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.ParseResult;
 import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /// Analyzes and renders a parsed document, for every renderer backend.
@@ -45,12 +46,19 @@ public final class AdfPipeline {
     }
     var attachments = AttachmentInventory.from(context.attachments());
     var events = new RenderEvents(unknownNodePolicy);
-    var resources = new ResourceResolver(resolvers, events.callbacks(), context);
+    var resources = new ResourceResolver(resolvers, events.callbacks(), document, context);
     var facts =
-        AdfDocumentAnalyzer.analyze(document, unknownNodePolicy, attachments, resources::cardTitle);
+        AdfDocumentAnalyzer.analyze(
+            document, unknownNodePolicy, attachments, resources::cardTitle, Set.of());
     var environment =
         new RenderEnvironment(
-            facts.outline(), context.title(), unknownNodePolicy, attachments, resources, events);
+            facts.outline(),
+            context,
+            unknownNodePolicy,
+            attachments,
+            resources,
+            events,
+            facts.outline().anchors());
     var body = renderer.render(document, environment);
     // Only visited content contributes render diagnostics.
     var rendered = events.diagnostics();

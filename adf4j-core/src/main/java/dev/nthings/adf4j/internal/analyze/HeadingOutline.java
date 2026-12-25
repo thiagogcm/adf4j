@@ -4,6 +4,7 @@ import dev.nthings.adf4j.internal.OrderedMaps;
 import dev.nthings.adf4j.metadata.OutlineHeading;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -27,6 +28,13 @@ public record HeadingOutline(
 
   public List<OutlineHeading> headings() {
     return List.copyOf(headingsByPath.values());
+  }
+
+  /// Every id that a link within the document can lead to.
+  public Set<String> anchors() {
+    var anchors = new HashSet<>(explicitAnchors);
+    headingsByPath.values().forEach(heading -> anchors.add(heading.anchor()));
+    return anchors;
   }
 
   /// The heading collected at `path`, a JSON Pointer such as `/content/1/content/0`, or `null`

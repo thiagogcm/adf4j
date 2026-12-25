@@ -4,6 +4,7 @@ import dev.nthings.adf4j.ast.AdfCard;
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.internal.AttachmentInventory;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
+import java.util.Set;
 import java.util.function.BiFunction;
 import org.jspecify.annotations.Nullable;
 
@@ -15,13 +16,14 @@ public final class AdfDocumentAnalyzer {
   private AdfDocumentAnalyzer() {}
 
   /// `cardTitle` gives the title that the output shows for the card at a JSON Pointer, or `null`
-  /// for none.
+  /// for none. No generated heading anchor is one of `reservedAnchors`.
   public static DocumentFacts analyze(
       AdfDocument document,
       UnknownNodePolicy unknownNodePolicy,
       AttachmentInventory attachments,
-      BiFunction<AdfCard, String, @Nullable String> cardTitle) {
-    var headingCollector = new AdfHeadingCollector(unknownNodePolicy, cardTitle);
+      BiFunction<AdfCard, String, @Nullable String> cardTitle,
+      Set<String> reservedAnchors) {
+    var headingCollector = new AdfHeadingCollector(unknownNodePolicy, cardTitle, reservedAnchors);
     var metadataExtractor = new AdfContentMetadataExtractor(attachments);
     AdfNodeWalker.walk(
         document,
