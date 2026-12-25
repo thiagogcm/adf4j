@@ -1,6 +1,8 @@
 package dev.nthings.adf4j.result;
 
+import dev.nthings.adf4j.internal.DiagnosticRecord;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /// A failed operation. {@link OperationResult#requireSuccess()} throws it, and so do the methods
 /// that return a value instead of a result, such as `AdfValidation.requireValid`. It carries the
@@ -13,10 +15,11 @@ public final class AdfException extends RuntimeException {
 
   /// Throws `IllegalArgumentException` when no diagnostic is an `ERROR`.
   public AdfException(List<Diagnostic> diagnostics) {
-    if (diagnostics.stream().noneMatch(d -> d.severity() == Diagnostic.Severity.ERROR)) {
+    var message = errorMessage(diagnostics);
+    if (message == null) {
       throw new IllegalArgumentException("An AdfException needs an ERROR diagnostic");
     }
-    super(firstErrorMessage(diagnostics));
+    super(message);
     this.diagnostics = List.copyOf(diagnostics);
   }
 
@@ -24,11 +27,16 @@ public final class AdfException extends RuntimeException {
     return diagnostics;
   }
 
-  static String firstErrorMessage(List<Diagnostic> diagnostics) {
-    return diagnostics.stream()
-        .filter(d -> d.severity() == Diagnostic.Severity.ERROR)
-        .map(Diagnostic::message)
-        .findFirst()
-        .orElse("ADF operation failed");
+  static @Nullable String errorMessage(List<Diagnostic> diagnostics) {
+    var errors =
+        diagnostics.stream().filter(d -> d.severity() == Diagnostic.Severity.ERROR).toList();
+    if (errors.isEmpty()) {
+      return null;
+    }
+    var first =
+        switch (errors.getFirst()) {
+          case DiagnosticRecord error -> error.summary();
+        };
+    return errors.size() == 1 ? first : first + " (first of " + errors.size() + " errors)";
   }
 }

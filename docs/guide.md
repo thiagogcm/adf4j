@@ -92,13 +92,19 @@ import dev.nthings.adf4j.result.Diagnostic;
 if (result.hasWarnings()) {
     result.diagnosticsByCode().forEach((code, occurrences) -> {
         if (code.severity() == Diagnostic.Severity.WARNING) {
-            log.warn("{} x{}, first: {}", code, occurrences.size(), occurrences.getFirst().message());
+            log.warn("{} (first of {})", occurrences.getFirst(), occurrences.size());
         }
     });
 }
 ```
 
-`diagnosticsByCode()` groups the same diagnostics by cause, so a page with 40 unresolved images logs one line.
+`diagnosticsByCode()` groups the same diagnostics by cause, so a page with 40 unresolved images logs one line. A diagnostic prints as its severity, code, path, and message.
+
+On failure, `errorMessage()` is the first error with its code and path, and the number of errors when there are more. `requireSuccess()` throws an `AdfException` with that message:
+
+```text
+INVALID_ROOT_NODE at /type: ADF root node must have type 'doc'. (first of 2 errors)
+```
 
 Gate on impact when any difference from the source matters, including style and structure:
 
@@ -252,7 +258,7 @@ MarkdownResult result = converter.convert(adfJson, options.context());
 
 A callback that you add replaces the configured resolver of the same name and leaves the others in place.
 
-Invalid JSON throws `AdfException`. Its message names the full key, such as `context.attachments[0].fileId`, and the `path()` of its diagnostic points into the configuration. To report the failure like any other result, as the WASM build does, pass the exception to `MarkdownResult.failed(...)` or `AnalysisResult.failed(...)`.
+Invalid configuration throws `AdfException`. Its message names the full key, such as `context.attachments[0].fileId`, and the `path()` of its diagnostic points into the configuration. To report the failure like any other result, as the WASM build does, pass the exception to `MarkdownResult.failed(...)` or `AnalysisResult.failed(...)`.
 
 ## Resolving media and attachments
 

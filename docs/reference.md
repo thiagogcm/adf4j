@@ -388,6 +388,7 @@ The CLI is built on [aesh](https://aeshell.github.io/), which also provides shel
 
 | Key | Value |
 | --- | --- |
+| `error` | On failure only: the first error with its code and path, and the number of errors when there are more. |
 | `diagnostics[]` | `{ code, severity, impact, path, message, details }` |
 | `pages`, `links`, `referencedFileIds` | Arrays of strings: page node ids, URLs, and file ids. |
 | `mentions[]` | `{ id, text }`. `text` is `null` when the mention states none. |

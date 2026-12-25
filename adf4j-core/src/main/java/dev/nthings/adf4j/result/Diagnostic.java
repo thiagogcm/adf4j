@@ -109,4 +109,9 @@ public sealed interface Diagnostic permits DiagnosticRecord {
 
   /// The exception behind the issue. Java-only: portable JSON omits it.
   @Nullable Throwable cause();
+
+  /// One line for a log, such as `[WARNING] MEDIA_UNRESOLVED at /content/0: Media 'a1' not
+  /// resolved.`
+  @Override
+  String toString();
 }

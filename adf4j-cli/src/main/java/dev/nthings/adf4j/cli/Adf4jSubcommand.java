@@ -1,7 +1,6 @@
 package dev.nthings.adf4j.cli;
 
 import dev.nthings.adf4j.AdfJson;
-import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.OperationResult;
 import dev.nthings.adf4j.result.ParseResult;
 import java.nio.file.Path;
@@ -83,15 +82,9 @@ abstract class Adf4jSubcommand implements Command<CommandInvocation> {
       return;
     }
     for (var occurrences : result.diagnosticsByCode().values()) {
-      var first = describe(occurrences.getFirst());
+      var first = occurrences.getFirst();
       var count = occurrences.size();
       System.err.println(count == 1 ? first : first + " (first of " + count + ")");
     }
-  }
-
-  static String describe(Diagnostic diagnostic) {
-    var place = diagnostic.path().isEmpty() ? "" : " at " + diagnostic.path();
-    return "[%s] %s%s: %s"
-        .formatted(diagnostic.severity(), diagnostic.code(), place, diagnostic.message());
   }
 }

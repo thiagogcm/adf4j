@@ -25,9 +25,7 @@ record OptionValue(JsonNode node, String pointer, String key) {
 
   private static AdfException invalid(String pointer, String problem) {
     return new AdfException(
-        List.of(
-            DiagnosticRecord.of(
-                Diagnostic.Code.INVALID_OPTIONS, pointer, "Invalid configuration: " + problem)));
+        List.of(DiagnosticRecord.of(Diagnostic.Code.INVALID_OPTIONS, pointer, problem)));
   }
 
   /// This value, once it is known to be an object without any key besides `keys`.

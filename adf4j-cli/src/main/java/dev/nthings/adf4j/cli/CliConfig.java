@@ -40,7 +40,7 @@ final class CliConfig {
     try {
       ConversionOptions.fromJson(raw);
     } catch (AdfException invalid) {
-      throw CliException.usage("--config: " + invalid.getMessage());
+      throw CliException.usage("--config: " + invalid.diagnostics().getFirst().message());
     }
     return raw.isBlank()
         ? empty()
@@ -91,8 +91,9 @@ final class CliConfig {
     try {
       return ConversionOptions.fromJson(CliJson.write(root, false));
     } catch (AdfException invalid) {
-      var path = JsonPointer.compile(invalid.diagnostics().getFirst().path());
-      throw CliException.usage(flagOf(path) + ": " + invalid.getMessage());
+      var diagnostic = invalid.diagnostics().getFirst();
+      var flag = flagOf(JsonPointer.compile(diagnostic.path()));
+      throw CliException.usage(flag + ": " + diagnostic.message());
     }
   }
 
