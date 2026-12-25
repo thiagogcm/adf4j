@@ -36,10 +36,11 @@ A `RuntimeException` from a resolver or renderer records `CALLBACK_FAILED` and u
 
 ### Document context
 
-Pass a `DocumentContext` with each document. The portable configuration has the same fields in its `context` object.
+Pass a `DocumentContext` with each document. The `context` object of the portable configuration has the same fields, except `id`.
 
 | Field | Default | Effect |
 | --- | --- | --- |
+| `id` | `null` | Your own id for the document. Callbacks get it back in `document()`. Nothing else reads it. |
 | `title` | `null` | Prepends a level-1 heading to a successful conversion, including an empty document. Newlines collapse to spaces and Markdown punctuation is escaped. Blank emits nothing. Not reflected in metadata. |
 | `attachments` | `null` | The page's attachment inventory, for attachment macros, media file nodes, and the `attachments` macro. `null` means unknown; a list, even an empty one, is authoritative. Entries are keyed by `fileId`: a blank one is ignored and the first per id wins. Ids and titles match trimmed and case-insensitively. A `downloadUrl` becomes the default link destination. |
 

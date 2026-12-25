@@ -169,7 +169,10 @@ adf4j does no I/O. ADF points to media, attachments, pages, and server-side macr
 | `excerpts` | `ExcerptResolver` | `excerpt-include` macros | `ExcerptRequest` | `ExcerptDefinition` |
 | `extensions` | `ExtensionRenderer` | Custom or overridden extensions | `AdfExtension` and `ExtensionContext` | Markdown `String` |
 
-A request describes one lookup. Its `path()`, like that of `ExtensionContext`, is the JSON Pointer of the node that needs the answer.
+A request describes one lookup. Like `ExtensionContext`, it says where the answer goes:
+
+- `document()` is the [`DocumentContext`](#describing-the-document) that you passed to the converter.
+- `path()` is the JSON Pointer of the node that needs the answer.
 
 Decline a lookup by returning `null`. A blank URL or page id also declines. A non-null answer is authoritative, including empty answers:
 
@@ -187,7 +190,7 @@ An exception thrown by a hook emits a `CALLBACK_FAILED` diagnostic and uses the 
 Settings come in two groups, by how long they hold:
 
 - A converter holds what applies to every document: how unknown nodes render, how Markdown is written, and the resolvers.
-- A `DocumentContext` holds what you know about one document: its title and its attachments.
+- A `DocumentContext` holds what you know about one document: its id, its title, and its attachments.
 
 The [reference](./reference.md#options) lists every option.
 
@@ -216,12 +219,20 @@ Pass a `DocumentContext` with each document, so that one converter can serve a w
 import dev.nthings.adf4j.options.DocumentContext;
 
 for (Page page : pages) {
-    DocumentContext context = DocumentContext.of(page.title(), page.attachments());
+    DocumentContext context =
+        DocumentContext.of(page.title(), page.attachments()).withId(page.id());
     String markdown = converter.convert(page.adfJson(), context).requireSuccess().body();
 }
 ```
 
-Resolvers belong to the converter. When their answers depend on the page being converted, derive a converter for that page with `toBuilder()`, which is cheap.
+The id is your own, such as the Confluence page id, and adf4j does not interpret it. Each callback gets the context back as `document()`, so an answer can depend on the page being converted, as a relative link does:
+
+```java
+AdfToMarkdown converter = AdfToMarkdown.builder()
+    .resolvers(r -> r.pageLinks(
+        link -> PageLink.of(wiki.relativeUrl(link.document().id(), link.pageId()))))
+    .build();
+```
 
 ### Reading the configuration from JSON
 

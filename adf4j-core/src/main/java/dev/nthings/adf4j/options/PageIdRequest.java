@@ -16,4 +16,7 @@ public sealed interface PageIdRequest permits Requests.PageId {
 
   /// JSON Pointer to the link mark or card.
   String path();
+
+  /// The document being converted, as passed to the converter.
+  DocumentContext document();
 }

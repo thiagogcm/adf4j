@@ -13,4 +13,7 @@ public sealed interface ExcerptRequest permits Requests.Excerpt {
 
   /// JSON Pointer to the first macro with this reference.
   String path();
+
+  /// The document being converted, as passed to the converter.
+  DocumentContext document();
 }

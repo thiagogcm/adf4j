@@ -16,6 +16,7 @@ import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.AttachmentEntry;
+import dev.nthings.adf4j.options.DocumentContext;
 import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import java.util.HashMap;
@@ -46,15 +47,24 @@ public final class ResourceResolver {
 
   private final ResourceResolvers hooks;
   private final CallbackTracker callbacks;
+  private final DocumentContext context;
   private final Map<ExcerptIncludeReference, Optional<ExcerptDefinition>> excerpts =
       new HashMap<>();
   private final Map<CardKey, Optional<PageLink>> cardLinks = new HashMap<>();
   private final Set<ExcerptKey> expanding = new HashSet<>();
   private int nestedExcerpts;
 
-  public ResourceResolver(ResourceResolvers hooks, CallbackTracker callbacks) {
+  /// `context` describes the document that this instance renders to the hooks.
+  public ResourceResolver(
+      ResourceResolvers hooks, CallbackTracker callbacks, DocumentContext context) {
     this.hooks = Objects.requireNonNull(hooks, "hooks");
     this.callbacks = Objects.requireNonNull(callbacks, "callbacks");
+    this.context = Objects.requireNonNull(context, "context");
+  }
+
+  /// The caller's description of the document that this instance renders.
+  public DocumentContext context() {
+    return context;
   }
 
   /// The page to look up for a link, or `null`. Calls no hook; safe for comparing links.
@@ -115,7 +125,7 @@ public final class ResourceResolver {
     if (id == null) {
       return null;
     }
-    var request = new Requests.PageLink(id, href, path);
+    var request = new Requests.PageLink(id, href, path, context);
     return callbacks.call("PageLinkResolver", path, () -> resolver.resolve(request));
   }
 
@@ -124,7 +134,7 @@ public final class ResourceResolver {
     if (resolver == null) {
       return null;
     }
-    var request = new Requests.PageId(page.spaceKey(), page.title(), page.url(), path);
+    var request = new Requests.PageId(page.spaceKey(), page.title(), page.url(), path, context);
     return Strings.trimToNull(
         callbacks.call("PageIdResolver", path, () -> resolver.resolve(request)));
   }
@@ -136,7 +146,7 @@ public final class ResourceResolver {
     if (resolver == null) {
       return null;
     }
-    var request = new Requests.PageTree(reference, path);
+    var request = new Requests.PageTree(reference, path, context);
     return callbacks.call(
         "PageTreeResolver",
         path,
@@ -156,7 +166,7 @@ public final class ResourceResolver {
     }
     var answer = excerpts.get(reference);
     if (answer == null) {
-      var request = new Requests.Excerpt(reference, path);
+      var request = new Requests.Excerpt(reference, path, context);
       answer =
           callbacks.call(
               "ExcerptResolver", path, () -> Optional.ofNullable(resolver.resolve(request)));
@@ -204,15 +214,19 @@ public final class ResourceResolver {
     }
     return file(
         attachment == null
-            ? new Requests.File(id, media, null, path)
+            ? new Requests.File(id, media, null, path, context)
             : new Requests.File(
-                attachment.fileId(), media, AttachmentReferenceRecord.of(attachment), path));
+                attachment.fileId(),
+                media,
+                AttachmentReferenceRecord.of(attachment),
+                path,
+                context));
   }
 
   /// Attachment destination: the file hook, then the reference's inventory download URL. `null`
   /// when none answers.
   public @Nullable String attachmentSource(AttachmentReference reference, String path) {
-    return file(new Requests.File(reference.fileId(), null, reference, path));
+    return file(new Requests.File(reference.fileId(), null, reference, path, context));
   }
 
   private @Nullable String file(Requests.File request) {

@@ -45,7 +45,7 @@ public final class AdfPipeline {
     }
     var attachments = AttachmentInventory.from(context.attachments());
     var events = new RenderEvents(unknownNodePolicy);
-    var resources = new ResourceResolver(resolvers, events.callbacks());
+    var resources = new ResourceResolver(resolvers, events.callbacks(), context);
     var facts =
         AdfDocumentAnalyzer.analyze(document, unknownNodePolicy, attachments, resources::cardTitle);
     var environment =

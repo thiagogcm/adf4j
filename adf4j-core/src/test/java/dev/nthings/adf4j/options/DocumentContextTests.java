@@ -28,10 +28,14 @@ class DocumentContextTests {
   void withers_change_one_field() {
     var attachments = List.of(AttachmentEntry.of("a"));
 
-    var context = DocumentContext.empty().withTitle("Guide").withAttachments(attachments);
+    var context =
+        DocumentContext.empty().withId("7").withTitle("Guide").withAttachments(attachments);
 
-    assertThat(context).isEqualTo(DocumentContext.of("Guide", attachments));
-    assertThat(context.withTitle(null)).isEqualTo(DocumentContext.of(null, attachments));
+    assertThat(context.id()).isEqualTo("7");
+    assertThat(context.withId(null)).isEqualTo(DocumentContext.of("Guide", attachments));
+    assertThat(context.withTitle(null))
+        .isEqualTo(DocumentContext.of(null, attachments).withId("7"));
+    assertThat(DocumentContext.empty().id()).isNull();
     assertThat(DocumentContext.empty().title()).isNull();
   }
 }
