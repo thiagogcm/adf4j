@@ -31,6 +31,7 @@ class StableIterationOrderTests {
             List.of(),
             List.of(),
             List.of(),
+            List.of(),
             List.of(new PageTreeReference(PageTreeMacro.PAGETREE, parameters)),
             List.of(new ExcerptIncludeReference("Page", parameters)),
             List.of(),

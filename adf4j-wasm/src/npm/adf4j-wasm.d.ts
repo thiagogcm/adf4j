@@ -130,6 +130,11 @@ export interface Adf4jMetadata {
   attachments: Adf4jAttachmentReference[];
   /** The file ids of `attachments`. */
   referencedFileIds: string[];
+  /**
+   * Names of the files that attachment macros give by name alone and that are not in
+   * `context.attachments`.
+   */
+  unlistedAttachments: string[];
   pageTrees: Adf4jPageTreeReference[];
   excerptIncludes: Adf4jExcerptIncludeReference[];
   excerpts: { name: string | null }[];

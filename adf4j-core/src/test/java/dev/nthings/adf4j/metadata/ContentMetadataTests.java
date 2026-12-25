@@ -190,6 +190,38 @@ class ContentMetadataTests {
   }
 
   @Test
+  void a_file_that_a_macro_only_names_is_listed_by_name_until_the_inventory_has_it() {
+    var document =
+        """
+        {"type": "doc", "version": 1, "content": [%s, %s, %s, %s]}
+        """
+            .formatted(
+                viewPdfNode("\"name\": {\"value\": \"guide.pdf\"}"),
+                viewPdfNode("\"name\": {\"value\": \" guide.pdf \"}"),
+                viewPdfNode("\"name\": {\"value\": \"plan.pdf\"}"),
+                viewPdfNode(""));
+
+    var unknown = metadata(document);
+    assertThat(unknown.unlistedAttachments()).containsExactly("guide.pdf", "plan.pdf");
+    assertThat(unknown.referencedFileIds()).isEmpty();
+
+    var listed = metadata(document, List.of(AttachmentEntry.of("f1").withTitle("Guide.pdf")));
+    assertThat(listed.unlistedAttachments()).containsExactly("plan.pdf");
+    assertThat(listed.referencedFileIds()).containsExactly("f1");
+  }
+
+  @Test
+  void a_file_that_a_macro_names_with_its_id_is_not_unlisted() {
+    var macro =
+        viewPdfNode("\"name\": {\"value\": \"guide.pdf\"}, \"fileId\": {\"value\": \"f1\"}");
+
+    var metadata = metadata("{\"type\": \"doc\", \"version\": 1, \"content\": [" + macro + "]}");
+
+    assertThat(metadata.unlistedAttachments()).isEmpty();
+    assertThat(metadata.referencedFileIds()).containsExactly("f1");
+  }
+
+  @Test
   void a_media_type_inferred_for_a_macro_does_not_replace_one_that_a_media_node_states() {
     var document =
         """
@@ -243,16 +275,20 @@ class ContentMetadataTests {
   }
 
   private static String viewPdf(String name) {
+    return "{\"type\": \"doc\", \"version\": 1, \"content\": ["
+        + viewPdfNode("\"name\": {\"value\": \"" + name + "\"}")
+        + "]}";
+  }
+
+  private static String viewPdfNode(String macroParams) {
     return """
-        {"type": "doc", "version": 1, "content": [
-          {"type": "extension", "attrs": {
-            "extensionType": "com.atlassian.confluence.macro.core",
-            "extensionKey": "viewpdf",
-            "parameters": {"macroParams": {"name": {"value": "%s"}}}
-          }}
-        ]}
+        {"type": "extension", "attrs": {
+          "extensionType": "com.atlassian.confluence.macro.core",
+          "extensionKey": "viewpdf",
+          "parameters": {"macroParams": {%s}}
+        }}
         """
-        .formatted(name);
+        .formatted(macroParams);
   }
 
   @Test

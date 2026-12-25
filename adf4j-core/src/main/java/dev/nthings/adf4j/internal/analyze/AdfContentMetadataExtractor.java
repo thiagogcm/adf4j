@@ -49,6 +49,7 @@ final class AdfContentMetadataExtractor {
   private final LinkedHashSet<String> links = new LinkedHashSet<>();
   private final LinkedHashSet<MentionReference> mentions = new LinkedHashSet<>();
   private final LinkedHashMap<String, AttachmentFacts> attachments = new LinkedHashMap<>();
+  private final LinkedHashSet<String> unlistedAttachments = new LinkedHashSet<>();
   // Occurrences, not sets: repeated tree and excerpt macros are themselves a signal.
   private final ArrayList<PageTreeReference> pageTrees = new ArrayList<>();
   private final ArrayList<ExcerptIncludeReference> excerptIncludes = new ArrayList<>();
@@ -84,6 +85,7 @@ final class AdfContentMetadataExtractor {
         List.copyOf(links),
         List.copyOf(mentions),
         references,
+        List.copyOf(unlistedAttachments),
         pageTrees,
         excerptIncludes,
         excerpts,
@@ -153,6 +155,8 @@ final class AdfContentMetadataExtractor {
           mergeAttachment(
               reference.fileId(),
               new AttachmentFacts(Strings.firstNonBlank(reference.title()), null));
+        } else if (name != null) {
+          unlistedAttachments.add(name);
         }
       }
       default -> {}
