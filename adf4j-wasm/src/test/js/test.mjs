@@ -202,7 +202,9 @@ test('blank input reports its cause', () => {
 
 test('missing input fails without throwing', () => {
   assertFails(adf4j.convert(undefined), /blank/);
-  assertFails(adf4j.analyze(null), /blank/);
+  const analysis = adf4j.analyze(null);
+  assert.equal(analysis.ok, false);
+  assert.match(analysis.error, /blank/);
 });
 
 test('ADF as an object gives the same result as its JSON text', () => {
