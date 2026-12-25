@@ -45,6 +45,9 @@ public abstract class ExampleContext {
   protected final List<Page> pages = List.of(new Page("98765", title, attachments, adfJson));
   protected final List<Person> people = List.of(new Person("Ana", "Author"));
 
+  protected final Issue issue =
+      new Issue("Plan", adfJson, List.of(new Comment("Ana", adfJson)), Map.of());
+
   protected final AdfToMarkdown converter = AdfToMarkdown.create();
   protected final AdfToMarkdown plainConverter = converter;
   protected final AdfToMarkdown styledConverter = converter;

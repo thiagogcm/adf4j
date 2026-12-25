@@ -53,6 +53,14 @@ class TraversalTests {
     assertThat(new Text("x", List.of()).walk()).containsExactly(new Text("x", List.of()));
   }
 
+  @Test
+  void walk_with_a_type_visits_only_the_nodes_of_that_type() {
+    assertThat(DOCUMENT.walk(Text.class)).hasSize(3);
+    assertThat(DOCUMENT.walk(AdfInline.class).map(AdfNode::type))
+        .containsExactlyElementsOf(DOCUMENT.walk(Text.class).map(AdfNode::type).toList());
+    assertThat(DOCUMENT.walk(AdfUnknown.class).map(AdfUnknown::type)).containsExactly("future");
+  }
+
   @ParameterizedTest
   @CsvSource({
     "'', doc",

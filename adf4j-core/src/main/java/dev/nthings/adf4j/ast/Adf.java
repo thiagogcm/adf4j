@@ -414,12 +414,16 @@ public final class Adf {
 
   /// The schema allows `code` only alongside `link` and `annotation`.
   public static Text text(String text, TextMark... marks) {
-    if (Arrays.stream(marks).anyMatch(Code.class::isInstance)
-        && Arrays.stream(marks)
+    return text(text, List.of(marks));
+  }
+
+  public static Text text(String text, List<? extends TextMark> marks) {
+    if (marks.stream().anyMatch(Code.class::isInstance)
+        && marks.stream()
             .anyMatch(m -> !(m instanceof Code || m instanceof Link || m instanceof Annotation))) {
       throw new IllegalArgumentException("code combines only with link and annotation");
     }
-    return new Text(text, List.<AdfMark>of(marks));
+    return new Text(text, List.<AdfMark>copyOf(marks));
   }
 
   public static HardBreak hardBreak() {

@@ -445,6 +445,36 @@ class AdfTests {
   }
 
   @Test
+  void documents_join_with_their_unknown_blocks_and_ids() {
+    var comment =
+        AdfJson.parse(
+                """
+                {"type":"doc","version":1,"content":[
+                  {"type":"mystery","attrs":{"a":1}},
+                  {"type":"taskList","attrs":{"localId":"kept"},"content":[
+                    {"type":"taskItem","attrs":{"state":"TODO"},
+                     "content":[{"type":"text","text":"Review"}]}]}]}
+                """)
+            .requireDocument();
+
+    var joined = doc(paragraph("Description")).append(comment).append(heading(2, "End"));
+
+    assertThat(joined.content())
+        .extracting(AdfNode::type)
+        .containsExactly("paragraph", "mystery", "taskList", "heading");
+    assertThat(joined.content().get(1)).isSameAs(comment.content().getFirst());
+    assertThat(allIds(AdfJson.write(joined))).hasSize(2).contains("kept").doesNotHaveDuplicates();
+  }
+
+  @Test
+  void text_takes_marks_built_from_data() {
+    assertThat(text("a", List.of(strong(), em()))).isEqualTo(text("a", strong(), em()));
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> text("a", List.of(code(), strong())))
+        .withMessageContaining("code");
+  }
+
+  @Test
   void attrs_keep_their_order_so_written_json_is_stable() {
     assertThat(AdfJson.write(doc(paragraph(status("Done", StatusColor.GREEN)))))
         .contains("\"attrs\":{\"text\":\"Done\",\"color\":\"green\"}");

@@ -29,6 +29,16 @@ public record AdfDocument(int version, List<AdfBlock> content) implements AdfNod
   }
 
   public AdfDocument append(List<? extends DocContent> blocks) {
+    return appendBlocks(blocks);
+  }
+
+  /// A copy with the blocks of `other` appended, unknown ones included, to join documents such as
+  /// the description and the comments of a Jira issue. A `localId` that `other` has is kept.
+  public AdfDocument append(AdfDocument other) {
+    return appendBlocks(other.content);
+  }
+
+  private AdfDocument appendBlocks(List<? extends AdfBlock> blocks) {
     var appended = new ArrayList<>(content);
     appended.addAll(blocks);
     return new AdfDocument(version, LocalIds.fill(appended, content));

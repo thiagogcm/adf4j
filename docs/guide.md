@@ -619,11 +619,10 @@ Typed accessors also hide off-schema children: `MediaSingle.media()` and `captio
 
 ### Finding nodes
 
-`walk()` streams a node and everything below it, in document order:
+`walk()` streams a node and everything below it, in document order. Give it a type to get only the nodes of that type, which can be a shared one such as `AdfMedia` or `AdfUnknown`:
 
 ```java
-List<Heading> headings =
-    doc.walk().filter(Heading.class::isInstance).map(Heading.class::cast).toList();
+List<Heading> headings = doc.walk(Heading.class).toList();
 ```
 
 `nodeAt(pointer)` returns the node at a JSON Pointer, such as the `path()` of a diagnostic, or `null` when the document has no node there. A pointer to an attribute or a mark returns the node that has it:
@@ -760,6 +759,8 @@ To add to an existing document, use `append`, which works on a parsed document a
 AdfDocument updated = AdfJson.parse(adfJson).requireDocument().append(paragraph("Reviewed"));
 ```
 
+To join documents, [append one to the other](#joining-documents).
+
 The schema requires a `localId` on tasks, decisions, and sync blocks. `doc` and `append` fill these in from each node, so rebuilding the same content writes the same JSON:
 
 - A task or decision's id comes from its content, including formatting. Ticking it, or changing other items, leaves its id alone. Editing its text or formatting gives it a new one.
@@ -774,4 +775,27 @@ The schema requires a `localId` on tasks, decisions, and sync blocks. `doc` and 
 var toc =
     extension(
         "com.atlassian.confluence.macro.core", "toc", macroParameters(Map.of("maxLevel", "3")));
+```
+
+### Joining documents
+
+`append` also takes a whole document, with its unknown nodes. That builds one page from content that arrives in parts, such as the description and the comments of a Jira issue:
+
+```java
+AdfDocument page = doc(heading(1, issue.summary()))
+    .append(AdfJson.parse(issue.description()).requireDocument());
+for (Comment comment : issue.comments()) {
+    page = page
+        .append(heading(2, comment.author()))
+        .append(AdfJson.parse(comment.body()).requireDocument());
+}
+```
+
+The media ids in the ADF of Jira match nothing in its REST API. The `alt` of a picture is the file name, so look up the attachment by that name:
+
+```java
+AdfToMarkdown converter = AdfToMarkdown.builder()
+    .resolvers(r -> r.files(
+        file -> file.media() == null ? null : issue.attachmentUrls().get(file.media().alt())))
+    .build();
 ```
