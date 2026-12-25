@@ -5,7 +5,7 @@
     {
       "type": "paragraph",
       "content": [
-        { "type": "placeholder", "attrs": { "text": "1. first step" } }
+        { "type": "emoji", "attrs": { "shortName": ":one:", "text": "# in a circle" } }
       ]
     }
   ]

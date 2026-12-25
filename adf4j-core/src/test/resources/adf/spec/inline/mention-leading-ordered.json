@@ -5,7 +5,7 @@
     {
       "type": "paragraph",
       "content": [
-        { "type": "placeholder", "attrs": { "text": "# fill in the title" } }
+        { "type": "mention", "attrs": { "id": "user-8", "text": "1. first name" } }
       ]
     }
   ]

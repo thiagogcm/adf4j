@@ -1,7 +1,11 @@
 package dev.nthings.adf4j.markdown.rendering;
 
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.atom;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.bulletList;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.doc;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.heading;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.item;
+import static dev.nthings.adf4j.markdown.testing.AdfSnippets.mark;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.paragraph;
 import static dev.nthings.adf4j.markdown.testing.AdfSnippets.text;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -80,6 +84,36 @@ class MarkdownSyntaxTests {
             \\[Embed card\\]
             """
                 .strip());
+  }
+
+  @Test
+  void convert_leaves_out_editor_hints() {
+    var hint = atom("placeholder", "{\"text\":\"Add a date\"}");
+    var strong = mark("strong");
+
+    var result =
+        processor.convert(
+            doc(
+                heading(2, hint),
+                paragraph(hint),
+                paragraph(text("Due: "), hint),
+                paragraph(text("Pay", strong), hint, text("ment", strong)),
+                paragraph(hint, text("- not a list")),
+                bulletList(item(paragraph(hint)), item(paragraph(text("Owner"))))));
+
+    assertThat(result.body())
+        .isEqualToNormalizingNewlines(
+            """
+            Due:
+
+            **Payment**
+
+            \\- not a list
+
+            -
+            - Owner""");
+    assertThat(result.diagnostics()).isEmpty();
+    assertThat(result.metadata().headings()).isEmpty();
   }
 
   @Test

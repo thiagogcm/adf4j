@@ -646,8 +646,8 @@ The children of an unknown node stay in its raw JSON. `walk()` doesn't visit the
 `rewrite(mapper)` returns a copy in which the mapper has answered for every node below the root. Return the same node to keep it, another node to replace it, or `null` to remove it:
 
 ```java
-AdfDocument published = doc.rewrite(node -> switch (node) {
-    case Placeholder p -> null;
+AdfDocument section = doc.rewrite(node -> switch (node) {
+    case Rule r -> null;
     case Heading h when h.level() == 1 ->
         new Heading(h.attrs().with("level", 2), h.content(), h.marks());
     default -> node;

@@ -261,6 +261,16 @@ class AdfHeadingCollectorTests {
   }
 
   @Test
+  void an_editor_hint_is_not_part_of_the_heading_text() {
+    var hint = "{\"type\": \"placeholder\", \"attrs\": {\"text\": \"Add a date\"}}";
+
+    assertThat(headingText("Rele", hint, "ase"))
+        .isEqualTo(new OutlineHeading(2, "Release", "release"));
+    assertThat(outlineOf(AdfJson.parse(headingDocument(hint)).requireDocument()).headings())
+        .isEmpty();
+  }
+
+  @Test
   void an_image_in_a_heading_keeps_its_alt_apart_from_the_text() {
     var icon = "{\"type\": \"mediaInline\", \"attrs\": {\"id\": \"a\", \"alt\": \"icon\"}}";
 

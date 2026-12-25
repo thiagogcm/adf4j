@@ -2,7 +2,7 @@ package dev.nthings.adf4j.ast;
 
 import java.util.List;
 
-/// Editor placeholder (ghost) text; `text` renders verbatim as inline text.
+/// A hint that only the Confluence editor shows, such as "Add a date". It does not render.
 public record Placeholder(Attributes attrs, List<AdfMark> marks)
     implements AdfInline, CaptionContent, InlineContent {
 

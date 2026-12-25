@@ -277,7 +277,7 @@ class InlineMarkdownOracleTests {
     assertThat(render(text("https://e.com/"), text("id", CODE))).isEqualTo("https\\://e.com/`id`");
     assertThat(render(text("https://e.com/"), text("id", link("https://e.com/1"))))
         .isEqualTo("https\\://e.com/[id](https://e.com/1)");
-    assertThat(render(atom("placeholder", "{\"text\":\"https://e.com/<id>\"}")))
+    assertThat(render(atom("mention", "{\"text\":\"https://e.com/<id>\"}")))
         .isEqualTo("https\\://e.com/\\<id>");
   }
 
@@ -511,7 +511,7 @@ class InlineMarkdownOracleTests {
                         1,
                         text("t\nu", CODE),
                         text(" "),
-                        atom("placeholder", "{\"text\":\"p\\nq\"}"),
+                        atom("emoji", "{\"text\":\"p\\nq\"}"),
                         text(" "),
                         atom("mention", "{\"text\":\"m\\nn\"}"))))
             .requireSuccess()
@@ -572,13 +572,10 @@ class InlineMarkdownOracleTests {
             .convert(
                 tableOf(
                     paragraph(text("# t")),
-                    paragraph(atom("placeholder", "{\"text\":\"# p\"}")),
                     paragraph(atom("mention", "{\"text\":\"- m\"}")),
                     paragraph(atom("emoji", "{\"text\":\"1. e\"}")),
                     paragraph(
-                        text("a"),
-                        atom("hardBreak", "{}"),
-                        atom("placeholder", "{\"text\":\"> b\"}"))))
+                        text("a"), atom("hardBreak", "{}"), atom("mention", "{\"text\":\"> b\"}"))))
             .requireSuccess()
             .body()
             .lines()
@@ -587,7 +584,6 @@ class InlineMarkdownOracleTests {
 
     assertThat(markdown)
         .contains("| # t ")
-        .contains("| # p ")
         .contains("| - m ")
         .contains("| 1. e ")
         .contains("| a<br>> b ")
@@ -598,7 +594,7 @@ class InlineMarkdownOracleTests {
                         .convert(
                             tableOf(
                                 paragraph(text("# t")),
-                                paragraph(atom("placeholder", "{\"text\":\"# p\"}"))))
+                                paragraph(atom("mention", "{\"text\":\"# p\"}"))))
                         .body())
                 .select("th")
                 .eachText())
@@ -630,7 +626,7 @@ class InlineMarkdownOracleTests {
                             node(
                                 "tableCell",
                                 "{}",
-                                paragraph(atom("placeholder", "{\"text\":\"# p\"}")))))))
+                                paragraph(atom("mention", "{\"text\":\"# p\"}")))))))
             .requireSuccess()
             .body();
 

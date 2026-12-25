@@ -116,11 +116,9 @@ class CommonMarkOracleTests {
   }
 
   @Test
-  void placeholder_with_link_and_emphasis_metacharacters_stays_inert_text() {
+  void mention_with_link_and_emphasis_metacharacters_stays_inert_text() {
     var adf =
-        doc(
-            paragraph(
-                text("Owner: "), atom("placeholder", "{\"text\":\"[label](http://evil) *x*\"}")));
+        doc(paragraph(text("Owner: "), atom("mention", "{\"text\":\"[label](http://evil) *x*\"}")));
 
     var document = document(adf);
 
@@ -130,15 +128,15 @@ class CommonMarkOracleTests {
   }
 
   @Test
-  void placeholder_as_first_inline_starting_with_hash_does_not_become_a_heading() {
-    // A placeholder is a block's first inline; its "# ..." text must stay a paragraph.
-    var adf = spec("inline/placeholder-leading-hash");
+  void emoji_as_first_inline_starting_with_hash_does_not_become_a_heading() {
+    // An emoji is a block's first inline; its "# ..." text must stay a paragraph.
+    var adf = spec("inline/emoji-leading-hash");
 
     var document = document(adf);
 
     assertThat(document.select("h1, h2, h3, h4, h5, h6")).isEmpty();
     assertThat(document.select("p")).hasSize(1);
-    assertThat(document.selectFirst("p").text()).isEqualTo("# fill in the title");
+    assertThat(document.selectFirst("p").text()).isEqualTo("# in a circle");
   }
 
   @Test
@@ -165,9 +163,9 @@ class CommonMarkOracleTests {
   }
 
   @Test
-  void status_then_placeholder_with_leading_paren_does_not_inject_a_link() {
-    // "[Done]" (status) glued to "(see ref)" (placeholder) must not parse into an inline link.
-    var adf = spec("inline/status-then-placeholder-paren");
+  void status_then_mention_with_leading_paren_does_not_inject_a_link() {
+    // "[Done]" (status) glued to "(see ref)" (mention) must not parse into an inline link.
+    var adf = spec("inline/status-then-mention-paren");
 
     var document = document(adf);
 
