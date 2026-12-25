@@ -14,7 +14,7 @@ public sealed interface ContentMetadata permits ContentMetadataRecord {
     return ContentMetadataRecord.EMPTY;
   }
 
-  /// Distinct node ids of the Confluence pages that links and cards point to.
+  /// Distinct node ids of the Confluence pages and folders that links and cards point to.
   List<String> pages();
 
   /// Distinct URLs of the other links and cards, and of external media.
