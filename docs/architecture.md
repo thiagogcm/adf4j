@@ -327,6 +327,7 @@ The library targets JDK 25 and uses:
 | `localId`s derived per node in `doc` | Rebuilt documents write the same JSON, and an item's id ignores its state and other items. A hash of the whole document would change every id on any edit. | `doc` and `append` rebuild the tree, editing an item changes its id, and a list's id depends on its position. |
 | `withX` methods on records for optional attributes | Immutable, discoverable, and consistent with `DocumentContext` and `AttachmentEntry`. | Only common attributes have one; the rest go through `Attributes.with`. |
 | One analysis walk with two collectors | Metadata and outline share traversal cost. | The collectors must stay independent, and the walker must track what the renderer renders. |
+| `JsText` copies text between JavaScript and WASM | GraalVM's own conversions took almost half of the time of a conversion. | It calls exports that GraalVM does not document, so a new version can break it. The npm package tests catch that. |
 | List separation reads rendered Markdown | It sees through transparent containers and macros that expand to lists. | It depends on the output's line shape, not the AST. |
 | Diagnostics as data | Callers can inspect quality without catching exceptions. | Callers must check `hasWarnings()` or severity. |
 | Guarded resolver callbacks | I/O and environment state stay in the host application. | Callers must implement resolvers for real URLs and page trees. |

@@ -22,9 +22,13 @@ public final class WasmBridge {
   public static void main(String[] args) throws IOException {
     var version = version();
     installApi(
-        (json, config) -> JSString.of(run(json.asString(), config.asString(), false)),
-        (json, config) -> JSString.of(run(json.asString(), config.asString(), true)),
+        (json, config) -> run(json, config, false),
+        (json, config) -> run(json, config, true),
         () -> JSString.of(version));
+  }
+
+  private static JSString run(JSString json, JSString config, boolean analyze) {
+    return JsText.toJavaScript(run(JsText.toJava(json), JsText.toJava(config), analyze));
   }
 
   private static String run(String json, String config, boolean analyze) {
