@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.metadata.PageTreeMacro;
 import dev.nthings.adf4j.metadata.PageTreeReference;
+import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.options.PageLinkResolver;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.PageTreeResolver;
@@ -29,7 +30,8 @@ class PageTreeResolverOptionsTests {
               "children",
               "{\"page\":{\"value\":\"Guides\"},\"depth\":{\"value\":\"2\"}}"));
 
-  private static final PageLinkResolver PAGES = link -> "pages/" + link.pageId() + ".md";
+  private static final PageLinkResolver PAGES =
+      link -> PageLink.of("pages/" + link.pageId() + ".md");
 
   private static String expand(String adf, PageLinkResolver links, PageTreeEntry... entries) {
     return AdfToMarkdown.builder()
@@ -89,7 +91,7 @@ class PageTreeResolverOptionsTests {
     assertThat(
             expand(
                 PAGETREE,
-                link -> "javascript:alert(1)",
+                link -> PageLink.of("javascript:alert(1)"),
                 PageTreeEntry.of(0, "A & B").withPageId("111")))
         .isEqualTo("- [A \\& B](javascript%3Aalert(1))");
   }

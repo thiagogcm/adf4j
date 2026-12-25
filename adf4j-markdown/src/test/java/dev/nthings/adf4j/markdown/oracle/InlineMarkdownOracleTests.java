@@ -16,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.markdown.TableFallback;
+import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.ArrayList;
 import java.util.List;
@@ -418,7 +419,7 @@ class InlineMarkdownOracleTests {
                     r.pageLinks(
                         request -> {
                           calls.add(request.pageId());
-                          return "https://page/" + request.pageId();
+                          return PageLink.of("https://page/" + request.pageId());
                         }))
             .build();
 
@@ -438,7 +439,7 @@ class InlineMarkdownOracleTests {
                     r.pageLinks(
                         request -> {
                           calls.add(request.pageId());
-                          return "https://page/" + request.pageId();
+                          return PageLink.of("https://page/" + request.pageId());
                         }))
             .build();
     var page = "https://x.atlassian.net/wiki/spaces/S/pages/123/T";

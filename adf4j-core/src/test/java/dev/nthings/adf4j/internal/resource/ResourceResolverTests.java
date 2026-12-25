@@ -8,6 +8,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import dev.nthings.adf4j.ast.Adf;
 import dev.nthings.adf4j.ast.AdfMedia;
 import dev.nthings.adf4j.ast.Attributes;
+import dev.nthings.adf4j.ast.InlineCard;
 import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
@@ -15,6 +16,7 @@ import dev.nthings.adf4j.metadata.PageTreeMacro;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.FileRequest;
+import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.UnresolvedResource;
@@ -153,33 +155,64 @@ class ResourceResolverTests {
   }
 
   @Test
-  void page_href_rewrites_page_links_and_keeps_other_urls() {
+  void a_page_hook_answers_for_the_url_and_the_title_of_a_card() {
     var resolver =
-        resolver(ResourceResolvers.none().withPageLinkResolver(link -> "pages/" + link.pageId()));
+        resolver(
+            ResourceResolvers.none()
+                .withPageLinkResolver(
+                    link -> PageLink.of("pages/" + link.pageId()).withTitle("Runbook")));
+    var page = Adf.inlineCard(PAGE_URL);
+    var external = Adf.inlineCard("https://example.com/docs");
 
     assertThat(resolver.linkedPageId(PAGE_URL, Attributes.empty())).isEqualTo("12345");
-    assertThat(resolver.pageHref(PAGE_URL, Attributes.empty(), PATH)).isEqualTo("pages/12345");
-    assertThat(resolver.pageHref("https://example.com/docs", Attributes.empty(), PATH))
-        .isEqualTo("https://example.com/docs");
+    assertThat(resolver.pageUrl("12345", PAGE_URL, PATH)).isEqualTo("pages/12345");
+    assertThat(resolver.cardUrl(page, PATH)).isEqualTo("pages/12345");
+    assertThat(resolver.cardTitle(page, PATH)).isEqualTo("Runbook");
+    assertThat(resolver.cardUrl(external, PATH)).isEqualTo("https://example.com/docs");
+    assertThat(resolver.cardTitle(external, PATH)).isNull();
+  }
+
+  private static final List<Arguments> page_hooks_without_an_answer =
+      List.of(
+          argumentSet("absent", ResourceResolvers.none()),
+          argumentSet("null", ResourceResolvers.none().withPageLinkResolver(link -> null)),
+          argumentSet(
+              "blank",
+              ResourceResolvers.none()
+                  .withPageLinkResolver(link -> PageLink.of(" ").withTitle(" "))));
+
+  @ParameterizedTest(name = "{argumentSetName}")
+  @FieldSource("page_hooks_without_an_answer")
+  void a_card_keeps_its_own_url_and_title_without_an_answer(ResourceResolvers hooks) {
+    var resolver = resolver(hooks);
+    var card = Adf.inlineCard(PAGE_URL);
+    var titled =
+        new InlineCard(card.attrs().with("data", Map.of("name", "Its own title")), List.of());
+
+    assertThat(resolver.pageUrl("12345", PAGE_URL, PATH)).isNull();
+    assertThat(resolver.cardUrl(card, PATH)).isEqualTo(PAGE_URL);
+    assertThat(resolver.cardTitle(card, PATH)).isNull();
+    assertThat(resolver.cardTitle(titled, PATH)).isEqualTo("Its own title");
   }
 
   @Test
-  void page_href_keeps_the_original_when_the_resolver_is_absent_or_declines() {
-    var absent = resolver(ResourceResolvers.none());
-    var declining = resolver(ResourceResolvers.none().withPageLinkResolver(link -> null));
+  void a_card_asks_the_page_hook_once_even_when_it_fails() {
+    var resolver = resolver(ResourceResolvers.none().withPageLinkResolver(link -> fail()));
+    var card = Adf.inlineCard(PAGE_URL);
 
-    assertThat(absent.linkedPageId(PAGE_URL, Attributes.empty())).isNull();
-    assertThat(absent.pageHref(PAGE_URL, Attributes.empty(), PATH)).isEqualTo(PAGE_URL);
-    assertThat(declining.pageHref(PAGE_URL, Attributes.empty(), PATH)).isEqualTo(PAGE_URL);
+    assertThat(resolver.cardTitle(card, PATH)).isNull();
+    assertThat(resolver.cardUrl(card, PATH)).isEqualTo(PAGE_URL);
+    assertThat(failures).hasSize(1);
   }
 
   @Test
   void a_blank_or_absent_page_id_does_not_call_the_page_hook() {
-    var resolver = resolver(ResourceResolvers.none().withPageLinkResolver(link -> "called"));
+    var resolver = resolver(ResourceResolvers.none().withPageLinkResolver(link -> fail()));
 
-    assertThat(resolver.pageLink(null, null, PATH)).isNull();
-    assertThat(resolver.pageLink("  ", null, PATH)).isNull();
-    assertThat(resolver.pageLink("", null, PATH)).isNull();
+    assertThat(resolver.pageUrl(null, null, PATH)).isNull();
+    assertThat(resolver.pageUrl("  ", null, PATH)).isNull();
+    assertThat(resolver.pageUrl("", null, PATH)).isNull();
+    assertThat(failures).isEmpty();
   }
 
   @Test
@@ -234,7 +267,7 @@ class ResourceResolverTests {
               "PageLinkResolver",
               "PageLinkResolver",
               ResourceResolvers.none().withPageLinkResolver(request -> fail()),
-              lookup(resolver -> resolver.pageLink("12345", null, PATH))),
+              lookup(resolver -> resolver.pageUrl("12345", null, PATH))),
           argumentSet(
               "PageTreeResolver",
               "PageTreeResolver",

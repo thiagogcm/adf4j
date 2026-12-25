@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
 ///     AdfToMarkdown.builder()
 ///         .unknownNodes(UnknownNodePolicy.SKIP)
 ///         .markdown(m -> m.tableFallback(TableFallback.HTML).htmlVisualMarks(true))
-///         .resolvers(r -> r.pageLinks(link -> "pages/" + link.pageId() + ".md"))
+///         .resolvers(r -> r.pageLinks(link -> PageLink.of("pages/" + link.pageId() + ".md")))
 ///         .build();
 /// var result = converter.convert(json, DocumentContext.of(title, attachments));
 /// ```
@@ -234,7 +234,7 @@ public final class AdfToMarkdown {
       return this;
     }
 
-    /// Where links to other pages go.
+    /// Where links to other pages go, and what those pages are called.
     public Resolvers pageLinks(@Nullable PageLinkResolver resolver) {
       resources = resources.withPageLinkResolver(resolver);
       return this;

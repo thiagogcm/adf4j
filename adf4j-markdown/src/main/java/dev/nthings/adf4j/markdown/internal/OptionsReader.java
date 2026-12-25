@@ -80,7 +80,7 @@ public final class OptionsReader {
     var object = value.object("files", "pageLinks", "pageTrees", "excerpts", "extensions");
     return new ConfiguredResolvers(
         object.read("files", defaults.files(), OptionsReader::files),
-        object.read("pageLinks", defaults.pageLinks(), pages -> urls(pages, "pageId")),
+        object.read("pageLinks", defaults.pageLinks(), OptionsReader::pageLinks),
         object.read(
             "pageTrees", defaults.pageTrees(), list -> list.elements(OptionsReader::pageTree)),
         object.read("excerpts", defaults.excerpts(), list -> list.elements(OptionsReader::excerpt)),
@@ -99,8 +99,18 @@ public final class OptionsReader {
             attachments -> urls(attachments, "fileId", "title")));
   }
 
+  private static ConfiguredResolvers.PageLinks pageLinks(OptionValue value) {
+    var object = value.object("urls", "template", "titles");
+    return new ConfiguredResolvers.PageLinks(
+        lookup(object, "pageId"),
+        object.read("titles", Map.of(), titles -> titles.entries(OptionValue::string)));
+  }
+
   private static UrlLookup urls(OptionValue value, String... placeholders) {
-    var object = value.object("urls", "template");
+    return lookup(value.object("urls", "template"), placeholders);
+  }
+
+  private static UrlLookup lookup(OptionValue object, String... placeholders) {
     return new UrlLookup(
         object.read("urls", Map.of(), urls -> urls.entries(OptionValue::string)),
         object.read("template", null, template -> template.template(placeholders)));

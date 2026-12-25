@@ -124,7 +124,7 @@ class ConversionOptionsTests {
               "$schema": null, "unknownNodes": null, "markdown": null,
               "resolvers": {
                 "files": {"media": {"urls": null, "template": null}, "attachments": null},
-                "pageLinks": {"urls": {"1": null}},
+                "pageLinks": {"urls": {"1": null}, "titles": {"1": null}},
                 "pageTrees": null, "excerpts": null, "extensions": null
               },
               "context": {"title": null, "attachments": null}
@@ -163,6 +163,8 @@ class ConversionOptionsTests {
           {"resolvers":{"pageLinks":{"template":"p/{}"}}} | /resolvers/pageLinks/template | resolvers.pageLinks.template has the unknown placeholder {}; allowed: {pageId}
           {"resolvers":{"pageLinks":{"urls":[]}}}  | /resolvers/pageLinks/urls    | resolvers.pageLinks.urls must be an object
           {"resolvers":{"pageLinks":{"urls":{"1":2}}}} | /resolvers/pageLinks/urls/1 | resolvers.pageLinks.urls.1 must be a string
+          {"resolvers":{"pageLinks":{"titles":{"1":2}}}} | /resolvers/pageLinks/titles/1 | resolvers.pageLinks.titles.1 must be a string
+          {"resolvers":{"files":{"media":{"titles":{}}}}} | /resolvers/files/media/titles | unknown key resolvers.files.media.titles
           {"resolvers":{"pageTrees":{}}}           | /resolvers/pageTrees         | resolvers.pageTrees must be an array
           {"resolvers":{"pageTrees":[{"macro":"pagetree"}]}} | /resolvers/pageTrees/0/macro | resolvers.pageTrees[0].macro must be one of PAGETREE, CHILDREN
           {"resolvers":{"pageTrees":[{"macro":"CHILDREN"}]}} | /resolvers/pageTrees/0/entries | resolvers.pageTrees[0].entries is required

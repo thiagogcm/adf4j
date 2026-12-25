@@ -134,6 +134,20 @@ class ConfiguredResolversTests {
         .isEqualTo("[plan](" + expected + ")");
   }
 
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "{\"titles\":{\"123\":\"The plan\"}} | [The plan](https://x.atlassian.net/wiki/spaces/S/pages/123)",
+        "{\"template\":\"{pageId}.md\",\"titles\":{\"123\":\"The plan\"}} | [The plan](123.md)",
+        "{\"template\":\"{pageId}.md\",\"titles\":{\"123\":\" \",\"9\":\"Other\"}} | [https://x.atlassian.net/wiki/spaces/S/pages/123](123.md)"
+      })
+  void a_page_title_labels_a_smart_card(String pageLinks, String expected) {
+    var card = atom("blockCard", "{\"url\":\"https://x.atlassian.net/wiki/spaces/S/pages/123\"}");
+
+    assertThat(convert("{\"pageLinks\":" + pageLinks + "}", doc(card)).body()).isEqualTo(expected);
+  }
+
   @Test
   void page_trees_answer_for_one_macro_and_one_root() {
     var document =

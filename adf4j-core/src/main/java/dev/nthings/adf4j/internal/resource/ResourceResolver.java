@@ -1,6 +1,7 @@
 package dev.nthings.adf4j.internal.resource;
 
 import dev.nthings.adf4j.ast.AdfBlock;
+import dev.nthings.adf4j.ast.AdfCard;
 import dev.nthings.adf4j.ast.AdfMedia;
 import dev.nthings.adf4j.ast.Attributes;
 import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
@@ -12,6 +13,7 @@ import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeReference;
 import dev.nthings.adf4j.options.AttachmentEntry;
+import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -25,8 +27,8 @@ import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /// Caller-owned destinations, page hierarchies, and AST excerpts, with no output formatting.
-/// A `null` answer leaves the fallback to the renderer. One instance per render: it memoizes
-/// excerpt answers and tracks excerpts being expanded.
+/// A `null` answer leaves the fallback to the renderer. One instance per render: it memoizes the
+/// answers for excerpts and cards, and tracks excerpts being expanded.
 public final class ResourceResolver {
   private static final int MAX_EXCERPT_DEPTH = 8;
 
@@ -40,6 +42,7 @@ public final class ResourceResolver {
   private final CallbackTracker callbacks;
   private final Map<ExcerptIncludeReference, Optional<ExcerptDefinition>> excerpts =
       new HashMap<>();
+  private final Map<Requests.PageLink, Optional<PageLink>> cardLinks = new HashMap<>();
   private final Set<ExcerptKey> expanding = new HashSet<>();
   private int nestedExcerpts;
 
@@ -48,27 +51,56 @@ public final class ResourceResolver {
     this.callbacks = Objects.requireNonNull(callbacks, "callbacks");
   }
 
-  /// Resolved destination for an internal page href; the original href if there is no
-  /// `PageLinkResolver`, it is not a page reference, or the resolver declines.
-  public String pageHref(String href, Attributes attrs, String path) {
-    var resolved = pageLink(linkedPageId(href, attrs), href, path);
-    return resolved == null ? href : resolved;
-  }
-
-  /// Page node id {@link #pageHref} looks up, or `null`. Calls no hook; safe for comparing links.
+  /// Page node id to look up for a link, or `null`. Calls no hook; safe for comparing links.
   public @Nullable String linkedPageId(String href, Attributes attrs) {
     return hooks.pageLinkResolver() == null ? null : ConfluenceSupport.pageNodeId(href, attrs);
   }
 
   /// Resolver destination for a page node id, which the document links with `href` if it has one;
   /// `null` when absent or declined.
-  public @Nullable String pageLink(@Nullable String pageId, @Nullable String href, String path) {
-    var resolver = hooks.pageLinkResolver();
-    if (resolver == null || pageId == null || pageId.isBlank()) {
+  public @Nullable String pageUrl(@Nullable String pageId, @Nullable String href, String path) {
+    if (pageId == null || pageId.isBlank()) {
       return null;
     }
-    var request = new Requests.PageLink(pageId, href, path);
-    return nonBlank("PageLinkResolver", path, () -> resolver.resolve(request));
+    var link = pageLink(new Requests.PageLink(pageId, href, path));
+    return link == null ? null : link.url();
+  }
+
+  /// Where `card` leads: the resolver destination of its page, else its own URL. `null` for a card
+  /// without one.
+  public @Nullable String cardUrl(AdfCard card, String path) {
+    var link = cardLink(card, path);
+    return Strings.firstNonBlank(link == null ? null : link.url(), card.url());
+  }
+
+  /// What `card` is called: the resolver title of its page, else its own. `null` when neither has
+  /// one.
+  public @Nullable String cardTitle(AdfCard card, String path) {
+    var link = cardLink(card, path);
+    return Strings.firstNonBlank(link == null ? null : link.title(), card.title());
+  }
+
+  // Asked once: the outline needs the titles of the cards in headings before the renderer does.
+  private @Nullable PageLink cardLink(AdfCard card, String path) {
+    var url = card.url();
+    var pageId = url == null ? null : linkedPageId(url, card.attrs());
+    if (pageId == null) {
+      return null;
+    }
+    var request = new Requests.PageLink(pageId, url, path);
+    var answer = cardLinks.get(request);
+    if (answer == null) {
+      answer = Optional.ofNullable(pageLink(request));
+      cardLinks.put(request, answer);
+    }
+    return answer.orElse(null);
+  }
+
+  private @Nullable PageLink pageLink(Requests.PageLink request) {
+    var resolver = hooks.pageLinkResolver();
+    return resolver == null
+        ? null
+        : callbacks.call("PageLinkResolver", request.path(), () -> resolver.resolve(request));
   }
 
   /// Page hierarchy entries, or `null` when absent or declined. An empty list is a resolved,

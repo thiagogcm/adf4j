@@ -18,6 +18,7 @@ import dev.nthings.adf4j.markdown.testing.TestResources;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.DocumentContext;
+import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.OperationResult;
@@ -107,7 +108,9 @@ class ConversionGoldenTests {
                                     : "https://media.example/")
                                 + request.fileId())
                     .pageLinks(
-                        request -> "https://page.example/" + request.pageId() + request.fragment())
+                        request ->
+                            PageLink.of(
+                                "https://page.example/" + request.pageId() + request.fragment()))
                     .pageTrees(request -> List.of(PageTreeEntry.of(0, "Child").withPageId("1")))
                     .excerpts(
                         request ->

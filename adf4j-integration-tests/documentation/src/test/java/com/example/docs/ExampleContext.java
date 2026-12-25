@@ -7,6 +7,7 @@ import dev.nthings.adf4j.markdown.MarkdownResult;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.options.AttachmentEntry;
+import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.result.ParseResult;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +40,8 @@ public abstract class ExampleContext {
   protected final String title = "Report";
   protected final List<AttachmentEntry> attachments = List.of(AttachmentEntry.of("file-123"));
   protected final List<AttachmentEntry> pageAttachments = attachments;
-  protected final Map<String, String> pageUrls = Map.of("98765", "onboarding.md");
+  protected final Map<String, PageLink> pageLinks =
+      Map.of("98765", PageLink.of("onboarding.md").withTitle("Onboarding"));
   protected final List<Page> pages = List.of(new Page(title, attachments, adfJson));
   protected final List<Person> people = List.of(new Person("Ana", "Author"));
 
