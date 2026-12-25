@@ -161,7 +161,7 @@ final class BlockRenderer {
       return HtmlFragments.anchor(anchor);
     }
     if (anchor == null) {
-      anchor = tocAnchor(context);
+      anchor = generatedAnchor(context);
     }
 
     var level = AdfText.clampHeadingLevel(heading.level());
@@ -181,11 +181,14 @@ final class BlockRenderer {
   }
 
   /// The generated anchor of a heading that a toc macro covers, so toc links do not depend on the
-  /// slugger of whatever displays the Markdown. The outline has no heading of an included excerpt.
-  private static @Nullable String tocAnchor(RenderContext context) {
+  /// slugger of whatever displays the Markdown, or of one that the slugger would name otherwise.
+  /// The outline has no heading of an included excerpt.
+  private static @Nullable String generatedAnchor(RenderContext context) {
     var outline = context.session().headingOutline();
     var heading = outline.headingAt(context.pointer());
-    return heading != null && outline.isTocReferenced(heading) ? heading.anchor() : null;
+    return heading != null && (outline.isTocReferenced(heading) || outline.isRenamed(heading))
+        ? heading.anchor()
+        : null;
   }
 
   /// The heading, and the whole blocks that an excerpt in it holds, which a heading cannot.

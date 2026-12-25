@@ -11,19 +11,22 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /// Backend-neutral heading facts: the headings by JSON Pointer, in document order, the levels that
-/// each toc macro covers, and the ids of the `anchor` macros. Markdown anchor injection is a render
+/// each toc macro covers, the ids of the `anchor` macros, and the generated anchors that are not
+/// the slug that the heading has in its document alone. Markdown anchor injection is a render
 /// policy and is not part of this model.
 public record HeadingOutline(
     Map<String, OutlineHeading> headingsByPath,
     List<TocLevelRange> tocRanges,
     Set<String> explicitAnchors,
-    Map<String, String> anchorsByLegacyId) {
+    Map<String, String> anchorsByLegacyId,
+    Set<String> renamedAnchors) {
 
   public HeadingOutline {
     headingsByPath = OrderedMaps.copy(headingsByPath);
     tocRanges = List.copyOf(tocRanges);
     explicitAnchors = Set.copyOf(explicitAnchors);
     anchorsByLegacyId = Map.copyOf(anchorsByLegacyId);
+    renamedAnchors = Set.copyOf(renamedAnchors);
   }
 
   public List<OutlineHeading> headings() {
@@ -107,6 +110,11 @@ public record HeadingOutline(
         .map(Character::toLowerCase)
         .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
         .toString();
+  }
+
+  /// Whether the anchor of `heading` differs from its slug, so that only an explicit anchor has it.
+  public boolean isRenamed(OutlineHeading heading) {
+    return renamedAnchors.contains(heading.anchor());
   }
 
   /// Whether a toc macro covers `heading`.
