@@ -9,10 +9,12 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Set up GraalVM JDK 25
+    # The latest innovation release. `java-version: "25"` installs the 25.0 updates, whose WASM
+    # images lack exports that `JsText` calls.
+    - name: Set up the latest GraalVM 25
       uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
       with:
-        java-version: "25"
+        version: "25i-latest"
         distribution: "graalvm"
         github-token: ${{ github.token }}
         cache: "maven"

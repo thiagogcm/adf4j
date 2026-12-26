@@ -8,10 +8,10 @@ GraalVM's wasm backend has **no stdin and only an in-memory filesystem**, so the
 
 ## Building
 
-This module is **excluded from the default reactor** and only builds under the `-Pwasm` profile, which requires an **Oracle GraalVM JDK 25** (for the `svm-wasm` tool and the `org.graalvm.webimage.api` system module) and `wasm-as` from **Binaryen ≥ 119** on the `PATH`.
+This module is **excluded from the default reactor** and only builds under the `-Pwasm` profile, which requires the **latest Oracle GraalVM 25** innovation release (for the `svm-wasm` tool and the `org.graalvm.webimage.api` system module) and `wasm-as` from **Binaryen ≥ 119** on the `PATH`. CI uses the same release. An image built with a 25.0 update compiles, but every conversion in it fails.
 
 ```bash
-# JAVA_HOME must point at an Oracle GraalVM JDK 25
+# JAVA_HOME must point at the latest Oracle GraalVM 25, such as 25.6
 ./mvnw -Pwasm -pl adf4j-wasm -am package -DskipTests
 ```
 
@@ -19,7 +19,7 @@ Outputs:
 
 ```bash
 target/adf4j-wasm.js        # generated JS runtime
-target/adf4j-wasm.js.wasm   # the compiled module (~4 MB)
+target/adf4j-wasm.js.wasm   # the compiled module (~9 MB)
 ```
 
 ## Using it from JavaScript
