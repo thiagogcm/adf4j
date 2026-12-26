@@ -30,8 +30,8 @@ public final class WasmBridge {
   private static final Prepared DEFAULT_PREPARED =
       new Prepared(AdfToMarkdown.create(), DocumentContext.empty(), null);
 
-  private static @Nullable String cachedConfigJson;
-  private static @Nullable Prepared cachedPrepared;
+  private static String cachedConfigJson = "";
+  private static Prepared cachedPrepared = DEFAULT_PREPARED;
 
   private record Prepared(
       @Nullable AdfToMarkdown converter,
@@ -93,7 +93,7 @@ public final class WasmBridge {
   }
 
   private static Prepared prepareCached(String config) {
-    if (config.equals(cachedConfigJson) && cachedPrepared != null) {
+    if (config.equals(cachedConfigJson)) {
       return cachedPrepared;
     }
     var prepared = prepare(config);

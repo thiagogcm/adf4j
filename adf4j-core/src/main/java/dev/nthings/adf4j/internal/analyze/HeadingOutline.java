@@ -1,6 +1,5 @@
 package dev.nthings.adf4j.internal.analyze;
 
-import dev.nthings.adf4j.internal.OrderedMaps;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.metadata.OutlineHeading;
 import java.net.URLDecoder;
@@ -35,11 +34,11 @@ public final class HeadingOutline {
       Set<String> explicitAnchors,
       Map<String, String> anchorsByLegacyId,
       Set<String> renamedAnchors) {
-    this.headingsByPath = OrderedMaps.copy(headingsByPath);
-    this.tocRanges = List.copyOf(tocRanges);
-    this.explicitAnchors = Set.copyOf(explicitAnchors);
-    this.anchorsByLegacyId = Map.copyOf(anchorsByLegacyId);
-    this.renamedAnchors = Set.copyOf(renamedAnchors);
+    this.headingsByPath = headingsByPath;
+    this.tocRanges = tocRanges;
+    this.explicitAnchors = explicitAnchors;
+    this.anchorsByLegacyId = anchorsByLegacyId;
+    this.renamedAnchors = renamedAnchors;
   }
 
   /// The outline of a document without content.

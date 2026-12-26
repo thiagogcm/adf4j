@@ -20,10 +20,6 @@ public final class Results {
       implements ParseResult {
     public Parsed {
       diagnostics = List.copyOf(diagnostics);
-      var failed = diagnostics.stream().anyMatch(d -> d.severity() == Diagnostic.Severity.ERROR);
-      if (failed == (document != null)) {
-        throw new IllegalStateException("A parse yields either a document or an error");
-      }
     }
   }
 

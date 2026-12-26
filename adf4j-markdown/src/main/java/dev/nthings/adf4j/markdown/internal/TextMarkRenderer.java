@@ -194,8 +194,11 @@ final class TextMarkRenderer {
 
   private static @Nullable LinkTarget linkTarget(List<AdfMark> marks, RenderSession session) {
     var link = AdfText.effectiveLink(marks);
-    var href = link == null ? null : link.href();
-    if (link == null || href == null || href.isBlank()) {
+    if (link == null) {
+      return null;
+    }
+    var href = Strings.firstNonBlank(link.href());
+    if (href == null) {
       return null;
     }
     return new LinkTarget(

@@ -220,6 +220,23 @@ class AdfHeadingCollectorTests {
   }
 
   @Test
+  void heading_text_names_people_links_and_macros_by_their_label() {
+    var person = "{\"type\": \"mention\", \"attrs\": {\"id\": \"user-1\", \"text\": \"@Ana\"}}";
+    var issue =
+        "{\"type\": \"inlineCard\", \"attrs\": {\"url\": \"https://example.com/browse/DOC-1\"}}";
+
+    assertThat(headingText("Owner: ", person).text()).isEqualTo("Owner: @Ana");
+    assertThat(headingText("Fixes ", issue).text())
+        .isEqualTo("Fixes https://example.com/browse/DOC-1");
+    assertThat(headingText("See ", macro("viewpdf", "name", "guide.pdf")).text())
+        .isEqualTo("See PDF: guide.pdf");
+    assertThat(headingText("About ", macro("excerpt-include", "", "Notices")).text())
+        .isEqualTo("About [Excerpt include: Notices]");
+    assertThat(headingText("Open ", macro("jira", "key", "DOC-1")).text())
+        .isEqualTo("Open [Extension: com.atlassian.confluence.macro.core/jira]");
+  }
+
+  @Test
   void an_editor_hint_is_not_part_of_the_heading_text() {
     var hint = "{\"type\": \"placeholder\", \"attrs\": {\"text\": \"Add a date\"}}";
 
@@ -246,6 +263,19 @@ class AdfHeadingCollectorTests {
   private static String bold(String text) {
     return "{\"type\": \"text\", \"text\": \"%s\", \"marks\": [{\"type\": \"strong\"}]}"
         .formatted(text);
+  }
+
+  private static String macro(String key, String parameter, String value) {
+    return """
+        {
+          "type": "inlineExtension",
+          "attrs": {
+            "extensionType": "com.atlassian.confluence.macro.core",
+            "extensionKey": "%s",
+            "parameters": {"macroParams": {"%s": {"value": "%s"}}}
+          }
+        }"""
+        .formatted(key, parameter, value);
   }
 
   private static String headingDocument(String... inlines) {
@@ -280,16 +310,7 @@ class AdfHeadingCollectorTests {
 
   private static final String HARD_BREAK = "{\"type\": \"hardBreak\"}";
 
-  private static final String ANCHOR_MACRO =
-      """
-      {
-        "type": "inlineExtension",
-        "attrs": {
-          "extensionType": "com.atlassian.confluence.macro.core",
-          "extensionKey": "anchor",
-          "parameters": {"macroParams": {"": {"value": "here"}}}
-        }
-      }""";
+  private static final String ANCHOR_MACRO = macro("anchor", "", "here");
 
   private static final String TOC_WITH_HEADINGS =
       """

@@ -9,7 +9,6 @@ import dev.nthings.adf4j.result.Diagnostic.Severity;
 import dev.nthings.adf4j.result.ParseResult;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
@@ -64,7 +63,7 @@ public final class AdfParsingService {
   /// Reads the JSON object of one node or mark. Throws IllegalArgumentException for anything else.
   static Map<String, @Nullable Object> element(String json) {
     try {
-      if (JsonReader.read(Objects.requireNonNull(json, "rawJson")) instanceof Map<?, ?> object) {
+      if (JsonReader.read(json) instanceof Map<?, ?> object) {
         return AdfAstParser.members(object);
       }
       throw new IllegalArgumentException("Not a JSON object");

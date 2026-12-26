@@ -111,8 +111,11 @@ public final class AttachmentReferences {
 
   public static @Nullable String inferMediaType(@Nullable String fileNameOrUrl) {
     var name = fileName(fileNameOrUrl);
-    var dot = name == null ? -1 : name.lastIndexOf('.');
-    return name == null || dot < 0
+    if (name == null) {
+      return null;
+    }
+    var dot = name.lastIndexOf('.');
+    return dot < 0
         ? null
         : MEDIA_TYPES_BY_EXTENSION.get(name.substring(dot + 1).toLowerCase(Locale.ROOT));
   }

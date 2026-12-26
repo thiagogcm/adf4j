@@ -13,7 +13,7 @@ import java.util.OptionalInt;
 public record PageTreeReference(PageTreeMacro macro, Map<String, String> parameters) {
 
   public PageTreeReference {
-    parameters = parameters == null ? Map.of() : OrderedMaps.copy(parameters);
+    parameters = OrderedMaps.copy(parameters);
   }
 
   /// The page whose descendants the macro lists. It is a title, which can start with the key of its

@@ -1,6 +1,8 @@
 package dev.nthings.adf4j.cli;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.Objects;
 import java.util.Properties;
 import org.aesh.command.Command;
 import org.aesh.command.CommandDefinition;
@@ -16,7 +18,6 @@ import org.aesh.command.option.Option;
     groupCommands = {ConvertCommand.class, AnalyzeCommand.class, ValidateCommand.class})
 public class Adf4jCommand implements Command<CommandInvocation> {
 
-  private static final String UNKNOWN_VERSION = "unknown";
   private static final String VERSION_RESOURCE = "/dev/nthings/adf4j/cli/adf4j-cli.properties";
   private static final String VERSION_KEY = "version";
 
@@ -40,16 +41,12 @@ public class Adf4jCommand implements Command<CommandInvocation> {
   }
 
   private static String loadVersion() {
-    var stream = Adf4jCommand.class.getResourceAsStream(VERSION_RESOURCE);
-    if (stream == null) {
-      return UNKNOWN_VERSION;
-    }
-    try (stream) {
+    try (var stream = Adf4jCommand.class.getResourceAsStream(VERSION_RESOURCE)) {
       var properties = new Properties();
-      properties.load(stream);
-      return properties.getProperty(VERSION_KEY, UNKNOWN_VERSION);
+      properties.load(Objects.requireNonNull(stream));
+      return Objects.requireNonNull(properties.getProperty(VERSION_KEY));
     } catch (IOException failure) {
-      return UNKNOWN_VERSION;
+      throw new UncheckedIOException(failure);
     }
   }
 }

@@ -130,11 +130,11 @@ public final class RenderEvents {
   }
 
   public List<Diagnostic> diagnostics() {
-    return List.copyOf(diagnostics);
+    return diagnostics;
   }
 
   public List<UnresolvedResource> unresolved() {
-    return List.copyOf(unresolved);
+    return unresolved;
   }
 
   public CallbackTracker callbacks() {

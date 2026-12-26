@@ -36,13 +36,7 @@ final class InlineRenderer {
   /// Fast path for a single unmarked {@link Text} node: avoids `Run`, `InlineJoiner`, and
   /// `Located` allocations while preserving escaping and bare-URL protection.
   static String renderPlainText(String text, RenderContext context) {
-    if (text.isEmpty()) {
-      return "";
-    }
     var escaped = context.session().writer().text(text, context.atLineStart());
-    if (escaped.isBlank()) {
-      return "";
-    }
     var bareUrls = new ArrayList<Integer>();
     MarkdownText.appendBareUrlBreaks(escaped, 0, bareUrls);
     return MarkdownText.breakBareUrls(escaped, bareUrls);
@@ -139,7 +133,7 @@ final class InlineRenderer {
   }
 
   // Attribute text escapes like literal text.
-  private static InlineFragment literal(@Nullable String value, RenderContext context) {
+  private static InlineFragment literal(String value, RenderContext context) {
     return InlineFragment.of(context.session().writer().text(value, context.atLineStart()))
         .asLiteral();
   }
@@ -187,9 +181,6 @@ final class InlineRenderer {
       case SKIP, FAIL -> "";
       case PRESERVE_RAW -> {
         var rawJson = node.rawJson();
-        if (rawJson.isBlank()) {
-          yield "";
-        }
         yield node instanceof UnknownBlock
             ? MarkdownText.fencedCodeBlock(rawJson, "json")
             : MarkdownText.inlineCodeSpan(rawJson);

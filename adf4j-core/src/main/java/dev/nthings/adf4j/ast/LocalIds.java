@@ -97,7 +97,7 @@ final class LocalIds {
   }
 
   private AdfBlock identified(AdfBlock block) {
-    if (block.localId() != null || !requiresLocalId(block)) {
+    if (block.localId() != null) {
       return block;
     }
     return switch (block) {
@@ -109,7 +109,7 @@ final class LocalIds {
       case SyncBlock n -> new SyncBlock(id(n, n.type() + n.resourceId()), n.marks());
       case BodiedSyncBlock n ->
           new BodiedSyncBlock(id(n, n.type() + n.resourceId()), n.content(), n.marks());
-      default -> throw new IllegalStateException("No localId to generate for " + block.type());
+      default -> block;
     };
   }
 

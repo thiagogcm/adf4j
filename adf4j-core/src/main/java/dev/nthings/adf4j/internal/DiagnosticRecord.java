@@ -4,7 +4,6 @@ import dev.nthings.adf4j.internal.json.JsonException;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /// The only {@link Diagnostic}. Starts from {@link #of} and gains facts through the `with` methods.
@@ -18,10 +17,6 @@ public record DiagnosticRecord(
     implements Diagnostic {
 
   public DiagnosticRecord {
-    Objects.requireNonNull(code, "code");
-    Objects.requireNonNull(impact, "impact");
-    Objects.requireNonNull(path, "path");
-    Objects.requireNonNull(message, "message");
     details = OrderedMaps.copy(details);
   }
 

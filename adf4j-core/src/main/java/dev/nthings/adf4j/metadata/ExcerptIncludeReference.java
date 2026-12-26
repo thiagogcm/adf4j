@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
 public record ExcerptIncludeReference(String page, Map<String, String> parameters) {
 
   public ExcerptIncludeReference {
-    parameters = parameters == null ? Map.of() : OrderedMaps.copy(parameters);
+    parameters = OrderedMaps.copy(parameters);
   }
 
   /// The trimmed `name` parameter, or `null` for the unnamed excerpt.

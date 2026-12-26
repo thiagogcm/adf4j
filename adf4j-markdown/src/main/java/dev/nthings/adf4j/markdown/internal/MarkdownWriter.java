@@ -2,7 +2,6 @@ package dev.nthings.adf4j.markdown.internal;
 
 import dev.nthings.adf4j.internal.Strings;
 import java.util.regex.Pattern;
-import org.jspecify.annotations.Nullable;
 
 /// Writes literal text as Markdown that reads as that text, under one render's `escapeParentheses`.
 /// {@link MarkdownText} holds what no option changes.
@@ -20,12 +19,8 @@ record MarkdownWriter(boolean escapeParentheses) {
   /// Backslash-escapes CommonMark inline punctuation. Neutralises a leading block marker on the
   /// first line when `atLineStart`, and on every later line. An intra-word `_` stays literal:
   /// CommonMark never treats it as emphasis. Escapes `(`/`)` only when `escapeParentheses`, and
-  /// neutralises a leading "1)" regardless. Null is empty.
-  String text(@Nullable String value, boolean atLineStart) {
-    if (value == null || value.isEmpty()) {
-      return "";
-    }
-
+  /// neutralises a leading "1)" regardless.
+  String text(String value, boolean atLineStart) {
     var escaped = escapeInlinePunctuation(value);
     if (escaped.indexOf('\n') < 0 && escaped.indexOf('\r') < 0) {
       return atLineStart ? neutralizeLeadingBlock(escaped) : escaped;
@@ -48,9 +43,9 @@ record MarkdownWriter(boolean escapeParentheses) {
     return oneLine("[" + inner + "]");
   }
 
-  /// A Markdown inline link `[label](url)`; a null label is empty.
-  String link(@Nullable String label, String url) {
-    return "[" + (label == null ? "" : oneLine(label)) + MarkdownText.linkEnd(url, null);
+  /// A Markdown inline link `[label](url)`.
+  String link(String label, String url) {
+    return "[" + oneLine(label) + MarkdownText.linkEnd(url, null);
   }
 
   /// Image alt text.

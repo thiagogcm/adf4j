@@ -107,12 +107,9 @@ public record Attributes(Map<String, Object> values) {
     return value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE;
   }
 
-  // ASCII, parsed with `BigDecimal`. `Double.parseDouble` accepts `"NaN"` and `"Infinity"`.
-  // `BigDecimal` alone accepts other scripts' digits. Overflow (`1e400`) yields `fallback`.
+  // `Double.parseDouble` would accept `"NaN"` and `"Infinity"`. Overflow (`1e400`) yields
+  // `fallback`.
   private static double parsedDouble(String value, double fallback) {
-    if (!value.chars().allMatch(c -> c < 128)) {
-      return fallback;
-    }
     try {
       var parsed = new BigDecimal(value.strip()).doubleValue();
       return Double.isFinite(parsed) ? parsed : fallback;
@@ -121,10 +118,9 @@ public record Attributes(Map<String, Object> values) {
     }
   }
 
-  // ASCII digits only. `Integer.parseInt` accepts other scripts' digits.
   private static int parsedInt(String value, int fallback) {
     try {
-      return value.chars().allMatch(c -> c < 128) ? Integer.parseInt(value) : fallback;
+      return Integer.parseInt(value);
     } catch (NumberFormatException _) {
       return fallback;
     }

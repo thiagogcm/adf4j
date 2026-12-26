@@ -4,7 +4,6 @@ import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.ast.AdfExtension;
 import dev.nthings.adf4j.markdown.ExtensionContext;
 import dev.nthings.adf4j.options.DocumentContext;
-import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /// One extension being rendered. Its custom renderers and the built-in output share the body, so
@@ -31,8 +30,6 @@ public final class ExtensionCall implements ExtensionContext {
 
   @Override
   public String renderDocument(AdfDocument document, DocumentContext description) {
-    Objects.requireNonNull(document, "document");
-    Objects.requireNonNull(description, "context");
     var rendered =
         context
             .session()
@@ -50,7 +47,7 @@ public final class ExtensionCall implements ExtensionContext {
 
   @Override
   public String escape(String text) {
-    return context.session().writer().text(Objects.requireNonNull(text, "text"), true);
+    return context.session().writer().text(text, true);
   }
 
   @Override

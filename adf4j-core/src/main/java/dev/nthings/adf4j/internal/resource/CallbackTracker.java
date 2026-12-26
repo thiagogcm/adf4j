@@ -16,7 +16,7 @@ public final class CallbackTracker {
 
   /// `report` receives each failure when it happens.
   public CallbackTracker(Consumer<Diagnostic> report) {
-    this.report = Objects.requireNonNull(report, "report");
+    this.report = report;
   }
 
   /// Runs `callback`. A thrown runtime exception becomes a `CALLBACK_FAILED` diagnostic; the

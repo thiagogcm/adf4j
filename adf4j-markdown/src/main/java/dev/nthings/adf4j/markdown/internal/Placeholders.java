@@ -30,7 +30,7 @@ final class Placeholders {
       last = matcher.end();
     }
     literals.add(template.substring(last));
-    return new Compiled(List.copyOf(literals), List.copyOf(names));
+    return new Compiled(literals, names);
   }
 
   record Compiled(List<String> literals, List<String> names) {

@@ -44,7 +44,6 @@ public final class AdfValidation {
   /// Returns the schema violations of the JSON that `document` writes, or `INVALID_JSON` when it is
   /// nested too deeply to be read back.
   public static ValidationResult validate(AdfDocument document) {
-    Objects.requireNonNull(document, "document");
     var tree = AdfJsonWriter.tree(document);
     // Only the round trip through JSON gives the INVALID_JSON diagnostic with its position.
     return JsonReader.isTooDeep(tree)
@@ -113,7 +112,7 @@ public final class AdfValidation {
       case BigInteger number -> NODES.numberNode(number);
       case BigDecimal number -> NODES.numberNode(number);
       case null -> NODES.nullNode();
-      default -> JsonMapper.shared().valueToTree(value);
+      default -> throw new IllegalStateException("Not a JSON value: " + value.getClass().getName());
     };
   }
 

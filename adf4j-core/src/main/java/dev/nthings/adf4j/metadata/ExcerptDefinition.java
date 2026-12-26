@@ -11,6 +11,6 @@ import org.jspecify.annotations.Nullable;
 public record ExcerptDefinition(@Nullable String name, List<AdfBlock> content) {
 
   public ExcerptDefinition {
-    content = content == null ? List.of() : List.copyOf(content);
+    content = List.copyOf(content);
   }
 }

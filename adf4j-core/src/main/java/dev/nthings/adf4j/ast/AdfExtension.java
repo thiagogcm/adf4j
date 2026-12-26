@@ -1,6 +1,5 @@
 package dev.nthings.adf4j.ast;
 
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -44,6 +43,6 @@ public sealed interface AdfExtension extends AdfNode
         values.put(key, value);
       }
     }
-    return Collections.unmodifiableMap(values);
+    return values;
   }
 }

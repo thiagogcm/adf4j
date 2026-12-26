@@ -9,7 +9,6 @@ import dev.nthings.adf4j.ast.Link;
 import dev.nthings.adf4j.ast.Mention;
 import dev.nthings.adf4j.ast.Status;
 import dev.nthings.adf4j.ast.UnknownBlock;
-import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -99,13 +98,12 @@ public final class AdfText {
 
     try {
       var value = Long.parseLong(timestamp);
-      // Math.abs(Long.MIN_VALUE) stays negative, so it is excluded explicitly.
       var instant =
-          value != Long.MIN_VALUE && Math.abs(value) < 100_000_000_000L
+          value > -100_000_000_000L && value < 100_000_000_000L
               ? Instant.ofEpochSecond(value)
               : Instant.ofEpochMilli(value);
       return instant.atZone(ZoneOffset.UTC).toLocalDate().toString();
-    } catch (NumberFormatException | DateTimeException _) {
+    } catch (NumberFormatException _) {
       return timestamp;
     }
   }

@@ -87,12 +87,7 @@ public final class AdfToMarkdown {
   /// Keeps the parse diagnostics in the result.
   public MarkdownResult convert(ParseResult parsed, DocumentContext context) {
     return AdfPipeline.render(
-        Objects.requireNonNull(parsed),
-        Objects.requireNonNull(context),
-        unknownNodes,
-        resolvers,
-        renderer,
-        MarkdownOutput::new);
+        parsed, context, unknownNodes, resolvers, renderer, MarkdownOutput::new);
   }
 
   /// Converts a document that needs no {@link DocumentContext}.

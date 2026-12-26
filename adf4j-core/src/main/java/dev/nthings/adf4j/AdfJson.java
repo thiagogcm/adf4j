@@ -4,7 +4,6 @@ import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.internal.parser.AdfParsingService;
 import dev.nthings.adf4j.internal.writer.AdfJsonWriter;
 import dev.nthings.adf4j.result.ParseResult;
-import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /// Reads and writes ADF JSON. `ResultJson` writes the results of an operation. Thread-safe.
@@ -32,6 +31,6 @@ public final class AdfJson {
 
   /// Writes ADF JSON. `pretty` indents by two spaces and uses `\n` on every platform.
   public static String write(AdfDocument document, boolean pretty) {
-    return AdfJsonWriter.write(Objects.requireNonNull(document, "document"), pretty);
+    return AdfJsonWriter.write(document, pretty);
   }
 }

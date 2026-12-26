@@ -2,7 +2,6 @@ package dev.nthings.adf4j.ast;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -52,7 +51,6 @@ public record AdfDocument(int version, List<AdfBlock> content) implements AdfNod
   /// A top-level block that changes receives missing `localId`s as {@link Adf#doc(List)} does.
   /// Throws `IllegalArgumentException` when a block replaces an inline, or the reverse.
   public AdfDocument rewrite(Function<? super AdfNode, ? extends @Nullable AdfNode> mapper) {
-    Objects.requireNonNull(mapper, "mapper");
     var rewritten = (AdfDocument) rewriteBelow(this, mapper);
     return new AdfDocument(version, LocalIds.fill(rewritten.content(), content));
   }

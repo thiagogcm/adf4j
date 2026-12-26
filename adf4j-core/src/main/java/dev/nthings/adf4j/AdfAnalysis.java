@@ -49,7 +49,6 @@ public final class AdfAnalysis {
   /// document says about its files. Its title is not part of the metadata, and only
   /// {@link AnalysisResult#anchorOf} reads it.
   public static AnalysisResult analyze(ParseResult parsed, DocumentContext context) {
-    Objects.requireNonNull(context);
     var document = parsed.document();
     if (document == null) {
       return Results.Analyzed.failed(parsed.diagnostics());

@@ -2,7 +2,6 @@ package dev.nthings.adf4j.internal;
 
 import dev.nthings.adf4j.options.AttachmentEntry;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -55,7 +54,7 @@ public final class AttachmentInventory {
 
   /// Every entry in document order.
   public Collection<AttachmentEntry> entries() {
-    return Collections.unmodifiableCollection(byFileId.values());
+    return byFileId.values();
   }
 
   public @Nullable AttachmentEntry byFileId(@Nullable String fileId) {

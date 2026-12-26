@@ -369,12 +369,8 @@ final class MarkdownText {
   /// Makes a URL safe in a `(...)` destination. An unsafe scheme (`javascript:`, `data:`, …) is
   /// defused first. A clean URL is kept; a space, control char, or unbalanced parens wrap it as
   /// `<url>`; `<`, `>`, or a newline percent-encodes it instead. An entity or a
-  /// backslash escape in it is escaped. Blank is unchanged.
+  /// backslash escape in it is escaped.
   static String escapeUrlDestination(String url) {
-    if (url.isBlank()) {
-      return url;
-    }
-
     url = UrlSafety.sanitizeScheme(url, URL_SCHEMES);
     if (url.indexOf('\\') >= 0) {
       url = ESCAPING_BACKSLASH.matcher(url).replaceAll("\\\\\\\\");

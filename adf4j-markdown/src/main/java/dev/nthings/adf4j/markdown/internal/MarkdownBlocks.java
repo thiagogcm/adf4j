@@ -36,9 +36,6 @@ final class MarkdownBlocks {
   /// Non-blank blocks, right-trimmed and separated by a blank line. A {@link #LIST_SEPARATOR}
   /// sits between same-kind lists that a blank line merges.
   static String join(List<String> source) {
-    if (source.isEmpty()) {
-      return "";
-    }
     if (source.size() == 1) {
       return source.getFirst().stripTrailing();
     }

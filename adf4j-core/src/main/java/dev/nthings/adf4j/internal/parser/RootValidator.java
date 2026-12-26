@@ -47,7 +47,7 @@ final class RootValidator {
           DiagnosticRecord.of(
               Code.INVALID_CONTENT, "/content", "ADF root must contain array field 'content'."));
     }
-    return List.copyOf(issues);
+    return issues;
   }
 
   /// Accepts a whole number or numeric string; anything else is null.

@@ -152,9 +152,7 @@ final class AdfContentMetadataExtractor {
       case ViewPdf(var fileId, var name) -> {
         var reference = AttachmentReferences.resolve(fileId, name, inventory);
         if (reference != null) {
-          mergeAttachment(
-              reference.fileId(),
-              new AttachmentFacts(Strings.firstNonBlank(reference.title()), null));
+          mergeAttachment(reference.fileId(), new AttachmentFacts(reference.title(), null));
         } else if (name != null) {
           unlistedAttachments.add(name);
         }

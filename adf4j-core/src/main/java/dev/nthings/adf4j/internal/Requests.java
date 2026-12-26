@@ -31,8 +31,10 @@ public final class Requests {
 
     @Override
     public String fragment() {
-      var hash = href == null ? -1 : href.indexOf('#');
-      var fragment = href == null || hash < 0 ? "" : href.substring(hash).stripTrailing();
+      if (href == null || href.indexOf('#') < 0) {
+        return "";
+      }
+      var fragment = href.substring(href.indexOf('#')).stripTrailing();
       // A bare "#" points nowhere.
       return fragment.length() == 1 ? "" : fragment;
     }

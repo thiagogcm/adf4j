@@ -1,6 +1,5 @@
 package dev.nthings.adf4j.result;
 
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,11 +16,8 @@ public sealed interface OperationResult
   /// {@link #diagnostics} grouped by cause, in the order each cause first occurred. The size of a
   /// group is its occurrence count, so a report can print one line per cause.
   default Map<Diagnostic.Code, List<Diagnostic>> diagnosticsByCode() {
-    return Collections.unmodifiableMap(
-        diagnostics().stream()
-            .collect(
-                Collectors.groupingBy(
-                    Diagnostic::code, LinkedHashMap::new, Collectors.toUnmodifiableList())));
+    return diagnostics().stream()
+        .collect(Collectors.groupingBy(Diagnostic::code, LinkedHashMap::new, Collectors.toList()));
   }
 
   /// Whether no diagnostic is an `ERROR`.

@@ -24,7 +24,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -62,9 +61,9 @@ public final class ResourceResolver {
       CallbackTracker callbacks,
       AdfDocument document,
       DocumentContext context) {
-    this.hooks = Objects.requireNonNull(hooks, "hooks");
-    this.callbacks = Objects.requireNonNull(callbacks, "callbacks");
-    this.context = Objects.requireNonNull(context, "context");
+    this.hooks = hooks;
+    this.callbacks = callbacks;
+    this.context = context;
     expanding.add(document);
   }
 

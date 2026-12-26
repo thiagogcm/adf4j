@@ -97,7 +97,7 @@ final class AdfAstParser {
   private final List<Diagnostic> issues = new ArrayList<>();
 
   List<Diagnostic> issues() {
-    return List.copyOf(issues);
+    return issues;
   }
 
   /// `root` has passed {@link RootValidator}.

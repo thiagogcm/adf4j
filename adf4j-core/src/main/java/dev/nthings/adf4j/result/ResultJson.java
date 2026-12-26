@@ -67,12 +67,12 @@ public final class ResultJson {
 
   private static Map<String, @Nullable Object> metadata(ContentMetadata metadata) {
     var node = new LinkedHashMap<String, @Nullable Object>();
-    node.put("pages", List.copyOf(metadata.pages()));
-    node.put("links", List.copyOf(metadata.links()));
+    node.put("pages", metadata.pages());
+    node.put("links", metadata.links());
     node.put("mentions", nodes(metadata.mentions(), ResultJson::node));
     node.put("attachments", nodes(metadata.attachments(), ResultJson::node));
-    node.put("referencedFileIds", List.copyOf(metadata.referencedFileIds()));
-    node.put("unlistedAttachments", List.copyOf(metadata.unlistedAttachments()));
+    node.put("referencedFileIds", metadata.referencedFileIds());
+    node.put("unlistedAttachments", metadata.unlistedAttachments());
     node.put("pageTrees", nodes(metadata.pageTrees(), ResultJson::node));
     node.put("excerptIncludes", nodes(metadata.excerptIncludes(), ResultJson::node));
     node.put("excerpts", nodes(metadata.excerpts(), ResultJson::node));

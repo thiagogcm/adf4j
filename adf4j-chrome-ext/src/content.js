@@ -105,13 +105,13 @@
         context: { title: helpers.extractPageTitle(document, page), attachments },
       });
       if (!isCurrent()) return;
-      if (!conversion?.ok) {
-        throw new Error(conversion?.error || 'adf4j conversion failed.');
+      if (!conversion.ok) {
+        throw new Error(conversion.error);
       }
       await navigator.clipboard.writeText(conversion.markdown);
       if (isCurrent()) finish(button, 'copied');
     } catch (error) {
-      if (isCurrent()) finish(button, 'failed', `Copy failed: ${error?.message || 'unknown error'}`);
+      if (isCurrent()) finish(button, 'failed', `Copy failed: ${error.message}`);
     }
   }
 
@@ -137,8 +137,7 @@
     const baseUrl = location.href;
     const attachments = [];
     let url = helpers.attachmentsApiUrl(pageId, baseUrl);
-    // Cap guards only against a runaway pagination loop.
-    for (let fetched = 0; url && fetched < 20; fetched++) {
+    while (url) {
       const inventoryPage = await fetchJson(url, signal);
       attachments.push(...helpers.extractAttachments(inventoryPage, baseUrl));
       url = helpers.nextAttachmentsPageUrl(inventoryPage, baseUrl);

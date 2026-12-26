@@ -8,7 +8,7 @@ const { CONVERT_MESSAGE, isConfluenceCloudUrl } = globalThis.Adf4jChromeExt;
 // so a message cannot configure resolvers, whose Markdown is not sanitized.
 export function createListener(convert) {
   return (message, sender, sendResponse) => {
-    if (message?.type !== CONVERT_MESSAGE) {
+    if (message.type !== CONVERT_MESSAGE) {
       return false;
     }
     if (!isConfluenceCloudUrl(sender.tab?.url)) {
@@ -20,7 +20,7 @@ export function createListener(convert) {
     }
     convert(message.adfJson, { context: message.context }).then(
       ({ ok, body, error }) => sendResponse(ok ? { ok, markdown: body } : { ok, error }),
-      (error) => sendResponse({ ok: false, error: error?.message || String(error) }),
+      (error) => sendResponse({ ok: false, error: error.message }),
     );
     return true;
   };

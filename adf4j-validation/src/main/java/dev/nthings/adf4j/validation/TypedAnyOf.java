@@ -125,7 +125,7 @@ final class TypedAnyOf implements Keyword {
       if (items != null) {
         var markTypes = types(items);
         if (markTypes != null) {
-          return Set.copyOf(markTypes);
+          return markTypes;
         }
       }
     }
@@ -141,7 +141,7 @@ final class TypedAnyOf implements Keyword {
           }
         }
       }
-      return combined == null ? null : Set.copyOf(combined);
+      return combined;
     }
     return null;
   }
@@ -176,7 +176,7 @@ final class TypedAnyOf implements Keyword {
     private final List<Branch> branches;
     private final Map<String, List<Branch>> byType;
     private final List<Branch> untyped;
-    private final @Nullable String allowedTypesList;
+    private final String allowedTypesList;
 
     Validator(SchemaLocation location, JsonNode schemas, Schema parent, SchemaContext context) {
       super(TypedAnyOf.this, schemas, location, parent, context);
@@ -205,11 +205,10 @@ final class TypedAnyOf implements Keyword {
           list.sort(Comparator.comparingInt(Branch::index));
         }
       }
-      this.branches = List.copyOf(all);
-      this.untyped = List.copyOf(untypedList);
-      byTypeLists.replaceAll((_, list) -> List.copyOf(list));
-      this.byType = Map.copyOf(byTypeLists);
-      this.allowedTypesList = untypedList.isEmpty() ? String.join(", ", allowed) : null;
+      this.branches = all;
+      this.untyped = untypedList;
+      this.byType = byTypeLists;
+      this.allowedTypesList = String.join(", ", allowed);
     }
 
     @Override
@@ -290,13 +289,13 @@ final class TypedAnyOf implements Keyword {
     }
 
     private Error unexpectedType(ExecutionContext execution, JsonNode type, NodePath location) {
-      var allowed = Objects.requireNonNull(allowedTypesList);
       return error()
           .keyword("enum")
           .instanceNode(type)
           .instanceLocation(location)
           .evaluationPath(execution.getEvaluationPath())
-          .messageSupplier(() -> "%s is not allowed here. Allowed: %s.".formatted(type, allowed))
+          .messageSupplier(
+              () -> "%s is not allowed here. Allowed: %s.".formatted(type, allowedTypesList))
           .build();
     }
   }
