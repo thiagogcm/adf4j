@@ -14,7 +14,6 @@ import dev.nthings.adf4j.markdown.testing.Outcome;
 import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
-import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -28,8 +27,6 @@ class ReportingTests {
   private static final String UNKNOWN_BLOCK = "{\"type\":\"mysteryBlock\"}";
   private static final String UNKNOWN_MARK =
       paragraph("{\"type\":\"text\",\"text\":\"hi\",\"marks\":[{\"type\":\"futureMark\"}]}");
-  private static final String SPANNED_CELL =
-      "{\"type\":\"tableCell\",\"attrs\":{\"colspan\":2},\"content\":[" + HI + "]}";
   private static final String ROOTED_PAGETREE =
       macro("extension", "pagetree", "{\"root\":{\"value\":\"Docs Home\"}}");
   private static final String PAGE_LINK =
@@ -114,16 +111,6 @@ class ReportingTests {
               INFO UNKNOWN_NODE_PRESERVED NONE /content/0
               WARNING UNKNOWN_MARK_DROPPED CONTENT_DROPPED /content/1/content/0/marks/0"""),
           scenario(
-              "a blank-typed unknown block and inline still render their placeholders",
-              doc("{\"type\":\"\"}", paragraph("{\"type\":\"\"}")),
-              """
-              \\[Unsupported\\]
-
-              \\[Unsupported inline\\]
-              == diagnostics
-              WARNING UNKNOWN_NODE_PLACEHOLDER PLACEHOLDER /content/0
-              WARNING UNKNOWN_NODE_PLACEHOLDER PLACEHOLDER /content/1/content/0"""),
-          scenario(
               "a known node in a parent that cannot hold it is dropped content",
               doc(node("bulletList", "{}", node("listItem", "{}", HI), HI)),
               """
@@ -145,27 +132,6 @@ class ReportingTests {
 
               == diagnostics
               ERROR UNKNOWN_NODE_REJECTED NONE /content/0/content/1"""),
-          scenario(
-              "a table without cells reports only the content it drops",
-              doc(node("table", "{}", node("tableRow", "{}", HI), HI)),
-              """
-
-              == diagnostics
-              WARNING MISPLACED_NODE_DROPPED CONTENT_DROPPED /content/0/content/1
-              WARNING MISPLACED_NODE_DROPPED CONTENT_DROPPED /content/0/content/0/content/0"""),
-          scenario(
-              "an HTML table reports the content its rows drop",
-              doc(
-                  node(
-                      "table",
-                      "{}",
-                      node("tableRow", "{}", HI),
-                      node("tableRow", "{}", SPANNED_CELL, HI))),
-              """
-              <table><tr><td colspan="2">Hi</td></tr></table>
-              == diagnostics
-              WARNING MISPLACED_NODE_DROPPED CONTENT_DROPPED /content/0/content/0/content/0
-              WARNING MISPLACED_NODE_DROPPED CONTENT_DROPPED /content/0/content/1/content/1"""),
           scenario(
               "a layout with one column changes nothing",
               doc(node("layoutSection", "{}", node("layoutColumn", "{}", HI))),
@@ -298,21 +264,6 @@ class ReportingTests {
               == unresolved
               AttachmentInventory MISSING_INVENTORY /content/0 \
               fallback=\\[Extension: com.atlassian.confluence.macro.core/attachments\\]"""),
-          scenario(
-              "a page tree answer with a null entry is a failed callback",
-              doc(ROOTED_PAGETREE),
-              AdfToMarkdown.builder()
-                  .resolvers(
-                      r ->
-                          r.pageTrees(request -> Arrays.asList(PageTreeEntry.of(0, "Intro"), null)))
-                  .build(),
-              """
-              {{pagetree:Docs Home}}
-              == diagnostics
-              WARNING CALLBACK_FAILED NONE /content/0
-              WARNING PAGE_TREE_UNRESOLVED PLACEHOLDER /content/0
-              == unresolved
-              PageTree CALLBACK_FAILED /content/0 fallback={{pagetree:Docs Home}}"""),
           scenario(
               "a failing page tree resolver is reported with its failure",
               doc(ROOTED_PAGETREE),

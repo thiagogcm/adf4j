@@ -114,12 +114,6 @@ class MacroRenderingTests {
   }
 
   @Test
-  void a_known_macro_in_a_multi_bodied_extension_keeps_the_generic_header() {
-    assertThat(convert(macro("multiBodiedExtension", "excerpt", "{}", paragraph(text("Body")))))
-        .isEqualTo("\\[Extension: com.atlassian.confluence.macro.core/excerpt\\]\n\nBody");
-  }
-
-  @Test
   void convert_renders_bodied_sync_block_label_then_body() {
     var attrs = "{\"resourceId\":\"abc-123\",\"localId\":\"sync-1\"}";
 

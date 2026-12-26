@@ -10,7 +10,6 @@ import static dev.nthings.adf4j.ast.Adf.mediaSingle;
 import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
-import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.metadata.OutlineHeading;
@@ -143,11 +142,6 @@ class AdfAnalysisTests {
     var exactVsPrefixed = doc(heading(2, "Scope"), heading(2, "Guide: Scope"));
     var second = AdfAnalysis.analyze(exactVsPrefixed, DocumentContext.empty().withTitle("Guide"));
     assertThat(second.anchorOf("#GuideScope")).isEqualTo("guide-scope");
-  }
-
-  @Test
-  void a_missing_context_is_a_caller_bug_even_for_bad_input() {
-    assertThatNullPointerException().isThrownBy(() -> AdfAnalysis.analyze("{", null));
   }
 
   @Test

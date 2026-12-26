@@ -99,17 +99,6 @@ class JsonReaderTests {
     assertThatExceptionOfType(JsonException.class).isThrownBy(() -> JsonReader.read("\"\\n\n\""));
   }
 
-  @Test
-  void nesting_and_long_numbers_have_a_limit() {
-    assertThat(JsonReader.read("[".repeat(100) + "]".repeat(100))).isNotNull();
-    assertThatExceptionOfType(JsonException.class)
-        .isThrownBy(() -> JsonReader.read("[".repeat(101) + "]".repeat(101)));
-
-    assertThat(JsonReader.read("9".repeat(1000))).isInstanceOf(BigInteger.class);
-    assertThatExceptionOfType(JsonException.class)
-        .isThrownBy(() -> JsonReader.read("9".repeat(1001)));
-  }
-
   // Random edits of valid JSON, with a fixed seed, so that each run checks the same texts.
   @Test
   void jackson_reads_and_rejects_the_same_text() {

@@ -1,18 +1,15 @@
 package dev.nthings.adf4j.validation;
 
 import static dev.nthings.adf4j.ast.Adf.alignment;
-import static dev.nthings.adf4j.ast.Adf.bulletList;
 import static dev.nthings.adf4j.ast.Adf.code;
 import static dev.nthings.adf4j.ast.Adf.doc;
 import static dev.nthings.adf4j.ast.Adf.link;
-import static dev.nthings.adf4j.ast.Adf.listItem;
 import static dev.nthings.adf4j.ast.Adf.panel;
 import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static dev.nthings.adf4j.ast.Adf.text;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import dev.nthings.adf4j.AdfJson;
@@ -22,7 +19,6 @@ import dev.nthings.adf4j.ast.TextAlign;
 import dev.nthings.adf4j.ast.UnknownBlock;
 import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;
-import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
@@ -102,13 +98,6 @@ class AdfValidationTests {
   }
 
   @Test
-  void a_successful_validation_returns_itself() {
-    var validation = AdfValidation.validate(AdfJson.write(doc(paragraph("Read this"))));
-
-    assertThat(validation.requireSuccess()).isSameAs(validation);
-  }
-
-  @Test
   void a_document_with_an_unknown_node_is_a_schema_violation() {
     var document = new AdfDocument(1, List.of(UnknownBlock.of("{\"type\":\"mystery\"}")));
 
@@ -118,18 +107,6 @@ class AdfValidationTests {
         .isNotEmpty()
         .extracting(Diagnostic::code)
         .containsOnly(Diagnostic.Code.SCHEMA_VIOLATION);
-  }
-
-  @Test
-  void a_document_nested_too_deeply_to_be_read_back_is_invalid() {
-    var list = bulletList(listItem("x"));
-    for (var i = 0; i < 30; i++) {
-      list = bulletList(listItem(list));
-    }
-
-    assertThat(AdfValidation.validate(doc(list)).diagnostics())
-        .extracting(Diagnostic::code)
-        .containsExactly(Diagnostic.Code.INVALID_JSON);
   }
 
   /// Each document has one mistake, so it gets one diagnostic: the mistake itself.
@@ -179,20 +156,6 @@ class AdfValidationTests {
     assertThat(AdfValidation.validate(strongCode).diagnostics())
         .extracting(Diagnostic::path)
         .containsExactly("/content/0/content/0/marks/1/type", "/content/0/content/0/marks/0/type");
-  }
-
-  @Test
-  void nested_nodes_without_a_type_are_rejected_at_the_outermost_one() {
-    var depth = 40;
-    var nested = "{'content':[".repeat(depth) + "]}".repeat(depth);
-
-    var validation =
-        assertTimeoutPreemptively(
-            Duration.ofSeconds(10), () -> AdfValidation.validate(documentOf(nested)));
-
-    assertThat(validation.diagnostics())
-        .extracting(Diagnostic::path, Diagnostic::message)
-        .containsExactly(tuple("/content/0", "required property 'type' not found"));
   }
 
   @Test

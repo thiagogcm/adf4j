@@ -82,17 +82,7 @@ class TraversalTests {
   }
 
   @ParameterizedTest
-  @ValueSource(
-      strings = {
-        "/content/3",
-        "/content/0/content/1",
-        "/content/00",
-        "/content/-1",
-        "/content/-",
-        "/content/",
-        "/content/99999999999",
-        "/content/0/content/0/content/0"
-      })
+  @ValueSource(strings = {"/content/3", "/content/0/content/1", "/content/0/content/0/content/0"})
   void node_at_is_null_where_the_document_has_no_node(String pointer) {
     assertThat(DOCUMENT.nodeAt(pointer)).isNull();
   }

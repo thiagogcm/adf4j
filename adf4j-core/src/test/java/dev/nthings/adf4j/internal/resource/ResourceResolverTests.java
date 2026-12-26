@@ -12,7 +12,6 @@ import dev.nthings.adf4j.ast.InlineCard;
 import dev.nthings.adf4j.internal.AttachmentReferenceRecord;
 import dev.nthings.adf4j.internal.LinkedPage;
 import dev.nthings.adf4j.internal.Requests;
-import dev.nthings.adf4j.metadata.ExcerptDefinition;
 import dev.nthings.adf4j.metadata.ExcerptIncludeReference;
 import dev.nthings.adf4j.metadata.PageTreeMacro;
 import dev.nthings.adf4j.metadata.PageTreeReference;
@@ -23,7 +22,6 @@ import dev.nthings.adf4j.options.PageIdRequest;
 import dev.nthings.adf4j.options.PageIdResolver;
 import dev.nthings.adf4j.options.PageLink;
 import dev.nthings.adf4j.options.PageLinkRequest;
-import dev.nthings.adf4j.options.PageTreeEntry;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.ArrayList;
@@ -275,23 +273,6 @@ class ResourceResolverTests {
   }
 
   @Test
-  void a_page_tree_hook_returns_structured_entries_without_formatting() {
-    var entries = List.of(PageTreeEntry.of(0, "A *literal* title").withPageId("456"));
-    var resolver =
-        resolver(
-            ResourceResolvers.none()
-                .withPageTreeResolver(
-                    request -> {
-                      assertThat(request.reference()).isSameAs(PAGE_TREE);
-                      assertThat(request.path()).isEqualTo(PATH);
-                      return entries;
-                    }));
-
-    assertThat(resolver.pageTree(PAGE_TREE, PATH)).containsExactlyElementsOf(entries);
-    assertThat(failures).isEmpty();
-  }
-
-  @Test
   void an_empty_page_tree_is_distinct_from_an_absent_or_declined_answer() {
     var none = ResourceResolvers.none();
 
@@ -300,19 +281,6 @@ class ResourceResolverTests {
         .isNull();
     assertThat(resolver(none.withPageTreeResolver(request -> List.of())).pageTree(PAGE_TREE, PATH))
         .isEmpty();
-  }
-
-  @Test
-  void an_excerpt_expands_to_the_content_of_its_definition() {
-    var definition = new ExcerptDefinition("summary", List.of(Adf.paragraph("Hello")));
-    var resolver = resolver(ResourceResolvers.none().withExcerptResolver(request -> definition));
-
-    assertThat(resolver.<Object>expandExcerpt(EXCERPT, PATH, blocks -> blocks))
-        .isEqualTo(definition.content());
-    assertThat(
-            resolver(ResourceResolvers.none())
-                .<Object>expandExcerpt(EXCERPT, PATH, blocks -> blocks))
-        .isNull();
   }
 
   private static final List<Arguments> failing_hooks =

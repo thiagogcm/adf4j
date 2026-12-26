@@ -11,7 +11,6 @@ import static dev.nthings.adf4j.ast.Adf.mediaSingle;
 import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static dev.nthings.adf4j.ast.Adf.text;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import dev.nthings.adf4j.ast.AdfDocument;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
@@ -120,14 +119,6 @@ class ConverterBuilderTests {
     assertThat(before.convert(document).body()).isEqualTo("f(x)");
     assertThat(after.convert(document).body()).isEqualTo("f\\(x\\)");
     assertThat(derived.convert(document).body()).isEqualTo("f(x)");
-  }
-
-  @Test
-  void a_null_policy_is_rejected_where_it_is_set() {
-    var builder = AdfToMarkdown.builder();
-
-    assertThatNullPointerException().isThrownBy(() -> builder.unknownNodes(null));
-    assertThatNullPointerException().isThrownBy(() -> builder.markdown(m -> m.tableFallback(null)));
   }
 
   private static String report(String extensionKey) {

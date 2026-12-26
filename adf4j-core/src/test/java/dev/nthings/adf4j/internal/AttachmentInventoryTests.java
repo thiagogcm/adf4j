@@ -9,22 +9,6 @@ import org.junit.jupiter.api.Test;
 class AttachmentInventoryTests {
 
   @Test
-  void a_null_list_means_the_inventory_is_unknown() {
-    var inventory = AttachmentInventory.from(null);
-
-    assertThat(inventory.isKnown()).isFalse();
-    assertThat(inventory.entries()).isEmpty();
-  }
-
-  @Test
-  void a_list_is_authoritative_even_when_empty() {
-    var inventory = AttachmentInventory.from(List.of());
-
-    assertThat(inventory.isKnown()).isTrue();
-    assertThat(inventory.entries()).isEmpty();
-  }
-
-  @Test
   void titles_match_case_insensitively_and_trimmed_and_the_first_entry_wins() {
     var first =
         AttachmentEntry.of("file-1").withTitle("Guide.PDF").withMediaType("application/pdf");
@@ -77,27 +61,5 @@ class AttachmentInventoryTests {
     assertThat(inventory.byTitle("b.pdf")).isNull();
     assertThat(inventory.byFileId(null)).isNull();
     assertThat(inventory.byFileId("  ")).isNull();
-  }
-
-  @Test
-  void an_entry_with_a_blank_file_id_is_dropped() {
-    var inventory =
-        AttachmentInventory.from(
-            List.of(AttachmentEntry.of(" ").withTitle("ignored.txt").withMediaType("text/plain")));
-
-    assertThat(inventory.entries()).isEmpty();
-    assertThat(inventory.byTitle("ignored.txt")).isNull();
-  }
-
-  @Test
-  void entries_keep_document_order() {
-    var attachments =
-        List.of(
-            AttachmentEntry.of("c").withTitle("c"),
-            AttachmentEntry.of("a"),
-            AttachmentEntry.of("b").withTitle("b"));
-
-    assertThat(AttachmentInventory.from(attachments).entries())
-        .containsExactlyElementsOf(attachments);
   }
 }

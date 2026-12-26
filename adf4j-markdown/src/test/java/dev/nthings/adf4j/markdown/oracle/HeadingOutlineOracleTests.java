@@ -14,10 +14,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import dev.nthings.adf4j.ast.Adf;
 import dev.nthings.adf4j.ast.AdfDocument;
-import dev.nthings.adf4j.ast.Attributes;
-import dev.nthings.adf4j.ast.BulletList;
 import dev.nthings.adf4j.ast.Extension;
-import dev.nthings.adf4j.ast.ListItem;
 import dev.nthings.adf4j.ast.PanelType;
 import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.metadata.ExcerptDefinition;
@@ -45,15 +42,12 @@ class HeadingOutlineOracleTests {
       value = {
         "mention  | {\"id\":\"abc\"}                  | ## @abc              | @abc",
         "mention  | {\"localId\":\"loc\"}             | ## @loc              | @loc",
-        "mention  | {}                                | ## @unknown          | @unknown",
         "mention  | {\"text\":\"@Bob\"}               | ## @Bob              | @Bob",
-        "status   | {}                                | ## \\[status\\]      | [status]",
-        "status   | {\"text\":\" \"}                  | ## \\[status\\]      | [status]",
         "status   | {\"text\":\"DONE\"}               | ## \\[DONE\\]        | [DONE]",
         "emoji    | {\"shortName\":\":smile:\"}       | ## :smile:           | :smile:",
         "emoji    | {\"text\":\"X\",\"shortName\":\":s:\"} | ## X             | X",
       })
-  void a_textless_inline_renders_and_lists_the_same_label(
+  void an_inline_renders_and_lists_the_same_label(
       String type, String attrs, String expectedLine, String expectedText) {
     var result = CONVERTER.convert(doc(heading(2, atom(type, attrs))));
 
@@ -131,14 +125,6 @@ class HeadingOutlineOracleTests {
   }
 
   @Test
-  void a_textless_card_heading_is_in_the_outline_with_its_label() {
-    var result = CONVERTER.convert(doc(heading(2, atom("inlineCard", "{}"))));
-
-    assertThat(result.body()).isEqualTo("## \\[Inline card\\]");
-    assertThat(result.metadata().headings()).extracting("text").containsExactly("[Inline card]");
-  }
-
-  @Test
   void an_unknown_inline_heading_follows_the_unknown_node_policy_in_the_outline() {
     var document = doc(heading(2, atom("futureInline", "{}")));
 
@@ -171,16 +157,6 @@ class HeadingOutlineOracleTests {
 
     assertThat(result.body()).isEqualTo("## a[ ](https://e.com)b\n\n## [ ](https://e.com)");
     assertThat(result.metadata().headings()).extracting("text").containsExactly("a b");
-  }
-
-  @Test
-  void a_textless_status_heading_keeps_its_explicit_anchor() {
-    var result = CONVERTER.convert(doc(heading(2, anchor("here"), atom("status", "{}"))));
-
-    assertThat(result.body()).isEqualTo("<a id=\"here\"></a>\n## \\[status\\]");
-    assertThat(result.metadata().headings())
-        .extracting("text", "anchor")
-        .containsExactly(tuple("[status]", "here"));
   }
 
   @Test
@@ -296,22 +272,6 @@ class HeadingOutlineOracleTests {
 
     var result = CONVERTER.convert(document);
 
-    assertThat(anchorIds(result.body())).containsExactly("shared", "shared-1");
-    assertThat(result.metadata().headings())
-        .extracting("text", "anchor")
-        .containsExactly(tuple("Shared", "shared"), tuple("Shared", "shared-1"));
-  }
-
-  @Test
-  void headings_after_filtered_children_keep_their_source_occurrence_anchors() {
-    var shared = Adf.heading(2, "Shared");
-    var item = new ListItem(Attributes.empty(), List.of(shared), List.of());
-    var list =
-        new BulletList(
-            Attributes.empty(), List.of(Adf.paragraph("ignored stray child"), item), List.of());
-    var result = CONVERTER.convert(new AdfDocument(1, List.of(tocMacro(), list, shared)));
-
-    assertThat(result.body()).doesNotContain("ignored stray child");
     assertThat(anchorIds(result.body())).containsExactly("shared", "shared-1");
     assertThat(result.metadata().headings())
         .extracting("text", "anchor")

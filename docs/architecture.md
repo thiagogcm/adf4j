@@ -48,13 +48,11 @@ flowchart BT
 | `adf4j-validation` | `dev.nthings.adf4j.validation` | Validation against the bundled ADF schema. |
 | `adf4j-cli` | None | Command-line wrapper over the library, shipped as native executables. |
 | `adf4j-wasm` | None | Optional WebAssembly packaging under the `wasm` profile. |
-| `adf4j-integration-tests` | One per library artifact | Small modular applications, each with a single library artifact as its only dependency, and the examples of the documentation. |
+| `adf4j-integration-tests` | One per library artifact | Small modular applications, each with a single library artifact as its only dependency. |
 
 Only the three library artifacts are published to Maven Central. `adf4j-markdown` and `adf4j-validation` require `adf4j-core` transitively, and each exports the one package named after it. `adf4j-core` exports the rest.
 
 `adf4j-integration-tests` sees the library the way an outside application does. A missing export, a missing `requires transitive`, or a wrong dependency scope fails its build.
-
-Its `documentation` module checks the examples in `README.md` and `docs`. It compiles and runs the Java examples, and reads the JSON ones. A Java example uses the imports that its page has shown so far, plus the names in `ExampleContext`. One that must fail has the info string `java does-not-compile`. The tests of `adf4j-cli` run the CLI examples, and compare the flags in the [reference](reference.md#cli) with the help of each command.
 
 | Package | Contains |
 | --- | --- |
@@ -287,7 +285,7 @@ The CLI and the WASM build share two documents. Each has one public class and on
 | Result of any operation | `ResultJson` writes it | `adf4j-core` |
 | Configuration of a conversion | `ConversionOptions` reads it | `adf4j-markdown` |
 
-They are apart because a configuration names Markdown options, while a result can come from an analysis or a validation that has no renderer. Keys and enum values are the names of the Java API. The golden tests check every result against its schema, and the tests of `ConversionOptions` check that the reader and the schema agree. A change that breaks a consumer gets a new version folder, and so a new `$schema` value.
+They are apart because a configuration names Markdown options, while a result can come from an analysis or a validation that has no renderer. Keys and enum values are the names of the Java API. A change that breaks a consumer gets a new version folder, and so a new `$schema` value.
 
 `OptionsReader` walks the configuration with `OptionValue`, which knows where each value is. That is how an error names the full key and points to the value. The CLI has no reader of its own: `CliConfig` puts the value of each flag at its key in the configuration, and maps the path of an error back to the flag.
 

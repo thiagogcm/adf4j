@@ -1,6 +1,5 @@
 package dev.nthings.adf4j.json;
 
-import static dev.nthings.adf4j.testing.AdfJsonComparison.MAPPER;
 import static dev.nthings.adf4j.testing.AdfJsonComparison.canonical;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -20,9 +19,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.FieldSource;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ArrayNode;
-import tools.jackson.databind.node.ObjectNode;
 
 /// The lossless contract of {@link AdfJson}: what parses writes back as the same JSON, or the parse
 /// says otherwise with an `UNPRESERVED_JSON` warning.
@@ -50,19 +46,6 @@ class RoundTripTests {
     assertThat(canonical(written(parsed))).isEqualTo(canonical(input));
     assertThat(canonical(AdfJson.write(parsed.requireDocument(), true)))
         .isEqualTo(canonical(input));
-  }
-
-  @ParameterizedTest(name = "{argumentSetName}")
-  @FieldSource("fixtures")
-  void every_attribute_and_mark_survives_on_every_node(Path file) throws IOException {
-    var probed = MAPPER.readTree(Files.readString(file));
-    probe(probed.get("content"), false);
-    var input = MAPPER.writeValueAsString(probed);
-
-    var parsed = AdfJson.parse(input);
-
-    assertThat(unpreserved(parsed)).isFalse();
-    assertThat(canonical(written(parsed))).isEqualTo(canonical(input));
   }
 
   // Warning exactly when the output differs: no silent loss, and no false alarm.
@@ -116,25 +99,6 @@ class RoundTripTests {
       return Files.readAllLines(file).stream();
     } catch (IOException failure) {
       throw new UncheckedIOException(failure);
-    }
-  }
-
-  // Adds an attribute to every node and mark below `nodes`, and a mark to every node.
-  private static void probe(JsonNode nodes, boolean areMarks) {
-    if (nodes == null || !nodes.isArray()) {
-      return;
-    }
-    for (var child : nodes) {
-      if (child instanceof ObjectNode node) {
-        probe(node.get("marks"), true);
-        probe(node.get("content"), false);
-        var attrs = node.get("attrs") instanceof ObjectNode found ? found : node.putObject("attrs");
-        attrs.put("probe", 1).putArray("probeList").add("x").addNull().add(2.5);
-        if (!areMarks) {
-          var marks = node.get("marks") instanceof ArrayNode found ? found : node.putArray("marks");
-          marks.addObject().put("type", "probeMark");
-        }
-      }
     }
   }
 

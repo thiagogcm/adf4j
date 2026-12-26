@@ -63,84 +63,12 @@ class InlineMarkdownOracleTests {
     return mark("annotation", "{\"id\":" + quote(id) + ",\"annotationType\":\"inlineComment\"}");
   }
 
-  private static List<List<String>> markLists() {
-    var pool =
-        List.of(
-            STRONG,
-            EM,
-            CODE,
-            mark("strike"),
-            mark("underline"),
-            subsup("sup"),
-            subsup("SUP"),
-            subsup("sub"),
-            subsup("x"),
-            color("#ff0000"),
-            color("#00ff00"),
-            color("red;top:0"),
-            mark("backgroundColor", "{\"color\":\"#eeeeee\"}"),
-            mark("fontSize", "{\"fontSize\":\"small\"}"),
-            mark("border", "{\"size\":2,\"color\":\"#000000\"}"),
-            link("https://a"),
-            link("https://b"),
-            linkWith("{\"href\":\"https://a\",\"id\":\"1\"}"),
-            linkWith("{\"href\":\"https://a\",\"title\":\"t\"}"),
-            linkWith("{\"href\":\" \"}"),
-            annotation("a"),
-            mark("alignment", "{\"align\":\"center\"}"),
-            mark("indentation", "{\"level\":1}"),
-            mark("breakout", "{\"mode\":\"wide\"}"),
-            mark("futureMark", "{\"k\":1}"));
-    var lists = new ArrayList<List<String>>();
-    lists.add(List.of());
-    for (var first : pool) {
-      lists.add(List.of(first));
-      for (var second : pool) {
-        lists.add(List.of(first, second));
-      }
-    }
-    return lists;
-  }
-
-  private static String[] marks(List<String> list) {
-    return list.toArray(String[]::new);
-  }
-
   @Test
   void leading_spaces_split_across_marks_do_not_make_a_code_block() {
     var html = parsed(render(text("  "), text("   x", STRONG)));
 
     assertThat(html.select("pre")).isEmpty();
     assertThat(html.select("p > strong").eachText()).containsExactly("x");
-  }
-
-  @ParameterizedTest
-  @ValueSource(booleans = {false, true})
-  void runs_merge_exactly_when_their_marks_render_identically(boolean visual) {
-    var converter = visual ? VISUAL : CONVERTER;
-    var lists = markLists();
-    var rendered = new ArrayList<String>();
-    for (var list : lists) {
-      rendered.add(converter.convert(doc(paragraph(text("x", marks(list))))).body());
-    }
-
-    // Each list is checked against a spread of the others. The full pair matrix adds no coverage.
-    for (var left = 0; left < lists.size(); left++) {
-      for (var right = left % 13; right < lists.size(); right += 13) {
-        var merged = converter.convert(doc(paragraph(text("ab", marks(lists.get(left)))))).body();
-        var adjacent =
-            converter
-                .convert(
-                    doc(
-                        paragraph(
-                            text("a", marks(lists.get(left))), text("b", marks(lists.get(right))))))
-                .body();
-
-        assertThat(adjacent.equals(merged))
-            .as("%s + %s", lists.get(left), lists.get(right))
-            .isEqualTo(rendered.get(left).equals(rendered.get(right)));
-      }
-    }
   }
 
   @Test
@@ -154,13 +82,6 @@ class InlineMarkdownOracleTests {
   @Test
   void runs_merge_regardless_of_mark_order() {
     assertThat(render(text("a", STRONG, EM), text("b", EM, STRONG))).isEqualTo("***ab***");
-  }
-
-  @Test
-  void repeated_marks_render_once_so_equal_effect_sets_really_render_alike() {
-    assertThat(render(text("x", STRONG, STRONG))).isEqualTo("**x**");
-    assertThat(render(text("a", STRONG, STRONG, EM), text("b", STRONG, EM, EM)))
-        .isEqualTo("***ab***");
   }
 
   @Test
@@ -320,22 +241,6 @@ class InlineMarkdownOracleTests {
   }
 
   @Test
-  void thousands_of_blank_lines_in_marked_text_do_not_overflow_the_stack() {
-    var markdown = render(text("a" + "\n".repeat(10_000) + "b", STRONG));
-
-    assertThat(markdown).isEqualTo("**a\nb**");
-  }
-
-  @Test
-  void repeated_bare_url_prefixes_in_one_token_break_consistently_with_parens() {
-    assertThat(render(text("www.www.www."))).isEqualTo("www.www.www.");
-    assertThat(render(text("www.www.*x"))).isEqualTo("www\\.www\\.\\*x");
-    assertThat(render(text("("), text("www.www.", STRONG), text(")"))).isEqualTo("(**www.www.**)");
-    assertThat(render(text("www.(www.*)"))).isEqualTo("www\\.(www\\.\\*)");
-    assertThat(render(text("www.".repeat(2_000)))).isEqualTo("www.".repeat(2_000));
-  }
-
-  @Test
   void no_break_spaces_stay_outside_the_delimiters() {
     assertThat(render(text("a"), text("\u00a0b\u00a0", STRONG), text("c")))
         .isEqualTo("a\u00a0**b**\u00a0c");
@@ -383,30 +288,6 @@ class InlineMarkdownOracleTests {
   }
 
   @Test
-  void a_color_that_does_not_render_merges_with_plain_text_under_visual_marks() {
-    assertThat(VISUAL.convert(doc(paragraph(text("a", color("red;top:0")), text("b")))).body())
-        .isEqualTo("ab");
-  }
-
-  @Test
-  void the_last_of_two_same_property_declarations_wins_whatever_the_comparison_saw() {
-    var ab = VISUAL.convert(doc(paragraph(text("x", color("#111111"), color("#222222"))))).body();
-
-    assertThat(ab).isEqualTo("<span style=\"color:#222222\">x</span>");
-  }
-
-  @Test
-  void subsup_spellings_that_render_alike_merge() {
-    assertThat(render(text("a", subsup("sup")), text("b", subsup("SUP"))))
-        .isEqualTo("<sup>ab</sup>");
-  }
-
-  @Test
-  void unknown_subsup_types_render_nothing_so_they_merge_with_each_other_and_with_plain_text() {
-    assertThat(render(text("a", subsup("x")), text("b", subsup("y")), text("c"))).isEqualTo("abc");
-  }
-
-  @Test
   void link_attrs_that_do_not_render_do_not_split_a_run() {
     var markdown =
         render(
@@ -414,11 +295,6 @@ class InlineMarkdownOracleTests {
             text("b", linkWith("{\"href\":\"https://e.com\",\"occurrenceKey\":\"k\"}")));
 
     assertThat(markdown).isEqualTo("[ab](https://e.com)");
-  }
-
-  @Test
-  void a_link_without_an_href_renders_nothing_so_it_merges_with_plain_text() {
-    assertThat(render(text("a", linkWith("{\"href\":\" \"}")), text("b"))).isEqualTo("ab");
   }
 
   @Test

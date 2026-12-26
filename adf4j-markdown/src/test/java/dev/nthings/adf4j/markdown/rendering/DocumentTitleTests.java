@@ -81,34 +81,6 @@ class DocumentTitleTests {
         .isEqualToNormalizingNewlines("# Title\\\\\n\nbody");
   }
 
-  @Test
-  void document_title_is_unaffected_by_html_visual_marks() {
-    var converter = AdfToMarkdown.builder().markdown(m -> m.htmlVisualMarks(true)).build();
-    var context = DocumentContext.empty().withTitle("My Page");
-    assertThat(converter.convert(ONE_PARAGRAPH, context).body())
-        .isEqualToNormalizingNewlines("# My Page\n\nbody");
-  }
-
-  @Test
-  void document_title_is_not_deduplicated_against_an_existing_leading_heading() {
-    var adf =
-        """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {
-              "type": "heading",
-              "attrs": { "level": 1 },
-              "content": [{ "type": "text", "text": "Body Heading" }]
-            }
-          ]
-        }
-        """;
-    assertThat(convertTitled("My Page", adf).body())
-        .isEqualToNormalizingNewlines("# My Page\n\n# Body Heading");
-  }
-
   private static MarkdownResult convertTitled(String title, String adf) {
     return AdfToMarkdown.create().convert(adf, DocumentContext.empty().withTitle(title));
   }

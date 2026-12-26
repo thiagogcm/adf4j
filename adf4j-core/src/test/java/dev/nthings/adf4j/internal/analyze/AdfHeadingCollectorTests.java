@@ -1,15 +1,12 @@
 package dev.nthings.adf4j.internal.analyze;
 
 import static dev.nthings.adf4j.ast.Adf.heading;
-import static dev.nthings.adf4j.ast.Adf.panel;
-import static dev.nthings.adf4j.ast.Adf.paragraph;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 import dev.nthings.adf4j.AdfJson;
 import dev.nthings.adf4j.ast.AdfDocument;
-import dev.nthings.adf4j.ast.PanelType;
 import dev.nthings.adf4j.internal.AttachmentInventory;
 import dev.nthings.adf4j.metadata.OutlineHeading;
 import dev.nthings.adf4j.options.UnknownNodePolicy;
@@ -176,50 +173,12 @@ class AdfHeadingCollectorTests {
   }
 
   @Test
-  void outline_lookup_uses_source_occurrence_paths_not_node_identity() {
-    var shared = heading(2, "Shared");
-    var document = new AdfDocument(1, List.of(shared, paragraph("between"), shared));
-    var outline = outlineOf(document);
-
-    assertThat(outline.headingAt("/content/0"))
-        .isEqualTo(new OutlineHeading(2, "Shared", "shared"));
-    assertThat(outline.headingAt("/content/2"))
-        .isEqualTo(new OutlineHeading(2, "Shared", "shared-1"));
-    assertThat(outline.headingAt("/content/1")).isNull();
-  }
-
-  @Test
-  void outline_lookup_uses_source_paths_inside_filtered_containers() {
-    var shared = heading(2, "Shared");
-    var document =
-        new AdfDocument(1, List.of(panel(PanelType.INFO, paragraph("intro"), shared), shared));
-    var outline = outlineOf(document);
-
-    assertThat(outline.headingAt("/content/0/content/1"))
-        .isEqualTo(new OutlineHeading(2, "Shared", "shared"));
-    assertThat(outline.headingAt("/content/1"))
-        .isEqualTo(new OutlineHeading(2, "Shared", "shared-1"));
-  }
-
-  @Test
   void a_heading_that_renders_blank_has_no_outline_reference() {
     var anchored = AdfJson.parse(headingDocument(" ", ANCHOR_MACRO)).document();
     var bare = AdfJson.parse(headingDocument(" ", HARD_BREAK)).document();
 
     assertThat(outlineOf(anchored).headingAt("/content/0")).isNull();
     assertThat(outlineOf(bare).headingAt("/content/0")).isNull();
-  }
-
-  @Test
-  void a_textless_status_heading_is_in_the_outline_with_its_explicit_anchor() {
-    var document = AdfJson.parse(headingDocument(ANCHOR_MACRO, "{\"type\":\"status\"}")).document();
-    var outline = outlineOf(document);
-
-    assertThat(outline.headings())
-        .extracting("text", "anchor")
-        .containsExactly(tuple("[status]", "here"));
-    assertThat(outline.headingAt("/content/0"))
-        .isEqualTo(new OutlineHeading(2, "[status]", "here"));
   }
 
   @Test

@@ -20,7 +20,7 @@ public class Adf4jCommand implements Command<CommandInvocation> {
   private static final String VERSION_RESOURCE = "/dev/nthings/adf4j/cli/adf4j-cli.properties";
   private static final String VERSION_KEY = "version";
 
-  static final String VERSION = loadVersion();
+  private static final String VERSION = loadVersion();
 
   @Option(
       shortName = 'V',

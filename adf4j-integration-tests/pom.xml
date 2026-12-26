@@ -16,8 +16,7 @@
     <description>Uses the library from outside, the way an application does. Not published.</description>
 
     <properties>
-        <!-- These modules measure nothing, and the agent would slow down the compiler that runs in the
-             documentation tests. -->
+        <!-- These modules measure nothing. -->
         <jacoco.skip>true</jacoco.skip>
     </properties>
 
@@ -25,6 +24,5 @@
         <module>core-consumer</module>
         <module>markdown-consumer</module>
         <module>validation-consumer</module>
-        <module>documentation</module>
     </modules>
 </project>

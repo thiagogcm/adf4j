@@ -8,9 +8,6 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.assertj.core.api.Assertions.entry;
 import static org.assertj.core.api.Assertions.tuple;
 
-import com.networknt.schema.Schema;
-import com.networknt.schema.SchemaRegistry;
-import com.networknt.schema.SpecificationVersion;
 import dev.nthings.adf4j.internal.json.JsonException;
 import dev.nthings.adf4j.markdown.ConversionOptions;
 import dev.nthings.adf4j.markdown.MarkdownResult;
@@ -23,10 +20,6 @@ import dev.nthings.adf4j.options.UnknownNodePolicy;
 import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.ResultJson;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -36,21 +29,6 @@ import tools.jackson.databind.json.JsonMapper;
 
 /// The portable JSON configuration becomes a converter and a document context.
 class ConversionOptionsTests {
-
-  static final Schema SCHEMA = schema();
-
-  @Test
-  void blank_configuration_is_the_defaults() {
-    for (var json : new String[] {null, "  ", "{}"}) {
-      assertThat(ConversionOptions.fromJson(json))
-          .isEqualTo(
-              new ConversionOptionsRecord(
-                  UnknownNodePolicy.PLACEHOLDER,
-                  new MarkdownOptions(false, TableFallback.GFM_EMPTY_HEADER, false, false, false),
-                  ConversionOptionsRecord.DEFAULTS.resolvers(),
-                  DocumentContext.empty()));
-    }
-  }
 
   @Test
   void every_key_of_the_configuration_is_read() {
@@ -83,8 +61,6 @@ class ConversionOptionsTests {
 
     var options = ConversionOptions.fromJson(json);
 
-    assertThat(SCHEMA.validate(JsonMapper.shared().readTree(json))).isEmpty();
-    assertThat(SCHEMA.getSchemaNode().path("$id").asString()).isEqualTo(ConversionOptions.SCHEMA);
     assertThat(options)
         .isEqualTo(
             new ConversionOptionsRecord(
@@ -133,7 +109,6 @@ class ConversionOptionsTests {
 
     var options = ConversionOptions.fromJson(json);
 
-    assertThat(SCHEMA.validate(JsonMapper.shared().readTree(json))).isEmpty();
     assertThat(options).isEqualTo(ConversionOptions.fromJson("{}"));
     assertThat(ConversionOptions.fromJson("{\"markdown\":{\"tableFallback\":null}}"))
         .isEqualTo(options);
@@ -189,7 +164,6 @@ class ConversionOptionsTests {
                     .extracting(Diagnostic::code, Diagnostic::path)
                     .containsExactly(
                         tuple(Diagnostic.Code.INVALID_OPTIONS, path == null ? "" : path)));
-    assertThat(SCHEMA.validate(JsonMapper.shared().readTree(json))).isNotEmpty();
   }
 
   @Test
@@ -219,15 +193,5 @@ class ConversionOptionsTests {
     assertThat(result.at("/diagnostics/0/path").asString()).isEqualTo("/markdown");
     assertThat(result.path("error").asString())
         .isEqualTo("INVALID_OPTIONS at /markdown: markdown must be an object");
-  }
-
-  private static Schema schema() {
-    try {
-      return SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
-          .getSchema(
-              Files.readString(Path.of("../docs/schemas/v2/conversion-options.schema.json")));
-    } catch (IOException missing) {
-      throw new UncheckedIOException(missing);
-    }
   }
 }

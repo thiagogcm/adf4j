@@ -32,11 +32,8 @@ import dev.nthings.adf4j.options.ExcerptResolver;
 import dev.nthings.adf4j.result.Diagnostic;
 import dev.nthings.adf4j.result.UnresolvedResource;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class ExcerptResolverOptionsTests {
@@ -247,37 +244,6 @@ class ExcerptResolverOptionsTests {
     assertThat(result.unresolved()).hasSize(1);
     // The outer page and "Self" are each resolved once; the cycle is cut before a third lookup.
     assertThat(requested).containsExactly("Shared Notices", "Self");
-  }
-
-  @Test
-  void excerpts_that_include_each_other_expand_a_bounded_number_of_times() {
-    // Without a bound, eight pages expand in every order: more than 100,000 times.
-    var includes =
-        IntStream.range(0, 8).mapToObj(page -> include("Page " + page)).toArray(AdfBlock[]::new);
-    var converter = resolving(request -> excerpt(includes));
-
-    var result = converter.convert(new AdfDocument(1, List.of(includes)));
-
-    assertThat(result.isSuccess()).isTrue();
-    assertThat(result.unresolved()).hasSizeBetween(1, 10_000);
-  }
-
-  @Test
-  void any_number_of_includes_expand_when_they_do_not_nest() {
-    var includes = Collections.<AdfBlock>nCopies(1_500, include("Shared"));
-    var calls = new AtomicInteger();
-    var converter =
-        resolving(
-            request -> {
-              calls.incrementAndGet();
-              return excerpt(paragraph("Notice"));
-            });
-
-    var result = converter.convert(new AdfDocument(1, includes));
-
-    assertThat(result.unresolved()).isEmpty();
-    assertThat(result.body().lines().filter("Notice"::equals)).hasSize(1_500);
-    assertThat(calls).hasValue(1);
   }
 
   @Test

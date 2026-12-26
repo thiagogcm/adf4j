@@ -5,6 +5,7 @@ import static dev.nthings.adf4j.cli.CliTestSupport.run;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 class ValidateCommandTest {
 
@@ -48,18 +49,10 @@ class ValidateCommandTest {
   }
 
   @Test
-  void jsonFormatEmitsValidFlagAndDiagnostics() {
-    var result = run(SIMPLE_DOC, "validate", "-f", "json");
-    assertThat(result.out())
-        .isEqualTo(
-            """
-            {
-              "$schema" : "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json",
-              "ok" : true,
-              "hasWarnings" : false,
-              "diagnostics" : [ ]
-            }
-            """);
+  void jsonFormatReportsTheOutcome() {
+    var json = JsonMapper.shared().readTree(run(SIMPLE_DOC, "validate", "-f", "json").out());
+    assertThat(json.path("ok").asBoolean()).isTrue();
+    assertThat(json.path("diagnostics")).isEmpty();
   }
 
   @Test

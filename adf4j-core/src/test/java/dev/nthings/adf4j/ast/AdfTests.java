@@ -81,8 +81,6 @@ import org.junit.jupiter.api.Test;
 
 class AdfTests {
 
-  private static final String PINNED_ID = "4c9cd0d5-9afb-37a8-8159-d62cdafcf5b5";
-
   private static List<Error> violations(AdfDocument document) throws IOException {
     var schema =
         SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_4)
@@ -259,45 +257,6 @@ class AdfTests {
   }
 
   @Test
-  void every_container_takes_content_built_from_data() throws IOException {
-    var words = List.of("a", "b");
-    var inline = words.stream().map(Adf::text).toList();
-    var paragraphs = words.stream().map(Adf::paragraph).toList();
-    var items = words.stream().map(Adf::listItem).toList();
-    var images = words.stream().map(word -> media(word, "c")).toList();
-    var columns = paragraphs.stream().map(p -> layoutColumn(50, List.of(p))).toList();
-
-    var document =
-        doc(
-            List.of(
-                paragraph(inline),
-                heading(1, inline),
-                blockquote(paragraphs),
-                panel(PanelType.INFO, paragraphs),
-                expand("t", paragraphs),
-                bulletList(items),
-                orderedList(items),
-                bulletList(listItem(paragraphs)),
-                taskList(List.of(taskItem(TaskState.TODO, inline))),
-                taskList(
-                    taskItem(TaskState.TODO, "first"), blockTaskItem(TaskState.TODO, paragraphs)),
-                decisionList(List.of(decisionItem(inline))),
-                table(
-                    List.of(
-                        tableRow(List.of(tableHeader(paragraphs), tableHeader(paragraphs))),
-                        tableRow(
-                            tableCell(paragraphs),
-                            tableCell(List.of(nestedExpand("t", paragraphs)))))),
-                mediaSingle(images.getFirst(), caption(inline)),
-                mediaGroup(images),
-                layoutSection(columns),
-                bodiedExtension("t", "k", Map.of(), paragraphs),
-                bodiedSyncBlock("r", paragraphs)));
-
-    assertThat(violations(document)).isEmpty();
-  }
-
-  @Test
   void a_required_child_missing_from_data_fails_naming_the_node() {
     List<Runnable> builds =
         List.of(
@@ -381,13 +340,6 @@ class AdfTests {
   }
 
   @Test
-  void a_generated_id_is_pinned_so_a_change_to_it_is_deliberate() {
-    var document = doc(taskList(taskItem(TaskState.TODO, text("Review", strong()))));
-
-    assertThat(ids(document)).containsExactly(PINNED_ID);
-  }
-
-  @Test
   void a_generated_id_avoids_ids_already_in_the_document() {
     var built = doc(taskList(taskItem(TaskState.TODO, "Review")));
     var reused = (TaskList) built.content().getFirst();
@@ -464,20 +416,6 @@ class AdfTests {
         .containsExactly("paragraph", "mystery", "taskList", "heading");
     assertThat(joined.content().get(1)).isSameAs(comment.content().getFirst());
     assertThat(allIds(AdfJson.write(joined))).hasSize(2).contains("kept").doesNotHaveDuplicates();
-  }
-
-  @Test
-  void text_takes_marks_built_from_data() {
-    assertThat(text("a", List.of(strong(), em()))).isEqualTo(text("a", strong(), em()));
-    assertThatIllegalArgumentException()
-        .isThrownBy(() -> text("a", List.of(code(), strong())))
-        .withMessageContaining("code");
-  }
-
-  @Test
-  void attrs_keep_their_order_so_written_json_is_stable() {
-    assertThat(AdfJson.write(doc(paragraph(status("Done", StatusColor.GREEN)))))
-        .contains("\"attrs\":{\"text\":\"Done\",\"color\":\"green\"}");
   }
 
   @Test

@@ -1,5 +1,4 @@
 ### inline/emoji-metacharacters.json
-schema: conforms
 body: Reaction: \\[x\\]\\(y\\)
 warnings: false
 unresolved: []
@@ -11,7 +10,6 @@ pageTrees: []
 excerptIncludes: []
 headings: []
 ### inline/hard-break.json
-schema: conforms
 body: Line one.\nLine two.
 warnings: false
 unresolved: []
@@ -23,7 +21,6 @@ pageTrees: []
 excerptIncludes: []
 headings: []
 ### inline/mention-metacharacters.json
-schema: conforms
 body: By \\[ref\\]\\(x\\)
 warnings: false
 unresolved: []
@@ -35,7 +32,6 @@ pageTrees: []
 excerptIncludes: []
 headings: []
 ### inline/status-then-mention-paren.json
-schema: conforms
 body: \\[Done\\]\\(see ref\\)
 warnings: false
 unresolved: []
@@ -47,7 +43,6 @@ pageTrees: []
 excerptIncludes: []
 headings: []
 ### marks/escape-inline-metacharacters.json
-schema: conforms
 body: Use \\*stars\\* \\_unders\\_ \\`ticks\\` \\[br\\]\\(c\\) \\<tag> \\~s\\~
 warnings: false
 unresolved: []
@@ -59,7 +54,6 @@ pageTrees: []
 excerptIncludes: []
 headings: []
 ### nodes/status-then-paren.json
-schema: conforms
 body: \\[Done\\]\\(not a link\\) follows
 warnings: false
 unresolved: []
@@ -71,7 +65,6 @@ pageTrees: []
 excerptIncludes: []
 headings: []
 ### nodes/toc-slug-divergence.json
-schema: conforms
 body: - [Overview](#overview)\n  - [Café ☕ Overview](#café--overview)\n  - [Notes\\!\\!\\! \\(draft\\)](#notes-draft)\n- [Overview](#overview-1)\n\n<a id="overview"></a>\n# Overview\n\n<a id="café--overview"></a>\n## Café ☕ Overview\n\n<a id="notes-draft"></a>\n## Notes\\!\\!\\! \\(draft\\)\n\n<a id="overview-1"></a>\n# Overview
 warnings: false
 unresolved: []

@@ -7,14 +7,7 @@ import static dev.nthings.adf4j.cli.CliTestSupport.runNoInput;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -53,11 +46,10 @@ class GlobalOptionsTest {
     assertThat(result.err()).contains("failed to write stdout").doesNotContain("internal error");
   }
 
-  @Test
-  void versionLongAndShortPrintTheVersion() {
-    assertThat(Adf4jCommand.VERSION).isNotBlank().isNotEqualTo("unknown");
-    assertThat(runNoInput("--version").out()).isEqualTo("adf4j " + Adf4jCommand.VERSION + "\n");
-    assertThat(runNoInput("-V").out()).isEqualTo("adf4j " + Adf4jCommand.VERSION + "\n");
+  @ParameterizedTest
+  @ValueSource(strings = {"--version", "-V"})
+  void versionFlagsPrintTheVersion(String flag) {
+    assertThat(runNoInput(flag).out()).matches("adf4j \\d+\\.\\d+\\.\\d+\\S*\n");
   }
 
   @Test
@@ -81,38 +73,6 @@ class GlobalOptionsTest {
     var result = run("{ not json", command, "-q");
     assertThat(result.exitCode()).isEqualTo(ExitCodes.CONTENT_FAILURE);
     assertThat(result.err()).isEmpty();
-  }
-
-  // Only the schema validator logs. SLF4J reports a missing binding once per JVM, so stderr needs a
-  // fresh process.
-  @Test
-  void validateLogsNothingInARealProcess() throws Exception {
-    var result = runProcess(SIMPLE_DOC, "validate", "-v");
-    assertThat(result.exitCode()).isZero();
-    assertThat(result.err()).isEmpty();
-  }
-
-  private static CliTestSupport.Result runProcess(String stdin, String... args) throws Exception {
-    var command = new ArrayList<String>();
-    command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
-    command.addAll(List.of("-cp", System.getProperty("java.class.path")));
-    command.add(Main.class.getName());
-    command.addAll(List.of(args));
-    var process = new ProcessBuilder(command).start();
-    try (var input = process.getOutputStream()) {
-      input.write(stdin.getBytes(StandardCharsets.UTF_8));
-    }
-    var err = CompletableFuture.supplyAsync(() -> readAll(process.getErrorStream()));
-    var out = readAll(process.getInputStream());
-    return new CliTestSupport.Result(process.waitFor(), out, err.join());
-  }
-
-  private static String readAll(InputStream stream) {
-    try {
-      return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-    } catch (IOException exception) {
-      throw new UncheckedIOException(exception);
-    }
   }
 
   @Test

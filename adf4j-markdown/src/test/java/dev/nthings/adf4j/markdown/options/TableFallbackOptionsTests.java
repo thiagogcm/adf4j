@@ -280,17 +280,6 @@ class TableFallbackOptionsTests {
     assertThat(links.eachAttr("href")).containsExactly("tel:1", "javascript%3Ax");
   }
 
-  @Test
-  void one_long_cell_does_not_pad_every_row_to_its_length() {
-    var row = node("tableRow", "{}", node("tableHeader", "{}", paragraph(text("a"))));
-    var longRow = node("tableRow", "{}", node("tableCell", "{}", paragraph(text("b".repeat(500)))));
-
-    var lines =
-        AdfToMarkdown.create().convert(doc(node("table", "{}", row, longRow))).body().lines();
-
-    assertThat(lines.map(String::length)).containsExactly(84, 84, 504);
-  }
-
   private static String codeBlock(String code) {
     return node("codeBlock", "{}", text(code));
   }

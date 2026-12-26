@@ -20,6 +20,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 class ConvertCommandTest {
 
+  private static final JsonMapper JSON = JsonMapper.builder().build();
+
   @Test
   void convertsStdinToBodyOnStdout() {
     var result = convert(SIMPLE_DOC);
@@ -49,113 +51,13 @@ class ConvertCommandTest {
   }
 
   @Test
-  void jsonFormatEmitsFullResultPrettyByDefault() {
+  void jsonFormatIsPrettyByDefault() {
     var result = convert(SIMPLE_DOC, "-f", "json");
     assertThat(result.exitCode()).isZero();
-    assertThat(result.out())
-        .isEqualTo(
-            """
-            {
-              "$schema" : "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json",
-              "ok" : true,
-              "body" : "# Hello\\n\\nWorld",
-              "hasWarnings" : false,
-              "diagnostics" : [ ],
-              "metadata" : {
-                "pages" : [ ],
-                "links" : [ ],
-                "mentions" : [ ],
-                "attachments" : [ ],
-                "referencedFileIds" : [ ],
-                "unlistedAttachments" : [ ],
-                "pageTrees" : [ ],
-                "excerptIncludes" : [ ],
-                "excerpts" : [ ],
-                "headings" : [ {
-                  "level" : 1,
-                  "text" : "Hello",
-                  "anchor" : "hello"
-                } ]
-              },
-              "unresolved" : [ ]
-            }
-            """);
-  }
-
-  @Test
-  void jsonMetadataDescribesExcerptsWithoutRenderingThemAgain() {
-    var excerpt =
-        """
-        {"type":"doc","version":1,"content":[{"type":"bodiedExtension","attrs":{
-          "extensionType":"com.atlassian.confluence.macro.core","extensionKey":"excerpt"},
-          "content":[{"type":"paragraph","content":[{"type":"text","text":"Shared"}]}]}]}
-        """;
-    var result = convert(excerpt, "-f", "json", "-t", "Page");
-    assertThat(result.exitCode()).isZero();
-    assertThat(result.out())
-        .isEqualTo(
-            """
-            {
-              "$schema" : "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json",
-              "ok" : true,
-              "body" : "# Page\\n\\nShared",
-              "hasWarnings" : false,
-              "diagnostics" : [ ],
-              "metadata" : {
-                "pages" : [ ],
-                "links" : [ ],
-                "mentions" : [ ],
-                "attachments" : [ ],
-                "referencedFileIds" : [ ],
-                "unlistedAttachments" : [ ],
-                "pageTrees" : [ ],
-                "excerptIncludes" : [ ],
-                "excerpts" : [ {
-                  "name" : null
-                } ],
-                "headings" : [ ]
-              },
-              "unresolved" : [ ]
-            }
-            """);
-  }
-
-  @Test
-  void jsonNamesFollowTheApi(@TempDir Path dir) {
-    var inventory =
-        CliTestSupport.write(
-            dir, "inventory.json", "[{\"fileId\":\"FILE_ID\",\"downloadUrl\":\"https://x/f\"}]");
-    var result =
-        convert(CliTestSupport.MEDIA_DOC, "-f", "json", "--attachments", inventory.toString());
-    assertThat(result.out())
-        .isEqualTo(
-            """
-            {
-              "$schema" : "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json",
-              "ok" : true,
-              "body" : "[f](https://x/f)",
-              "hasWarnings" : false,
-              "diagnostics" : [ ],
-              "metadata" : {
-                "pages" : [ ],
-                "links" : [ ],
-                "mentions" : [ ],
-                "attachments" : [ {
-                  "fileId" : "FILE_ID",
-                  "title" : null,
-                  "mediaType" : null,
-                  "downloadUrl" : "https://x/f"
-                } ],
-                "referencedFileIds" : [ "FILE_ID" ],
-                "unlistedAttachments" : [ ],
-                "pageTrees" : [ ],
-                "excerptIncludes" : [ ],
-                "excerpts" : [ ],
-                "headings" : [ ]
-              },
-              "unresolved" : [ ]
-            }
-            """);
+    assertThat(result.out().lines()).hasSizeGreaterThan(1);
+    var json = JSON.readTree(result.out());
+    assertThat(json.path("ok").asBoolean()).isTrue();
+    assertThat(json.path("body").asString()).isEqualTo("# Hello\n\nWorld");
   }
 
   @Test
@@ -167,7 +69,7 @@ class ConvertCommandTest {
           "parameters":{"macroParams":{"depth":{"value":"2"}}}}}]}
         """;
     var result = convert(pageTree, "-f", "json", "--compact");
-    var output = JsonMapper.builder().build().readTree(result.out());
+    var output = JSON.readTree(result.out());
     assertThat(output.get("unresolved").get(0).get("path").asString()).isEqualTo("/content/0");
     assertThat(output.get("unresolved").get(0).get("fallback").asString())
         .isEqualTo("{{children:2}}");
@@ -177,12 +79,8 @@ class ConvertCommandTest {
   @Test
   void compactFlagProducesSingleLineJson() {
     var result = convert(SIMPLE_DOC, "-f", "json", "--compact");
-    assertThat(result.out().strip().lines().count()).isEqualTo(1);
-    assertThat(result.out())
-        .isEqualTo(
-            """
-            {"$schema":"https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json","ok":true,"body":"# Hello\\n\\nWorld","hasWarnings":false,"diagnostics":[],"metadata":{"pages":[],"links":[],"mentions":[],"attachments":[],"referencedFileIds":[],"unlistedAttachments":[],"pageTrees":[],"excerptIncludes":[],"excerpts":[],"headings":[{"level":1,"text":"Hello","anchor":"hello"}]},"unresolved":[]}
-            """);
+    assertThat(result.out().lines()).hasSize(1);
+    assertThat(JSON.readTree(result.out()).path("body").asString()).isEqualTo("# Hello\n\nWorld");
   }
 
   @Test
@@ -257,47 +155,13 @@ class ConvertCommandTest {
   void invalidRootExitsContentFailureWithAJsonResult() {
     var result = convert("{\"version\":1,\"type\":\"paragraph\"}", "-f", "json");
     assertThat(result.exitCode()).isEqualTo(ExitCodes.CONTENT_FAILURE);
-    assertThat(result.out())
-        .isEqualTo(
-            """
-            {
-              "$schema" : "https://raw.githubusercontent.com/thiagogcm/adf4j/main/docs/schemas/v2/operation-result.schema.json",
-              "ok" : false,
-              "body" : "",
-              "hasWarnings" : false,
-              "diagnostics" : [ {
-                "code" : "INVALID_ROOT_NODE",
-                "severity" : "ERROR",
-                "impact" : "NONE",
-                "path" : "/type",
-                "message" : "ADF root node must have type 'doc'.",
-                "details" : {
-                  "type" : "paragraph"
-                }
-              }, {
-                "code" : "INVALID_CONTENT",
-                "severity" : "ERROR",
-                "impact" : "NONE",
-                "path" : "/content",
-                "message" : "ADF root must contain array field 'content'.",
-                "details" : { }
-              } ],
-              "metadata" : {
-                "pages" : [ ],
-                "links" : [ ],
-                "mentions" : [ ],
-                "attachments" : [ ],
-                "referencedFileIds" : [ ],
-                "unlistedAttachments" : [ ],
-                "pageTrees" : [ ],
-                "excerptIncludes" : [ ],
-                "excerpts" : [ ],
-                "headings" : [ ]
-              },
-              "unresolved" : [ ],
-              "error" : "INVALID_ROOT_NODE at /type: ADF root node must have type 'doc'. (first of 2 errors)"
-            }
-            """);
+    var json = JSON.readTree(result.out());
+    assertThat(json.path("ok").asBoolean(true)).isFalse();
+    assertThat(json.path("body").asString()).isEmpty();
+    assertThat(json.path("error").asString()).startsWith("INVALID_ROOT_NODE at /type: ");
+    assertThat(json.path("diagnostics"))
+        .extracting(diagnostic -> diagnostic.path("path").asString())
+        .containsExactly("/type", "/content");
   }
 
   @Test

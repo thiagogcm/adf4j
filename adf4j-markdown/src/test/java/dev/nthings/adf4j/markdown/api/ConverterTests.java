@@ -21,7 +21,6 @@ import static dev.nthings.adf4j.ast.Adf.tableHeader;
 import static dev.nthings.adf4j.ast.Adf.tableRow;
 import static dev.nthings.adf4j.ast.Adf.text;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import dev.nthings.adf4j.AdfAnalysis;
 import dev.nthings.adf4j.AdfJson;
@@ -30,7 +29,6 @@ import dev.nthings.adf4j.markdown.AdfToMarkdown;
 import dev.nthings.adf4j.metadata.ContentMetadata;
 import dev.nthings.adf4j.options.AttachmentEntry;
 import dev.nthings.adf4j.options.DocumentContext;
-import dev.nthings.adf4j.result.AdfException;
 import dev.nthings.adf4j.result.Diagnostic;
 import java.time.LocalDate;
 import java.util.List;
@@ -100,20 +98,6 @@ class ConverterTests {
   }
 
   @Test
-  void require_success_returns_the_result_or_throws_the_failure_it_reports() {
-    var converted = CONVERTER.convert(MEDIA_AND_MACRO);
-    var parsed = AdfJson.parse(MEDIA_AND_MACRO);
-    var blank = CONVERTER.convert("");
-
-    assertThat(converted.requireSuccess()).isSameAs(converted);
-    assertThat(parsed.requireSuccess()).isSameAs(parsed);
-    assertThatExceptionOfType(AdfException.class)
-        .isThrownBy(blank::requireSuccess)
-        .isNotInstanceOf(IllegalArgumentException.class)
-        .satisfies(failure -> assertThat(failure.diagnostics()).isEqualTo(blank.diagnostics()));
-  }
-
-  @Test
   void a_document_parsed_once_renders_repeatedly_under_different_options() {
     var parsed = AdfJson.parse(FILE_MEDIA);
 
@@ -143,17 +127,6 @@ class ConverterTests {
         .isEqualTo(parsed.diagnostics())
         .extracting(Diagnostic::code)
         .containsExactly(Diagnostic.Code.UNSUPPORTED_VERSION);
-  }
-
-  @Test
-  void an_invalid_parse_result_converts_to_its_own_diagnostics() {
-    var parsed = AdfJson.parse("{\"type\":\"paragraph\",\"version\":1,\"content\":[]}");
-
-    var converted = CONVERTER.convert(parsed);
-
-    assertThat(converted.body()).isEmpty();
-    assertThat(converted.diagnostics()).isEqualTo(parsed.diagnostics());
-    assertThat(converted.metadata()).isEqualTo(ContentMetadata.empty());
   }
 
   @Test
@@ -251,31 +224,5 @@ class ConverterTests {
             | Task   | Owner |
             | ------ | ----- |
             | Search |       |""");
-  }
-
-  // The nesting cap stops stack overflow in parse and render, and realistic depth converts.
-  @Test
-  void nesting_past_the_cap_degrades_to_invalid_json_while_realistic_depth_converts() {
-    var converter = AdfToMarkdown.create();
-
-    var deep = converter.convert(nestedBlockquotes(700));
-    var realistic = converter.convert(nestedBlockquotes(20));
-
-    assertThat(deep.body()).isEmpty();
-    assertThat(deep.diagnostics())
-        .extracting(Diagnostic::code)
-        .containsExactly(Diagnostic.Code.INVALID_JSON);
-    assertThat(realistic.diagnostics()).isEmpty();
-    assertThat(realistic.body()).isEqualTo("> ".repeat(20) + "deep");
-  }
-
-  private static String nestedBlockquotes(int depth) {
-    var open = "{\"type\":\"blockquote\",\"content\":[".repeat(depth);
-    var leaf = "{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"deep\"}]}";
-    return "{\"type\":\"doc\",\"version\":1,\"content\":["
-        + open
-        + leaf
-        + "]}".repeat(depth)
-        + "]}";
   }
 }

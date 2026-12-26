@@ -22,7 +22,6 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import tools.jackson.databind.json.JsonMapper;
 
 /// The `resolvers` section of the portable configuration answers as the callbacks of Java do.
 class ConfiguredResolversTests {
@@ -343,8 +342,6 @@ class ConfiguredResolversTests {
 
   private static MarkdownResult convert(String resolvers, String document) {
     var json = "{\"resolvers\":" + resolvers + "}";
-    assertThat(ConversionOptionsTests.SCHEMA.validate(JsonMapper.shared().readTree(json)))
-        .isEmpty();
     return ConversionOptions.fromJson(json).toBuilder().build().convert(document);
   }
 

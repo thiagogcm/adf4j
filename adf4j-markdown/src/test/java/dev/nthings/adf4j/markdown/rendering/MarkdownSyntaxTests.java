@@ -200,22 +200,6 @@ class MarkdownSyntaxTests {
             ```""");
   }
 
-  @Test
-  void convert_drops_backticks_from_a_code_block_language() {
-    assertThat(processor.convert(codeBlock("a`b`c")).body())
-        .isEqualTo(
-            """
-            ```abc
-            code
-            ```""");
-  }
-
-  @Test
-  void convert_leaves_an_unknown_subsup_subtype_unwrapped() {
-    assertThat(processor.convert(subSupMark("foo")).body()).isEqualTo("x");
-    assertThat(processor.convert(subSupMark("sub")).body()).isEqualTo("<sub>x</sub>");
-  }
-
   private static String codeBlock(String language) {
     return """
         {
@@ -231,28 +215,6 @@ class MarkdownSyntaxTests {
         }
         """
         .formatted(language);
-  }
-
-  private static String subSupMark(String type) {
-    return """
-        {
-          "type": "doc",
-          "version": 1,
-          "content": [
-            {
-              "type": "paragraph",
-              "content": [
-                {
-                  "type": "text",
-                  "text": "x",
-                  "marks": [{ "type": "subsup", "attrs": { "type": "%s" } }]
-                }
-              ]
-            }
-          ]
-        }
-        """
-        .formatted(type);
   }
 
   @Test

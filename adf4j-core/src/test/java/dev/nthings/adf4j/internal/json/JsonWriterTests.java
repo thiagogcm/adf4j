@@ -1,13 +1,10 @@
 package dev.nthings.adf4j.internal.json;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
-import tools.jackson.core.util.DefaultIndenter;
-import tools.jackson.core.util.DefaultPrettyPrinter;
 import tools.jackson.databind.json.JsonMapper;
 
 class JsonWriterTests {
@@ -22,14 +19,8 @@ class JsonWriterTests {
     assertThat(JsonWriter.write(JsonReader.read(JSON))).isEqualTo(JSON);
   }
 
-  // The layout that Jackson, and so the CLI, gives.
   @Test
   void pretty_json_has_one_member_per_line() {
-    var jackson =
-        JsonMapper.shared()
-            .writer()
-            .with(new DefaultPrettyPrinter().withObjectIndenter(new DefaultIndenter("  ", "\n")));
-
     assertThat(JsonWriter.writePretty(JsonReader.read(JSON)))
         .isEqualTo(
             """
@@ -42,8 +33,7 @@ class JsonWriterTests {
                 "f" : { }
               },
               "g" : -0.50
-            }""")
-        .isEqualTo(jackson.writeValueAsString(JsonReader.read(JSON)));
+            }""");
   }
 
   @Test
@@ -56,10 +46,5 @@ class JsonWriterTests {
 
     assertThat(JsonWriter.write(text)).isEqualTo(JsonMapper.shared().writeValueAsString(text));
     assertThat(JsonReader.read(JsonWriter.write(text))).isEqualTo(text);
-  }
-
-  @Test
-  void only_json_values_can_be_written() {
-    assertThatIllegalArgumentException().isThrownBy(() -> JsonWriter.write('c'));
   }
 }

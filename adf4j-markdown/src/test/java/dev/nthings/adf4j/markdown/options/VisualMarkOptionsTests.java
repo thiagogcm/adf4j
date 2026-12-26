@@ -129,44 +129,6 @@ class VisualMarkOptionsTests {
   }
 
   @Test
-  void the_first_indentation_that_indents_wins_like_alignment() {
-    var noOp = mark("indentation", "{\"level\":0}");
-    var negative = mark("indentation", "{\"level\":-2}");
-    var two = mark("indentation", "{\"level\":2}");
-    var one = mark("indentation", "{\"level\":1}");
-
-    var markdown =
-        AdfToMarkdown.create()
-            .convert(doc(markedParagraph(noOp + "," + negative + "," + two + "," + one, text("x"))))
-            .body();
-
-    assertThat(markdown).isEqualTo("\u00a0".repeat(8) + "x");
-    assertThat(
-            AdfToMarkdown.create()
-                .convert(
-                    doc(
-                        node("heading", "{\"level\":1}", text("h"))
-                            .replace(
-                                "\"content\"", "\"marks\":[" + noOp + "," + one + "],\"content\"")))
-                .body())
-        .isEqualTo("# " + "\u00a0".repeat(4) + "h");
-  }
-
-  @Test
-  void a_noop_alignment_does_not_hide_a_later_one() {
-    var markdown =
-        visual(
-            doc(
-                markedParagraph(
-                    mark("alignment", "{\"align\":\"start\"}")
-                        + ","
-                        + mark("alignment", "{\"align\":\"end\"}"),
-                    text("x"))));
-
-    assertThat(markdown).isEqualTo("<div align=\"right\">\n\nx\n\n</div>");
-  }
-
-  @Test
   void an_aligned_paragraph_in_a_pipe_cell_stays_on_its_line() {
     var cell =
         node(

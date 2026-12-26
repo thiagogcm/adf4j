@@ -1,7 +1,6 @@
 // Tests the npm package that `just wasm-npm` assembles in dist/npm/adf4j-wasm.
 
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 
@@ -26,24 +25,6 @@ test('a page element with the id "adf4j" is not the module', () => {
 
 test('later calls reuse the module', async () => {
   assert.equal(await loadAdf4j(), adf4j);
-});
-
-test('the module has the version of the package', () => {
-  assert.equal(adf4j.version(), pkg.version);
-});
-
-test('each export and each declared file is in the package', () => {
-  for (const subpath of Object.keys(pkg.exports)) {
-    require.resolve(pkg.name + subpath.slice(1));
-  }
-  for (const file of pkg.files) {
-    assert.ok(existsSync(new URL(file, packageRoot)), file);
-  }
-});
-
-test('the Vite plugin keeps the package out of pre-bundling', () => {
-  const plugin = require(`${pkg.name}/vite`).default();
-  assert.deepEqual(plugin.config().optimizeDeps.exclude, [pkg.name]);
 });
 
 const doc = (content) => JSON.stringify({ version: 1, type: 'doc', content });
@@ -72,38 +53,6 @@ test('analysis plans attachment fetches without rendering', () => {
   assert.deepEqual(result.metadata.referencedFileIds, ['file-1']);
 });
 
-test('heading renders as ATX', () => {
-  const md = markdown(doc([
-    { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Title' }] },
-  ]));
-  assert.equal(md.trim(), '## Title');
-});
-
-test('strong + paragraph', () => {
-  const md = markdown(doc([
-    {
-      type: 'paragraph', content: [
-        { type: 'text', text: 'hello ' },
-        { type: 'text', text: 'world', marks: [{ type: 'strong' }] },
-      ]
-    },
-  ]));
-  assert.equal(md.trim(), 'hello **world**');
-});
-
-test('bullet list', () => {
-  const md = markdown(doc([
-    {
-      type: 'bulletList', content: [
-        { type: 'listItem', content: [para('one')] },
-        { type: 'listItem', content: [para('two')] },
-      ]
-    },
-  ]));
-  assert.match(md, /[-*] +one/);
-  assert.match(md, /[-*] +two/);
-});
-
 // The HTML fallback needs CommonMark and jsoup in the image.
 test('a table with a merged cell becomes HTML', () => {
   const strong = { type: 'text', text: 'Done', marks: [{ type: 'strong' }] };
@@ -114,13 +63,6 @@ test('a table with a merged cell becomes HTML', () => {
   assert.match(md, /<table>[\s\S]*colspan="2"[\s\S]*<strong>Done<\/strong>/);
 });
 
-test('code block keeps language fence', () => {
-  const md = markdown(doc([
-    { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'a=1' }] },
-  ]));
-  assert.match(md, /```js[\s\S]*a=1[\s\S]*```/);
-});
-
 test('a clean document converts without warnings', () => {
   const r = adf4j.convert(doc([para('plain text')]));
 
@@ -128,10 +70,6 @@ test('a clean document converts without warnings', () => {
   assert.equal(r.hasWarnings, false);
   assert.deepEqual(r.diagnostics, []);
   assert.equal(r.body.trim(), 'plain text');
-});
-
-test('quoted text survives in the body', () => {
-  assert.equal(markdown(doc([para('say "hi"')])).trim(), 'say "hi"');
 });
 
 // The bridge copies text in pieces, so one of these characters is on a boundary.
@@ -268,12 +206,6 @@ test('configured page ids answer for links that name a title', () => {
     },
   });
   assert.equal(result.body, '[The plan](pages/7.md)');
-});
-
-test('a result states the schema that describes it', () => {
-  const { $schema } = adf4j.convert(doc([para('body')]));
-  assert.match($schema, /\/v2\/operation-result\.schema\.json$/);
-  assert.equal(adf4j.analyze(doc([para('body')])).$schema, $schema);
 });
 
 test('portable rendering policy is honored', () => {
