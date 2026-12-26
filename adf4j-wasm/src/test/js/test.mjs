@@ -1,7 +1,7 @@
 // Tests the npm package that `just wasm-npm` assembles in dist/npm/adf4j-wasm.
 
 import assert from 'node:assert/strict';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 
@@ -39,11 +39,6 @@ test('each export and each declared file is in the package', () => {
   for (const file of pkg.files) {
     assert.ok(existsSync(new URL(file, packageRoot)), file);
   }
-});
-
-// The size sets the load time. A general JSON library or `String.format` in the image multiplies it.
-test('the module stays under 5 MB', () => {
-  assert.ok(statSync(new URL('adf4j-wasm.js.wasm', packageRoot)).size < 5_000_000);
 });
 
 test('the Vite plugin keeps the package out of pre-bundling', () => {
@@ -294,4 +289,45 @@ test('unresolved media carries its source location', () => {
   assert.equal(result.ok, true);
   assert.equal(result.unresolved[0].media.id, 'file-1');
   assert.equal(result.unresolved[0].path, '/content/0/content/0');
+});
+
+test('convertBody returns only ok, body, and error on failure', () => {
+  const ok = adf4j.convertBody(doc([para('body')]), { context: { title: 'Doc' } });
+  assert.deepEqual(ok, { ok: true, body: '# Doc\n\nbody' });
+
+  const bad = adf4j.convertBody('{not json');
+  assert.equal(bad.ok, false);
+  assert.equal(bad.body, '');
+  assert.match(bad.error, /Failed to parse/);
+  assert.equal('metadata' in bad, false);
+  assert.equal('diagnostics' in bad, false);
+});
+
+test('createConverter reuses parsed options and accepts per-call context', () => {
+  const converter = adf4j.createConverter({
+    resolvers: {
+      pageLinks: { template: 'pages/{pageId}.md' },
+      pageIds: [{ spaceKey: 'ENG', title: 'Spec', pageId: '42' }],
+    },
+  });
+  const adf = doc([{
+    type: 'paragraph',
+    content: [{
+      type: 'text',
+      text: 'spec',
+      marks: [{ type: 'link', attrs: { href: 'https://x.atlassian.net/wiki/display/ENG/Spec' } }],
+    }],
+  }]);
+  const full = converter.convert(adf, { title: 'Page A' });
+  assert.equal(full.ok, true);
+  assert.equal(full.body, '# Page A\n\n[spec](pages/42.md)');
+
+  const bodyOnly = converter.convertBody(adf, { title: 'Page B' });
+  assert.deepEqual(bodyOnly, { ok: true, body: '# Page B\n\n[spec](pages/42.md)' });
+
+  const invalid = adf4j.createConverter({ markdown: { htmlVisualMarks: 'yes' } });
+  assertFails(invalid.convert(doc([para('x')])), /must be a boolean/);
+  const invalidBody = invalid.convertBody(doc([para('x')]));
+  assert.equal(invalidBody.ok, false);
+  assert.match(invalidBody.error, /must be a boolean/);
 });

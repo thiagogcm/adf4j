@@ -72,7 +72,8 @@ final class AdfHeadingCollector {
   // Slugs avoid the reserved anchors, and every explicit one, wherever it sits.
   HeadingOutline build() {
     var slugger = new HeadingSlugger(explicitAnchors, reservedAnchors);
-    var ownSlugger = new HeadingSlugger(explicitAnchors, Set.of());
+    var ownSlugger =
+        reservedAnchors.isEmpty() ? null : new HeadingSlugger(explicitAnchors, Set.of());
     var renamed = new HashSet<String>();
     var headingsByPath = new LinkedHashMap<String, OutlineHeading>();
     for (var occurrence : headings) {
@@ -83,8 +84,9 @@ final class AdfHeadingCollector {
       }
       var anchor = HeadingContent.extractAnchorId(heading.content());
       if (anchor == null) {
-        anchor = slugger.uniqueSlug(text);
-        if (!anchor.equals(ownSlugger.uniqueSlug(text))) {
+        var base = HeadingSlugger.baseSlug(text);
+        anchor = slugger.uniqueSlug(base);
+        if (ownSlugger != null && !anchor.equals(ownSlugger.uniqueSlug(base))) {
           renamed.add(anchor);
         }
       }

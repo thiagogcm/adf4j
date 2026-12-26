@@ -1,5 +1,7 @@
 package dev.nthings.adf4j.markdown.internal;
 
+import static java.util.Objects.requireNonNull;
+
 import dev.nthings.adf4j.ast.AdfCard;
 import dev.nthings.adf4j.ast.AdfInline;
 import dev.nthings.adf4j.ast.AdfUnknown;
@@ -31,6 +33,21 @@ final class InlineRenderer {
     return BlockRenderer.join(renderParagraphs(nodes, context), context);
   }
 
+  /// Fast path for a single unmarked {@link Text} node: avoids `Run`, `InlineJoiner`, and
+  /// `Located` allocations while preserving escaping and bare-URL protection.
+  static String renderPlainText(String text, RenderContext context) {
+    if (text.isEmpty()) {
+      return "";
+    }
+    var escaped = context.session().writer().text(text, context.atLineStart());
+    if (escaped.isBlank()) {
+      return "";
+    }
+    var bareUrls = new ArrayList<Integer>();
+    MarkdownText.appendBareUrlBreaks(escaped, 0, bareUrls);
+    return MarkdownText.breakBareUrls(escaped, bareUrls);
+  }
+
   /// One paragraph, unless an excerpt among `nodes` holds whole blocks: those stand between the
   /// paragraphs around them.
   ///
@@ -49,7 +66,8 @@ final class InlineRenderer {
       }
       var node = run.merged();
       var rendered =
-          renderInline(node, context.at(run.nodes().getFirst()).withLineStart(lineStart));
+          renderInline(
+              node, run.style(), context.at(run.nodes().getFirst()).withLineStart(lineStart));
       if (rendered.isEmpty()) {
         continue;
       }
@@ -102,9 +120,10 @@ final class InlineRenderer {
     return runs;
   }
 
-  private static InlineFragment renderInline(AdfInline node, RenderContext context) {
+  private static InlineFragment renderInline(
+      AdfInline node, @Nullable Style style, RenderContext context) {
     return switch (node) {
-      case Text text -> renderText(text, context);
+      case Text text -> renderText(text, style, context);
       case HardBreak _ -> InlineFragment.of(hardBreakMarker(context));
       case AdfCard card -> InlineFragment.of(CardRenderer.renderInlineCard(card, context));
       case MediaInline media -> InlineFragment.of(MediaRenderer.renderMedia(media, context));
@@ -136,13 +155,16 @@ final class InlineRenderer {
     return !joiner.isEmpty() && !joiner.endsWithWhitespace() && !rendered.startsWithWhitespace();
   }
 
-  private static InlineFragment renderText(Text text, RenderContext context) {
-    if (TextMarkRenderer.hasCode(text.marks())) {
-      return TextMarkRenderer.mark(text.text(), text.marks(), context);
+  private static InlineFragment renderText(
+      Text text, @Nullable Style style, RenderContext context) {
+    // `runs` gives every text a style.
+    var resolvedStyle = requireNonNull(style);
+    if (resolvedStyle.code()) {
+      return TextMarkRenderer.mark(text.text(), text.marks(), resolvedStyle, context);
     }
     var value = context.session().writer().text(text.text(), context.atLineStart());
-    var rendered = TextMarkRenderer.mark(value, text.marks(), context);
-    return AdfText.effectiveLink(text.marks()) == null ? rendered.asLiteral() : rendered;
+    var rendered = TextMarkRenderer.mark(value, text.marks(), resolvedStyle, context);
+    return resolvedStyle.link() == null ? rendered.asLiteral() : rendered;
   }
 
   private static String hardBreakMarker(RenderContext context) {

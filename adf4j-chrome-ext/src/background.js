@@ -7,5 +7,5 @@ import { createListener } from './messaging.js';
 loadAdf4j().catch(() => {});
 
 chrome.runtime.onMessage.addListener(
-  createListener(async (json, config) => (await loadAdf4j()).convert(json, config)),
+  createListener(async (json, config) => (await loadAdf4j()).convertBody(json, config)),
 );

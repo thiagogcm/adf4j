@@ -320,6 +320,22 @@ class InlineMarkdownOracleTests {
   }
 
   @Test
+  void thousands_of_blank_lines_in_marked_text_do_not_overflow_the_stack() {
+    var markdown = render(text("a" + "\n".repeat(10_000) + "b", STRONG));
+
+    assertThat(markdown).isEqualTo("**a\nb**");
+  }
+
+  @Test
+  void repeated_bare_url_prefixes_in_one_token_break_consistently_with_parens() {
+    assertThat(render(text("www.www.www."))).isEqualTo("www.www.www.");
+    assertThat(render(text("www.www.*x"))).isEqualTo("www\\.www\\.\\*x");
+    assertThat(render(text("("), text("www.www.", STRONG), text(")"))).isEqualTo("(**www.www.**)");
+    assertThat(render(text("www.(www.*)"))).isEqualTo("www\\.(www\\.\\*)");
+    assertThat(render(text("www.".repeat(2_000)))).isEqualTo("www.".repeat(2_000));
+  }
+
+  @Test
   void no_break_spaces_stay_outside_the_delimiters() {
     assertThat(render(text("a"), text("\u00a0b\u00a0", STRONG), text("c")))
         .isEqualTo("a\u00a0**b**\u00a0c");

@@ -39,7 +39,8 @@ public record AdfDocument(int version, List<AdfBlock> content) implements AdfNod
   }
 
   private AdfDocument appendBlocks(List<? extends AdfBlock> blocks) {
-    var appended = new ArrayList<>(content);
+    var appended = new ArrayList<AdfBlock>(content.size() + blocks.size());
+    appended.addAll(content);
     appended.addAll(blocks);
     return new AdfDocument(version, LocalIds.fill(appended, content));
   }

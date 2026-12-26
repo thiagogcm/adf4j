@@ -132,6 +132,20 @@ class AdfAnalysisTests {
   }
 
   @Test
+  void anchor_lookup_preserves_earliest_heading_and_exact_match_priority() {
+    var page = doc(heading(2, "Known Issues"), heading(2, "Guide-KnownIssues"));
+    var analysis = AdfAnalysis.analyze(page, DocumentContext.empty().withTitle("Guide"));
+
+    // Earliest heading wins when both compact title-prefixed and dashed forms match.
+    assertThat(analysis.anchorOf("#Guide-KnownIssues")).isEqualTo("known-issues");
+
+    // Exact letters-and-digits match beats a title-prefixed fallback match.
+    var exactVsPrefixed = doc(heading(2, "Scope"), heading(2, "Guide: Scope"));
+    var second = AdfAnalysis.analyze(exactVsPrefixed, DocumentContext.empty().withTitle("Guide"));
+    assertThat(second.anchorOf("#GuideScope")).isEqualTo("guide-scope");
+  }
+
+  @Test
   void a_missing_context_is_a_caller_bug_even_for_bad_input() {
     assertThatNullPointerException().isThrownBy(() -> AdfAnalysis.analyze("{", null));
   }

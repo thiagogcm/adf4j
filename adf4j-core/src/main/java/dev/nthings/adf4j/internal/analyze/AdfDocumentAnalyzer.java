@@ -35,4 +35,16 @@ public final class AdfDocumentAnalyzer {
     var outline = headingCollector.build();
     return new DocumentFacts(outline, metadataExtractor.build(outline.headings()));
   }
+
+  /// Heading outline only, skipping metadata extraction (for included documents whose metadata is
+  /// discarded).
+  public static HeadingOutline outline(
+      AdfDocument document,
+      UnknownNodePolicy unknownNodePolicy,
+      BiFunction<AdfCard, String, @Nullable String> cardTitle,
+      Set<String> reservedAnchors) {
+    var headingCollector = new AdfHeadingCollector(unknownNodePolicy, cardTitle, reservedAnchors);
+    AdfNodeWalker.walk(document, headingCollector::visit);
+    return headingCollector.build();
+  }
 }

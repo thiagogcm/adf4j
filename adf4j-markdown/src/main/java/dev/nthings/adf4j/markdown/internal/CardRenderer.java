@@ -28,8 +28,9 @@ final class CardRenderer {
   private static String renderCard(AdfCard card, String label, RenderContext context) {
     var session = context.session();
     var url = Strings.firstNonBlank(card.url());
-    var destination = session.resources().cardUrl(card, context.path());
-    var title = session.resources().cardTitle(card, context.path());
+    var resolved = session.resources().resolveCard(card, context.path());
+    var destination = resolved.url();
+    var title = resolved.title();
     if (url == null || destination == null) {
       return title == null
           ? session.writer().label(label)

@@ -90,6 +90,8 @@ In Node.js, pass file URLs for custom assets. Without a `wasmUrl`, the loader ta
 | Call | Result |
 | --- | --- |
 | `convert(adf, config?)` | Conversion outcome with Markdown, source metadata, diagnostics, and unresolved resources. |
+| `convertBody(adf, config?)` | Lightweight conversion outcome with only `ok`, `body`, and `error` (on failure), skipping metadata/diagnostics serialization. |
+| `createConverter(config?)` | Reusable converter (`convert(adf, context?)`, `convertBody(adf, context?)`) that parses options and resolvers once. |
 | `analyze(adf, config?)` | Source metadata and parse diagnostics, without rendering. Reads only `context.attachments` of `config`. |
 | `version()` | Package version. |
 

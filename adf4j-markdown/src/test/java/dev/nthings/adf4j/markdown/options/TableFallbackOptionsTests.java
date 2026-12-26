@@ -94,6 +94,8 @@ class TableFallbackOptionsTests {
           - dash | - dash
           a & b < c | a &amp; b &lt; c
           é ü 漢字 | é ü 漢字
+          3.14 | 3.14
+          User’s “item” — ok… ✅ | User’s “item” — ok… ✅
           """)
   void a_cell_of_an_html_table_shows_its_text(String text, String html) {
     var cell = node("tableCell", "{\"colspan\":2}", paragraph(text(text)));

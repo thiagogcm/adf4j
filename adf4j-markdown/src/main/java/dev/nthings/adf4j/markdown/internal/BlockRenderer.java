@@ -42,15 +42,11 @@ import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.analyze.HeadingContent;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /// Renders blocks: dispatches each to its renderer and renders simple containers itself. All state
 /// is in the {@link RenderContext}, so renderers are static and call each other to recurse.
 final class BlockRenderer {
-
-  // Not before a line break, which would leave the paragraph with an empty first line.
-  private static final Pattern LEADING_SPACES = Pattern.compile("^ ++(?!\n)");
 
   private BlockRenderer() {}
 
@@ -101,6 +97,10 @@ final class BlockRenderer {
 
   /// Block children of `parent` (which `context` sits at), joined.
   static String renderBlocks(AdfNode parent, RenderContext context) {
+    var content = parent.content();
+    if (content.size() == 1 && content.getFirst() instanceof AdfBlock block) {
+      return renderBlock(block, context.atChild(0));
+    }
     return joinAt(context.site(), renderEach(parent, AdfBlock.class, context));
   }
 
@@ -135,24 +135,46 @@ final class BlockRenderer {
   }
 
   private static InlineFragment renderParagraph(Paragraph paragraph, RenderContext context) {
+    var content = paragraph.content();
+    if (paragraph.marks().isEmpty()
+        && content.size() == 1
+        && content.getFirst() instanceof Text text
+        && text.marks().isEmpty()) {
+      var rendered = InlineRenderer.renderPlainText(text.text(), context);
+      return InlineFragment.of(stripLeadingSpaces(rendered).stripTrailing());
+    }
     var parts =
         InlineRenderer.renderParagraphs(context.children(paragraph, AdfInline.class), context);
     // The prefix follows escaping, so the nbsp indent is not neutralised.
     var indent = TextMarkRenderer.indentationPrefix(paragraph.marks());
-    var indented = new ArrayList<InlineFragment>();
+    var indented = new ArrayList<InlineFragment>(parts.size());
+    var hasBlocks = false;
     for (var part : parts) {
       // Markdown ignores up to three of these spaces, but after a list marker they widen the indent
       // that the rest of the item needs. Four or more make a code block.
-      indented.add(
-          part.isBlocks()
-              ? part
-              : InlineFragment.of(indent + LEADING_SPACES.matcher(part.before()).replaceFirst("")));
+      if (part.isBlocks()) {
+        hasBlocks = true;
+        indented.add(part);
+      } else {
+        indented.add(InlineFragment.of(indent + stripLeadingSpaces(part.before())));
+      }
     }
     var styled = TextMarkRenderer.applyMarks(join(indented, context), paragraph.marks(), context);
     var aligned = TextMarkRenderer.alignmentWrap(styled, paragraph.marks(), context);
-    return parts.stream().anyMatch(InlineFragment::isBlocks)
-        ? InlineFragment.blocks(aligned)
-        : InlineFragment.of(aligned);
+    return hasBlocks ? InlineFragment.blocks(aligned) : InlineFragment.of(aligned);
+  }
+
+  // Drops leading ASCII spaces unless they precede a line break, which would leave an empty line.
+  private static String stripLeadingSpaces(String text) {
+    var length = text.length();
+    if (length == 0 || text.charAt(0) != ' ') {
+      return text;
+    }
+    var i = 1;
+    while (i < length && text.charAt(i) == ' ') {
+      i++;
+    }
+    return i < length && text.charAt(i) == '\n' ? text : text.substring(i);
   }
 
   private static String renderHeading(Heading heading, RenderContext context) {

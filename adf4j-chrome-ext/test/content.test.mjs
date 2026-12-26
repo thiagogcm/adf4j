@@ -147,6 +147,13 @@ test('a failed conversion shows the failure and leaves the clipboard alone', asy
   assert.match(page.button.title, /Failed to parse ADF JSON payload/);
 });
 
+test('steady-state DOM mutations on the same page do not schedule extra syncs', () => {
+  const page = browser();
+  assert.equal(page.timerIds(100).length, 0);
+  page.mutate();
+  assert.equal(page.timerIds(100).length, 0);
+});
+
 function browser(writeClipboard = async () => {}) {
   const timers = new Map();
   let timerId = 0;
@@ -234,6 +241,7 @@ function browser(writeClipboard = async () => {}) {
   sync();
   return {
     conversions, clipboard, signals, timerIds, fire,
+    mutate: () => mutate(),
     get button() { return button; },
     click: () => button.click(),
     // Confluence changes the URL and then the DOM, without loading a document.

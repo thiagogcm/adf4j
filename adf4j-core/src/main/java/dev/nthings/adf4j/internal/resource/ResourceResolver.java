@@ -85,18 +85,27 @@ public final class ResourceResolver {
     return link == null ? null : link.url();
   }
 
+  /// Resolved destination and title of a card, fetched with a single page lookup.
+  public record ResolvedCard(@Nullable String url, @Nullable String title) {}
+
+  /// Where `card` leads and what it is called, resolved once.
+  public ResolvedCard resolveCard(AdfCard card, String path) {
+    var link = cardLink(card, path);
+    return new ResolvedCard(
+        Strings.firstNonBlank(link == null ? null : link.url(), card.url()),
+        Strings.firstNonBlank(link == null ? null : link.title(), card.title()));
+  }
+
   /// Where `card` leads: the resolver destination of its page, else its own URL. `null` for a card
   /// without one.
   public @Nullable String cardUrl(AdfCard card, String path) {
-    var link = cardLink(card, path);
-    return Strings.firstNonBlank(link == null ? null : link.url(), card.url());
+    return resolveCard(card, path).url();
   }
 
   /// What `card` is called: the resolver title of its page, else its own. `null` when neither has
   /// one.
   public @Nullable String cardTitle(AdfCard card, String path) {
-    var link = cardLink(card, path);
-    return Strings.firstNonBlank(link == null ? null : link.title(), card.title());
+    return resolveCard(card, path).title();
   }
 
   // Asked once: the outline needs the titles of the cards in headings before the renderer does.

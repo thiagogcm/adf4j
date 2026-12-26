@@ -14,19 +14,19 @@ public final class JsonWriter {
 
   /// The JSON of `value` on one line, without spaces.
   public static String write(@Nullable Object value) {
-    var out = new StringBuilder();
+    var out = new StringBuilder(256);
     append(out, value);
     return out.toString();
   }
 
   /// The JSON of `value` with one member per line, indented by two spaces. Lines end in `\n`.
   public static String writePretty(@Nullable Object value) {
-    var out = new StringBuilder();
+    var out = new StringBuilder(256);
     appendPretty(out, value, "\n");
     return out.toString();
   }
 
-  private static void append(StringBuilder out, @Nullable Object value) {
+  public static void append(StringBuilder out, @Nullable Object value) {
     switch (value) {
       case Map<?, ?> members -> {
         out.append('{');
@@ -95,7 +95,7 @@ public final class JsonWriter {
   }
 
   // Only the escapes that JSON requires.
-  private static void appendString(StringBuilder out, String text) {
+  public static void appendString(StringBuilder out, String text) {
     out.append('"');
     var copied = 0;
     for (var i = 0; i < text.length(); i++) {

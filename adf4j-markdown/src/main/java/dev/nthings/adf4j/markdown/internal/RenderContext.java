@@ -69,17 +69,23 @@ record RenderContext(
     return new RenderContext(session, site, true, child.path(), includedAt);
   }
 
+  /// The position of child `index`, avoiding a `Located` wrapper on single-child containers.
+  RenderContext atChild(int index) {
+    return new RenderContext(session, site, true, Located.child(pointer, index), includedAt);
+  }
+
   /// The `type` children of `parent`, which this context sits at. Those are all that `parent`
   /// renders, so any other child is reported as dropped. Call once per rendered parent.
   <T extends AdfNode> List<Located<T>> children(AdfNode parent, Class<T> type) {
     var content = parent.content();
     var children = new ArrayList<Located<T>>(content.size());
     for (var i = 0; i < content.size(); i++) {
-      var child = new Located<>(content.get(i), Located.child(pointer, i));
-      if (type.isInstance(child.node())) {
-        children.add(new Located<>(type.cast(child.node()), child.path()));
+      var node = content.get(i);
+      var childPath = Located.child(pointer, i);
+      if (type.isInstance(node)) {
+        children.add(new Located<>(type.cast(node), childPath));
       } else {
-        reportDropped(child, parent);
+        reportDropped(new Located<>(node, childPath), parent);
       }
     }
     return children;

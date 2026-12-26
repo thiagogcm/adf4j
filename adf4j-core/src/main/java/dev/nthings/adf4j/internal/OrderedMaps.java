@@ -16,7 +16,13 @@ public final class OrderedMaps {
     if (values.isEmpty()) {
       return Map.of();
     }
-    var copy = new LinkedHashMap<K, V>(values.size());
+    if (values.size() == 1) {
+      var entry = values.entrySet().iterator().next();
+      return Map.of(
+          Objects.requireNonNull(entry.getKey(), "key"),
+          Objects.requireNonNull(entry.getValue(), "value"));
+    }
+    var copy = LinkedHashMap.<K, V>newLinkedHashMap(values.size());
     for (var entry : values.entrySet()) {
       copy.put(
           Objects.requireNonNull(entry.getKey(), "key"),

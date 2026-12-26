@@ -33,7 +33,10 @@ public sealed interface AdfExtension extends AdfNode
   /// entry is a scalar, or the scalar in its `value` envelope, as text. Non-scalars are dropped.
   default Map<String, String> macroParams() {
     var macroParams = parameters().object("macroParams");
-    var values = new LinkedHashMap<String, String>();
+    if (macroParams.isEmpty()) {
+      return Map.of();
+    }
+    var values = LinkedHashMap.<String, String>newLinkedHashMap(macroParams.values().size());
     for (var key : macroParams.values().keySet()) {
       var scalar = macroParams.text(key);
       var value = scalar != null ? scalar : macroParams.object(key).text("value");

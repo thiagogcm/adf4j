@@ -180,12 +180,31 @@ export type Adf4jResult = Outcome & {
 /** Analysis result: metadata and parse diagnostics, without a Markdown body. */
 export type Adf4jAnalysisResult = Outcome & Status & { metadata: Adf4jMetadata };
 
+/** Lightweight conversion result carrying only status, body, and error (no metadata/diagnostics). */
+export type Adf4jBodyResult = { ok: true; body: string; error?: never } | { ok: false; body: ''; error: string };
+
+/** Reusable converter pre-configured with options and resolvers, avoiding repeated config parsing. */
+export interface Adf4jConverter {
+  convert(adf: string | object, context?: Adf4jConfig['context']): Adf4jResult;
+  convertBody(adf: string | object, context?: Adf4jConfig['context']): Adf4jBodyResult;
+}
+
 export interface Adf4jWasmApi {
   /**
    * Converts ADF to Markdown. `adf` is its JSON text, or the object that `JSON.parse` makes of it,
    * as in a response of the Jira REST API. Malformed ADF returns `ok: false`, never a Markdown body.
    */
   convert(adf: string | object, config?: Adf4jConfig): Adf4jResult;
+  /**
+   * Converts ADF to Markdown like `convert`, omitting `metadata`, `diagnostics`, and `unresolved`
+   * from the returned object to avoid serializing unused data across the WASM boundary.
+   */
+  convertBody(adf: string | object, config?: Adf4jConfig): Adf4jBodyResult;
+  /**
+   * Creates a reusable converter from `config` so batch conversions do not re-parse options and
+   * resolver tables on every document.
+   */
+  createConverter(config?: Adf4jConfig): Adf4jConverter;
   /**
    * Analyzes ADF, given as in `convert`, without producing Markdown. Reads only
    * `context.attachments` of `config`.

@@ -19,6 +19,7 @@
   let scheduled = false;
   let activeController;
   let resetTimer;
+  let lastHref;
 
   // Confluence navigates without loading a document. A content script cannot see its calls to
   // history.pushState, but each page changes the DOM.
@@ -33,6 +34,11 @@
     if (scheduled) {
       return;
     }
+    // Active DOM edits change nothing while the URL is the same and has its button. A page without
+    // one still re-checks, because its meta tags can come late.
+    if (location.href === lastHref && document.getElementById(BUTTON_ID)) {
+      return;
+    }
     scheduled = true;
     window.setTimeout(() => {
       scheduled = false;
@@ -42,13 +48,16 @@
 
   // Makes the button match the page on screen, and cancels the copy of any other page.
   function syncButton() {
-    const pageId = helpers.currentPageId(document, location.href);
+    const href = location.href;
+    const existing = document.getElementById(BUTTON_ID);
+    const pageId = helpers.currentPageId(document, href);
+    lastHref = href;
     if (!pageId) {
-      document.getElementById(BUTTON_ID)?.remove();
+      existing?.remove();
       cancelCopy();
       return;
     }
-    const button = document.getElementById(BUTTON_ID) ?? createButton();
+    const button = existing ?? createButton();
     if (button.dataset.pageId !== pageId) {
       cancelCopy();
       button.dataset.pageId = pageId;

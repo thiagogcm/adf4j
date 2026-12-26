@@ -3,7 +3,6 @@ package dev.nthings.adf4j.markdown.internal;
 import dev.nthings.adf4j.internal.Strings;
 import dev.nthings.adf4j.internal.UrlSafety;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -11,10 +10,6 @@ import org.jspecify.annotations.Nullable;
 
 /// Markdown constructs that no option changes. {@link MarkdownWriter} escapes literal text.
 final class MarkdownText {
-
-  private static final Pattern LINE_BREAK_PATTERN = Pattern.compile("\\R");
-
-  private static final Pattern BLANK_LINES = Pattern.compile("\n(?:[ \t]*\n)+");
 
   private static final Pattern ENTITY_START = Pattern.compile("&(?=#?\\w+;)");
 
@@ -27,8 +22,26 @@ final class MarkdownText {
 
   private MarkdownText() {}
 
+  /// The lines of `value`, at least one, between the line breaks that the regex `\R` matches.
   static List<String> splitLines(String value) {
-    return Arrays.asList(LINE_BREAK_PATTERN.split(value, -1));
+    var lines = new ArrayList<String>();
+    var start = 0;
+    for (var i = 0; i < value.length(); i++) {
+      if (!isLineBreak(value.charAt(i))) {
+        continue;
+      }
+      lines.add(value.substring(start, i));
+      if (value.startsWith("\r\n", i)) {
+        i++;
+      }
+      start = i + 1;
+    }
+    lines.add(value.substring(start));
+    return lines;
+  }
+
+  private static boolean isLineBreak(char c) {
+    return c >= '\n' && c <= '\r' || c == '\u0085' || c == '\u2028' || c == '\u2029';
   }
 
   /// Whether text appended to `text` opens a line: only whitespace after the last break, or no
@@ -47,8 +60,44 @@ final class MarkdownText {
   }
 
   /// `markdown` without its blank lines, one of which would end the construct that holds it.
+  /// Iterative so thousands of consecutive newlines cannot overflow the regex stack.
   static String withoutBlankLines(String markdown) {
-    return BLANK_LINES.matcher(markdown).replaceAll("\n");
+    var firstNewline = markdown.indexOf('\n');
+    if (firstNewline < 0) {
+      return markdown;
+    }
+    StringBuilder out = null;
+    var copied = 0;
+    var length = markdown.length();
+    for (var i = firstNewline; i < length; i++) {
+      if (markdown.charAt(i) != '\n') {
+        continue;
+      }
+      var scan = i + 1;
+      var lastNewline = i;
+      while (scan < length) {
+        var c = markdown.charAt(scan);
+        if (c == ' ' || c == '\t') {
+          scan++;
+        } else if (c == '\n') {
+          lastNewline = scan;
+          scan++;
+        } else {
+          break;
+        }
+      }
+      if (lastNewline > i) {
+        if (out == null) {
+          out = new StringBuilder(length);
+        }
+        out.append(markdown, copied, i + 1);
+        copied = lastNewline + 1;
+        i = lastNewline;
+      } else {
+        i = scan - 1;
+      }
+    }
+    return out == null ? markdown : out.append(markdown, copied, length).toString();
   }
 
   /// What CommonMark calls Unicode whitespace. Unlike {@link Character#isWhitespace(int)}, it
@@ -88,10 +137,9 @@ final class MarkdownText {
     };
   }
 
-  /// For each bare URL in the literal text `markdown`, where a backslash stops GitHub from linking
-  /// it: before the `://` of a scheme, or the first dot of `www.`.
-  static List<Integer> bareUrlBreaks(String markdown) {
-    var breaks = new ArrayList<Integer>();
+  /// Appends into `out` each bare-URL break offset (shifted by `offset`) in literal `markdown`:
+  /// before the `://` of a scheme, or the first dot of `www.`.
+  static void appendBareUrlBreaks(String markdown, int offset, List<Integer> out) {
     // All text passes through here, so this is a plain loop instead of a regular expression.
     for (var i = 0; i < markdown.length(); i++) {
       var c = markdown.charAt(i);
@@ -101,10 +149,124 @@ final class MarkdownText {
               && (endsWithWord(markdown, i, "https")
                   || endsWithWord(markdown, i, "http")
                   || endsWithWord(markdown, i, "ftp"))) {
-        breaks.add(i);
+        out.add(offset + i);
       }
     }
-    return breaks;
+  }
+
+  /// Inserts `\` at every sorted position in `bareUrls` where GitHub's autolinker would swallow
+  /// Markdown syntax. Runs in linear time in `markdown.length()`, even when many URLs share one
+  /// whitespace-free run.
+  static String breakBareUrls(CharSequence markdown, List<Integer> bareUrls) {
+    if (bareUrls.isEmpty()) {
+      return markdown.toString();
+    }
+    var count = bareUrls.size();
+    var breakPositions = new int[count];
+    var breakCount = 0;
+    var length = markdown.length();
+
+    var u = 0;
+    while (u < count) {
+      int runEnd = bareUrls.get(u);
+      while (runEnd < length && !isBareUrlTerminator(markdown.charAt(runEnd))) {
+        runEnd++;
+      }
+      var uEnd = u + 1;
+      while (uEnd < count && bareUrls.get(uEnd) < runEnd) {
+        uEnd++;
+      }
+      breakCount =
+          collectRunBreaks(markdown, bareUrls, u, uEnd, runEnd, breakPositions, breakCount);
+      u = uEnd;
+    }
+
+    if (breakCount == 0) {
+      return markdown.toString();
+    }
+    var out = new StringBuilder(length + breakCount);
+    var copied = 0;
+    for (var i = 0; i < breakCount; i++) {
+      var at = breakPositions[i];
+      out.append(markdown, copied, at).append('\\');
+      copied = at;
+    }
+    return out.append(markdown, copied, length).toString();
+  }
+
+  // Evaluates all bare URLs sharing one terminator-free run in O(runLen + k log(trailingParens)).
+  // Any break accepted at index `b` places `\` at `b`, which is never stripped and always hides
+  // markup for every earlier URL in the same run, so every earlier index in [u, j] breaks too.
+  private static int collectRunBreaks(
+      CharSequence markdown,
+      List<Integer> bareUrls,
+      int u,
+      int uEnd,
+      int runEnd,
+      int[] out,
+      int outCount) {
+    var runStart = bareUrls.get(u);
+    var runLen = runEnd - runStart;
+    var bal = new int[runLen + 1];
+    var lastMarkupBefore = new int[runLen + 1];
+    var lastMarkup = -1;
+    var sufStart = runStart;
+
+    for (var i = 0; i < runLen; i++) {
+      var pos = runStart + i;
+      var c = markdown.charAt(pos);
+      bal[i + 1] = bal[i] + parenthesis(c);
+      if (isMarkupChar(c)) {
+        lastMarkup = pos;
+      }
+      lastMarkupBefore[i + 1] = lastMarkup;
+      if (c != ')' && !isTrailingUrlPunctuation(c)) {
+        sufStart = pos + 1;
+      }
+    }
+    // No markup char anywhere in the run: no URL here can hide markup.
+    if (lastMarkup < 0) {
+      return outCount;
+    }
+
+    // Positions of `)` in `[sufStart, runEnd)`. Since no `(` exists in that suffix, `bal[p+1]`
+    // strictly decreases as `p` increases, letting binary search find the trim stop in O(log P).
+    var closingParens = new int[runEnd - sufStart];
+    var parenCount = 0;
+    for (var pos = sufStart; pos < runEnd; pos++) {
+      if (markdown.charAt(pos) == ')') {
+        closingParens[parenCount++] = pos;
+      }
+    }
+
+    for (var j = uEnd - 1; j >= u; j--) {
+      var breakAt = bareUrls.get(j);
+      var targetBal = bal[breakAt - runStart];
+      var end = Math.max(breakAt, sufStart);
+      var lo = 0;
+      var hi = parenCount - 1;
+      var best = -1;
+      while (lo <= hi) {
+        var mid = (lo + hi) >>> 1;
+        var pos = closingParens[mid];
+        if (bal[pos + 1 - runStart] >= targetBal) {
+          best = pos;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      if (best >= breakAt) {
+        end = best + 1;
+      }
+      if (lastMarkupBefore[end - runStart] >= breakAt) {
+        for (var k = u; k <= j; k++) {
+          out[outCount++] = bareUrls.get(k);
+        }
+        return outCount;
+      }
+    }
+    return outCount;
   }
 
   // Whether `word`, in any letter case and with no letter before it, ends at `end`. Letters are
@@ -131,25 +293,19 @@ final class MarkdownText {
     return c >= 'A' && c <= 'Z' ? (char) (c + ('a' - 'A')) : c;
   }
 
-  /// Whether GitHub, which links the bare URL around `index` up to the next whitespace, takes
-  /// Markdown for a part of it. Punctuation at the end stays out of the link.
-  static boolean bareUrlHidesMarkup(CharSequence markdown, int index) {
-    var end = index;
-    var openParentheses = 0;
-    // GitHub counts only ASCII whitespace here.
-    while (end < markdown.length() && " \t\n\f\r<".indexOf(markdown.charAt(end)) < 0) {
-      openParentheses += parenthesis(markdown.charAt(end));
-      end++;
-    }
-    while (end > index && endsBareUrl(markdown.charAt(end - 1), openParentheses)) {
-      end--;
-      openParentheses -= parenthesis(markdown.charAt(end));
-    }
-    return markdown.subSequence(index, end).chars().anyMatch(c -> "\\*~`[".indexOf(c) >= 0);
+  private static boolean isBareUrlTerminator(char c) {
+    return c == ' ' || c == '\t' || c == '\n' || c == '\f' || c == '\r' || c == '<';
   }
 
-  private static boolean endsBareUrl(char c, int openParentheses) {
-    return c == ')' ? openParentheses < 0 : "?!.,:*_~'\"".indexOf(c) >= 0;
+  private static boolean isMarkupChar(char c) {
+    return c == '\\' || c == '*' || c == '~' || c == '`' || c == '[';
+  }
+
+  private static boolean isTrailingUrlPunctuation(char c) {
+    return switch (c) {
+      case '?', '!', '.', ',', ':', '*', '_', '~', '\'', '"' -> true;
+      default -> false;
+    };
   }
 
   private static int parenthesis(char c) {
@@ -171,7 +327,7 @@ final class MarkdownText {
 
   // GitHub decodes entities in destinations and titles even after a backslash.
   private static String escapeEntities(String value) {
-    return ENTITY_START.matcher(value).replaceAll("&amp;");
+    return value.indexOf('&') < 0 ? value : ENTITY_START.matcher(value).replaceAll("&amp;");
   }
 
   /// Fenced code block; the fence outlasts any backtick run in `content` (minimum three).
@@ -220,7 +376,10 @@ final class MarkdownText {
     }
 
     url = UrlSafety.sanitizeScheme(url, URL_SCHEMES);
-    url = escapeEntities(ESCAPING_BACKSLASH.matcher(url).replaceAll("\\\\\\\\"));
+    if (url.indexOf('\\') >= 0) {
+      url = ESCAPING_BACKSLASH.matcher(url).replaceAll("\\\\\\\\");
+    }
+    url = escapeEntities(url);
 
     var hasAngleOrNewline =
         url.indexOf('<') >= 0

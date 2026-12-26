@@ -2,14 +2,13 @@ package dev.nthings.adf4j.markdown.internal;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 /// The configured URLs of one kind of resource: those listed by id, and a template for the others.
 /// The renderer sanitizes the scheme of what this returns.
-record UrlLookup(Map<String, String> urls, @Nullable String template) {
+record UrlLookup(Map<String, String> urls, Placeholders.@Nullable Compiled template) {
 
   static final UrlLookup NONE = new UrlLookup(Map.of(), null);
 
@@ -24,15 +23,11 @@ record UrlLookup(Map<String, String> urls, @Nullable String template) {
     if (template == null) {
       return null;
     }
-    var encoded = new HashMap<String, String>();
-    for (var name : Placeholders.names(template)) {
-      var value = values.apply(name);
-      if (value == null || value.isBlank()) {
-        return null;
-      }
-      encoded.put(name, percentEncoded(value));
-    }
-    return Placeholders.fill(template, name -> encoded.getOrDefault(name, ""));
+    return template.fill(
+        name -> {
+          var value = values.apply(name);
+          return value == null || value.isBlank() ? null : percentEncoded(value);
+        });
   }
 
   // Keeps only the RFC 3986 unreserved characters, so that a value from the document cannot change

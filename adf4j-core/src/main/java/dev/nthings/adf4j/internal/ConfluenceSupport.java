@@ -44,18 +44,6 @@ public final class ConfluenceSupport {
   /// Node id of the page or folder a link points at, or `null` for any other link and for one that
   /// names its page only by the title.
   public static @Nullable String pageNodeId(String url, Attributes attrs) {
-    return linkedPage(url, attrs) instanceof ById(var id) ? id : null;
-  }
-
-  /// The page or folder a link points at, or `null` for any other link. The URL id wins over the
-  /// `__confluenceMetadata` of the link's or card's `attrs`, and any id over a title. Metadata
-  /// extraction and `PageLinkResolver` share it, so both treat the same links as pages.
-  public static @Nullable LinkedPage linkedPage(String url, Attributes attrs) {
-    var id = nodeId(url, attrs);
-    return id == null ? titledPage(url.strip()) : new ById(id);
-  }
-
-  private static @Nullable String nodeId(String url, Attributes attrs) {
     var normalizedUrl = url.strip();
     if (normalizedUrl.isEmpty() || "#".equals(normalizedUrl)) {
       return null;
@@ -71,6 +59,14 @@ public final class ConfluenceSupport {
     var metadata = attrs.object("__confluenceMetadata");
     return Strings.firstNonBlankStripped(
         metadata.string("pageId"), metadata.string("contentId"), metadata.string("id"));
+  }
+
+  /// The page or folder a link points at, or `null` for any other link. The URL id wins over the
+  /// `__confluenceMetadata` of the link's or card's `attrs`, and any id over a title. Metadata
+  /// extraction and `PageLinkResolver` share it, so both treat the same links as pages.
+  public static @Nullable LinkedPage linkedPage(String url, Attributes attrs) {
+    var id = pageNodeId(url, attrs);
+    return id == null ? titledPage(url.strip()) : new ById(id);
   }
 
   private static @Nullable LinkedPage titledPage(String url) {

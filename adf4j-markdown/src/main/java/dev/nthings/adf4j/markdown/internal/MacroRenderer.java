@@ -55,7 +55,7 @@ final class MacroRenderer {
       return custom;
     }
     return switch (node) {
-      case Extension _, InlineExtension _ -> expand(node, context);
+      case Extension _, InlineExtension _ -> expand(node, ConfluenceMacro.of(node), context);
       case BodiedExtension _, MultiBodiedExtension _ ->
           MarkdownBlocks.join(List.of(bodyHeader(node, context), call.renderBody()));
     };
@@ -63,14 +63,18 @@ final class MacroRenderer {
 
   static InlineFragment renderInlineExtension(InlineExtension node, RenderContext context) {
     var custom = new ExtensionCall(node, context).customOutput();
-    if (custom == null && ConfluenceMacro.of(node) instanceof ExcerptInclude include) {
+    if (custom != null) {
+      return InlineFragment.of(custom);
+    }
+    var macro = ConfluenceMacro.of(node);
+    if (macro instanceof ExcerptInclude include) {
       return renderExcerptInclude(include, context, true);
     }
-    return InlineFragment.of(custom != null ? custom : expand(node, context));
+    return InlineFragment.of(expand(node, macro, context));
   }
 
-  private static String expand(AdfExtension node, RenderContext context) {
-    return switch (ConfluenceMacro.of(node)) {
+  private static String expand(AdfExtension node, ConfluenceMacro macro, RenderContext context) {
+    return switch (macro) {
       // Media in disguise: same resolver and placeholder semantics.
       case InlineMediaImage(var media) -> MediaRenderer.renderMedia(media, context);
       // Data lives elsewhere in the document, so a caption loses nothing.

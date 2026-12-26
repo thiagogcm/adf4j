@@ -62,6 +62,20 @@ class AdfValidationTests {
   }
 
   @Test
+  void multi_branch_marked_nodes_validate_in_both_json_and_document_forms() {
+    var json =
+        documentOf(
+            "{'type':'expand','attrs':{'title':'Details'},'marks':[{'type':'breakout','attrs':{'mode':'wide'}}],"
+                + "'content':[{'type':'paragraph','content':[{'type':'text','text':'hi','marks':[{'type':'code'}]}]}]},"
+                + "{'type':'paragraph','marks':[{'type':'indentation','attrs':{'level':1}}],'content':[{'type':'text','text':'x'}]},"
+                + "{'type':'heading','attrs':{'level':2},'marks':[{'type':'alignment','attrs':{'align':'center'}}],'content':[{'type':'text','text':'H'}]}");
+    var parsed = AdfJson.parse(json).requireDocument();
+
+    assertThat(AdfValidation.validate(json).isSuccess()).isTrue();
+    assertThat(AdfValidation.validate(parsed).isSuccess()).isTrue();
+  }
+
+  @Test
   void requiring_valid_json_returns_the_parsed_document_or_throws_what_validate_reports() {
     var valid = AdfJson.write(doc(paragraph("Read this")));
     var invalid =

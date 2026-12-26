@@ -7,7 +7,6 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -24,20 +23,69 @@ final class LocalIds {
   /// `blocks` with missing `localId`s filled in, except in the very blocks that `kept` holds. A
   /// block that repeats a kept one is new. Each new id avoids every id in `blocks`.
   static List<AdfBlock> fill(List<? extends AdfBlock> blocks, List<AdfBlock> kept) {
-    var unchanged = new IdentityHashMap<AdfBlock, Integer>();
-    kept.forEach(block -> unchanged.merge(block, 1, Integer::sum));
-    var ids = new LocalIds();
-    blocks.forEach(ids::reserve);
-    var filled = new ArrayList<AdfBlock>(blocks.size());
-    for (var block : blocks) {
+    var unchanged = new IdentityHashMap<AdfBlock, Integer>(kept.size());
+    for (var block : kept) {
+      unchanged.merge(block, 1, Integer::sum);
+    }
+    var keepFlags = new boolean[blocks.size()];
+    var anyNeedsId = false;
+    for (var i = 0; i < blocks.size(); i++) {
+      var block = blocks.get(i);
       var keep = unchanged.merge(block, -1, Integer::sum) >= 0;
-      filled.add(keep ? block : ids.assign(block));
+      keepFlags[i] = keep;
+      if (!keep && !anyNeedsId && needsLocalId(block)) {
+        anyNeedsId = true;
+      }
+    }
+    if (!anyNeedsId) {
+      return List.copyOf(blocks);
+    }
+    var ids = new LocalIds();
+    for (var block : blocks) {
+      ids.reserve(block);
+    }
+    var filled = new ArrayList<AdfBlock>(blocks.size());
+    for (var i = 0; i < blocks.size(); i++) {
+      var block = blocks.get(i);
+      filled.add(keepFlags[i] ? block : ids.assign(block));
     }
     return filled;
   }
 
+  private static boolean needsLocalId(AdfNode node) {
+    if (node instanceof AdfBlock block && block.localId() == null && requiresLocalId(block)) {
+      return true;
+    }
+    for (var child : node.content()) {
+      if (child instanceof AdfBlock && needsLocalId(child)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean requiresLocalId(AdfBlock block) {
+    return switch (block) {
+      case TaskList _,
+          DecisionList _,
+          TaskItem _,
+          DecisionItem _,
+          BlockTaskItem _,
+          SyncBlock _,
+          BodiedSyncBlock _ ->
+          true;
+      default -> false;
+    };
+  }
+
   private void reserve(AdfNode node) {
-    node.walk().map(AdfNode::localId).filter(Objects::nonNull).forEach(used::add);
+    var localId = node.localId();
+    if (localId != null) {
+      used.add(localId);
+    }
+    for (var child : node.content()) {
+      reserve(child);
+    }
   }
 
   private AdfBlock assign(AdfBlock block) {
@@ -49,7 +97,7 @@ final class LocalIds {
   }
 
   private AdfBlock identified(AdfBlock block) {
-    if (block.localId() != null) {
+    if (block.localId() != null || !requiresLocalId(block)) {
       return block;
     }
     return switch (block) {
@@ -61,7 +109,7 @@ final class LocalIds {
       case SyncBlock n -> new SyncBlock(id(n, n.type() + n.resourceId()), n.marks());
       case BodiedSyncBlock n ->
           new BodiedSyncBlock(id(n, n.type() + n.resourceId()), n.content(), n.marks());
-      default -> block;
+      default -> throw new IllegalStateException("No localId to generate for " + block.type());
     };
   }
 

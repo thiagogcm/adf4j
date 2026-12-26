@@ -27,8 +27,78 @@ public final class AdfJsonWriter {
   private AdfJsonWriter() {}
 
   public static String write(AdfDocument document, boolean pretty) {
-    var json = json(document);
-    return pretty ? JsonWriter.writePretty(json) : JsonWriter.write(json);
+    if (pretty) {
+      return JsonWriter.writePretty(json(document));
+    }
+    var out = new StringBuilder(256);
+    appendCompact(out, document);
+    return out.toString();
+  }
+
+  /// The plain values of the JSON that {@link #write} writes.
+  public static @Nullable Object tree(AdfDocument document) {
+    return json(document);
+  }
+
+  // Without the plain values in between, this takes half the time. Its shape is that of `json`.
+  private static void appendCompact(StringBuilder out, AdfNode node) {
+    if (node instanceof AdfUnknown unknown) {
+      out.append(unknown.rawJson());
+      return;
+    }
+    out.append("{\"type\":");
+    JsonWriter.appendString(out, node.type());
+    switch (node) {
+      case AdfDocument document -> out.append(",\"version\":").append(document.version());
+      case Text text -> {
+        out.append(",\"text\":");
+        JsonWriter.appendString(out, text.text());
+      }
+      default -> {}
+    }
+    var attrs = node.attrs();
+    if (!attrs.isEmpty()) {
+      out.append(",\"attrs\":");
+      JsonWriter.append(out, attrs.values());
+    }
+    if (isContainer(node)) {
+      out.append(",\"content\":[");
+      var content = node.content();
+      for (var i = 0; i < content.size(); i++) {
+        if (i > 0) {
+          out.append(',');
+        }
+        appendCompact(out, content.get(i));
+      }
+      out.append(']');
+    }
+    var marks = node.marks();
+    if (!marks.isEmpty()) {
+      out.append(",\"marks\":[");
+      for (var i = 0; i < marks.size(); i++) {
+        if (i > 0) {
+          out.append(',');
+        }
+        appendCompact(out, marks.get(i));
+      }
+      out.append(']');
+    }
+    out.append('}');
+  }
+
+  private static void appendCompact(StringBuilder out, AdfMark mark) {
+    if (mark instanceof AdfUnknown unknown) {
+      out.append(unknown.rawJson());
+      return;
+    }
+    out.append("{\"type\":");
+    JsonWriter.appendString(out, mark.type());
+    var attrs = mark.attrs();
+    if (!attrs.isEmpty()) {
+      out.append(",\"attrs\":");
+      JsonWriter.append(out, attrs.values());
+    }
+    out.append('}');
   }
 
   private static @Nullable Object json(AdfNode node) {

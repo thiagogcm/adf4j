@@ -112,7 +112,8 @@ public final class OptionsReader {
   private static UrlLookup lookup(OptionValue object, String... placeholders) {
     return new UrlLookup(
         object.read("urls", Map.of(), urls -> urls.entries(OptionValue::string)),
-        object.read("template", null, template -> template.template(placeholders)));
+        object.read(
+            "template", null, template -> Placeholders.compile(template.template(placeholders))));
   }
 
   private static ConfiguredResolvers.PageId pageId(OptionValue value) {

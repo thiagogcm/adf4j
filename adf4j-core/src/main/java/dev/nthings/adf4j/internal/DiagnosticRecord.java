@@ -60,6 +60,9 @@ public record DiagnosticRecord(
     if (value == null) {
       return this;
     }
+    if (details.isEmpty()) {
+      return new DiagnosticRecord(code, impact, path, message, Map.of(key, value), cause);
+    }
     var extended = new LinkedHashMap<>(details);
     extended.put(key, value);
     return new DiagnosticRecord(code, impact, path, message, extended, cause);

@@ -27,13 +27,11 @@ public record RenderEnvironment(
   public RenderEnvironment including(AdfDocument included, DocumentContext context, String path) {
     var inventory = AttachmentInventory.from(context.attachments());
     var outline =
-        AdfDocumentAnalyzer.analyze(
-                included,
-                unknownNodePolicy,
-                inventory,
-                (card, _) -> resources.cardTitle(card, path),
-                anchorsInUse)
-            .outline();
+        AdfDocumentAnalyzer.outline(
+            included,
+            unknownNodePolicy,
+            (card, _) -> resources.cardTitle(card, path),
+            anchorsInUse);
     anchorsInUse.addAll(outline.anchors());
     return new RenderEnvironment(
         outline, context, unknownNodePolicy, inventory, resources, events, anchorsInUse);

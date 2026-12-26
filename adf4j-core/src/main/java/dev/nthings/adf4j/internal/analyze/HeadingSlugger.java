@@ -17,21 +17,26 @@ final class HeadingSlugger {
 
   // Next to `taken`, so that a heading repeated many times does not try every suffix again.
   private final Map<String, Integer> uses = new HashMap<>();
+  private final Set<String> reserved;
   private final Set<String> taken;
 
   /// Slugs avoid each anchor in `explicit` and `reserved`.
   HeadingSlugger(Set<String> explicit, Set<String> reserved) {
+    this.reserved = reserved;
     this.taken = new HashSet<>(explicit);
-    taken.addAll(reserved);
   }
 
-  /// A slug for `text` that this slugger has not returned before.
-  String uniqueSlug(String text) {
+  /// Normalized base slug for `text`, reusable across sluggers without re-running the regex.
+  static String baseSlug(String text) {
     var normalized =
         DROPPED.matcher(text.toLowerCase(Locale.ROOT).replace(' ', '-')).replaceAll("");
-    var base = normalized.isEmpty() ? DEFAULT_ID : normalized;
+    return normalized.isEmpty() ? DEFAULT_ID : normalized;
+  }
+
+  /// A slug for the {@link #baseSlug} `base` that this slugger has not returned before.
+  String uniqueSlug(String base) {
     var slug = nextSlug(base);
-    while (!taken.add(slug)) {
+    while (reserved.contains(slug) || !taken.add(slug)) {
       slug = nextSlug(base);
     }
     return slug;

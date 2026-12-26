@@ -43,9 +43,14 @@ public class AnalyzeCommand extends Adf4jSubcommand {
 
     var analysis = AdfAnalysis.analyze(parseInput(), context);
 
-    var result = CliJson.result(analysis);
-    var sections = ((ObjectNode) result.get("metadata")).retain(selected);
-    var content = format.equals("text") ? text(sections) : CliJson.write(result, !compact) + "\n";
+    String content;
+    if (format.equals("json") && select.isEmpty()) {
+      content = ResultJson.write(analysis, !compact) + "\n";
+    } else {
+      var result = CliJson.result(analysis);
+      var sections = ((ObjectNode) result.get("metadata")).retain(selected);
+      content = format.equals("text") ? text(sections) : CliJson.write(result, !compact) + "\n";
+    }
     CliIo.writeOutput(output, content);
     printDiagnostics(analysis, false);
     return analysis.isSuccess() ? ExitCodes.OK : ExitCodes.CONTENT_FAILURE;

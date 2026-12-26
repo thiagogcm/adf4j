@@ -1,7 +1,12 @@
 package dev.nthings.adf4j.ast;
 
+import java.util.ArrayDeque;
 import java.util.List;
+import java.util.Spliterator;
+import java.util.Spliterators;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 import org.jspecify.annotations.Nullable;
 
 /// Root of the ADF AST: a document, block, or inline. {@link AdfCard}, {@link AdfExtension}, and
@@ -33,7 +38,26 @@ public sealed interface AdfNode
   /// This node and every node below it, in document order. The content of an unknown node stays in
   /// its raw JSON, so it is not visited.
   default Stream<AdfNode> walk() {
-    return Stream.concat(Stream.of(this), content().stream().flatMap(AdfNode::walk));
+    var stack = new ArrayDeque<AdfNode>();
+    stack.push(this);
+    var spliterator =
+        new Spliterators.AbstractSpliterator<AdfNode>(
+            Long.MAX_VALUE, Spliterator.ORDERED | Spliterator.NONNULL) {
+          @Override
+          public boolean tryAdvance(Consumer<? super AdfNode> action) {
+            var next = stack.poll();
+            if (next == null) {
+              return false;
+            }
+            var children = next.content();
+            for (var i = children.size() - 1; i >= 0; i--) {
+              stack.push(children.get(i));
+            }
+            action.accept(next);
+            return true;
+          }
+        };
+    return StreamSupport.stream(spliterator, false);
   }
 
   /// The nodes of {@link #walk()} that are of `type`, such as `Heading.class`, `AdfMedia.class`, or

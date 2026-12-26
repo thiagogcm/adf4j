@@ -334,11 +334,39 @@ final class AdfAstParser {
         && members.values().stream().allMatch(Objects::isNull);
   }
 
-  // Nulls drop out of objects and stay in arrays, preserving indices.
+  // Nulls drop out of objects and stay in arrays, preserving indices. Attributes
+  // without any, which is most of them, are not copied.
+  @SuppressWarnings("unchecked")
   private static Map<String, Object> withoutNulls(Map<?, ?> object) {
+    return (Map<String, Object>) (hasMapNulls(object) ? copyWithoutNulls(object) : object);
+  }
+
+  private static boolean hasMapNulls(@Nullable Object value) {
+    return switch (value) {
+      case Map<?, ?> object -> {
+        for (var member : object.values()) {
+          if (member == null || hasMapNulls(member)) {
+            yield true;
+          }
+        }
+        yield false;
+      }
+      case List<?> array -> {
+        for (var item : array) {
+          if (hasMapNulls(item)) {
+            yield true;
+          }
+        }
+        yield false;
+      }
+      case null, default -> false;
+    };
+  }
+
+  private static Map<String, Object> copyWithoutNulls(Map<?, ?> object) {
     var map = LinkedHashMap.<String, Object>newLinkedHashMap(object.size());
     for (var entry : object.entrySet()) {
-      var value = withoutNulls(entry.getValue());
+      var value = copyWithoutNulls(entry.getValue());
       if (value != null) {
         map.put((String) entry.getKey(), value);
       }
@@ -346,13 +374,13 @@ final class AdfAstParser {
     return map;
   }
 
-  private static @Nullable Object withoutNulls(@Nullable Object value) {
+  private static @Nullable Object copyWithoutNulls(@Nullable Object value) {
     return switch (value) {
-      case Map<?, ?> object -> withoutNulls(object);
+      case Map<?, ?> object -> copyWithoutNulls(object);
       case List<?> array -> {
         var items = new ArrayList<@Nullable Object>(array.size());
         for (var item : array) {
-          items.add(withoutNulls(item));
+          items.add(copyWithoutNulls(item));
         }
         yield items;
       }

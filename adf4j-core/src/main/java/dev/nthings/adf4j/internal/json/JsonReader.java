@@ -37,6 +37,32 @@ public final class JsonReader {
     text = json.toCharArray();
   }
 
+  /// Whether `value` is nested too deeply to be read back from its JSON.
+  public static boolean isTooDeep(@Nullable Object value) {
+    return isDeeperThan(MAX_NESTING_DEPTH, value);
+  }
+
+  private static boolean isDeeperThan(int levels, @Nullable Object value) {
+    var elements =
+        switch (value) {
+          case Map<?, ?> members -> members.values();
+          case List<?> list -> list;
+          case null, default -> null;
+        };
+    if (elements == null) {
+      return false;
+    }
+    if (levels == 0) {
+      return true;
+    }
+    for (var element : elements) {
+      if (isDeeperThan(levels - 1, element)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// Throws {@link JsonException} for anything but one JSON value.
   public static @Nullable Object read(String json) {
     var reader = new JsonReader(json);
@@ -203,7 +229,9 @@ public final class JsonReader {
           position = i + 1;
           return known;
         }
-        return names[slot] = string();
+        var name = new String(text, position + 1, i - position - 1);
+        position = i + 1;
+        return names[slot] = name;
       }
       hash = 31 * hash + c;
     }

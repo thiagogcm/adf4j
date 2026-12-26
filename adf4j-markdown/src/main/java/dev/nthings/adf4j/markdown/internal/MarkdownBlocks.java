@@ -4,7 +4,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 final class MarkdownBlocks {
@@ -37,7 +36,13 @@ final class MarkdownBlocks {
   /// Non-blank blocks, right-trimmed and separated by a blank line. A {@link #LIST_SEPARATOR}
   /// sits between same-kind lists that a blank line merges.
   static String join(List<String> source) {
-    var blocks = new ArrayList<String>();
+    if (source.isEmpty()) {
+      return "";
+    }
+    if (source.size() == 1) {
+      return source.getFirst().stripTrailing();
+    }
+    var blocks = new ArrayList<String>(source.size());
     @Nullable String previous = null;
     for (var block : source) {
       var stripped = block.stripTrailing();
@@ -112,8 +117,19 @@ final class MarkdownBlocks {
 
   /// Every line of `value` under `indent`; a blank line gets no trailing spaces.
   static String indent(String value, String indent) {
-    return MarkdownText.splitLines(value).stream()
-        .map(line -> line.isBlank() ? indent.stripTrailing() : indent + line)
-        .collect(Collectors.joining("\n"));
+    var blankIndent = indent.stripTrailing();
+    var out =
+        new StringBuilder(value.length() + Math.max(indent.length() * 8, value.length() >> 3));
+    var separator = "";
+    for (var line : MarkdownText.splitLines(value)) {
+      out.append(separator);
+      if (line.isBlank()) {
+        out.append(blankIndent);
+      } else {
+        out.append(indent).append(line);
+      }
+      separator = "\n";
+    }
+    return out.toString();
   }
 }

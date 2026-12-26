@@ -91,12 +91,7 @@ final class InlineJoiner {
 
   private void endParagraph() {
     settle('\n', 0);
-    for (int breakAt : bareUrls.reversed()) {
-      if (MarkdownText.bareUrlHidesMarkup(joined, breakAt)) {
-        joined.insert(breakAt, "\\");
-      }
-    }
-    var paragraph = joined.toString();
+    var paragraph = MarkdownText.breakBareUrls(joined, bareUrls);
     if (!paragraph.isBlank()) {
       finished.add(InlineFragment.of(finished.isEmpty() ? paragraph : paragraph.stripLeading()));
     }
@@ -108,7 +103,7 @@ final class InlineJoiner {
 
   private void write(String markdown, boolean literal) {
     if (literal) {
-      MarkdownText.bareUrlBreaks(markdown).forEach(at -> bareUrls.add(joined.length() + at));
+      MarkdownText.appendBareUrlBreaks(markdown, joined.length(), bareUrls);
     }
     joined.append(markdown);
   }

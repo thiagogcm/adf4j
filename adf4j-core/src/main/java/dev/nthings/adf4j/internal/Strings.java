@@ -58,7 +58,11 @@ public final class Strings {
   }
 
   public static String collapseWhitespace(String value) {
-    return WHITESPACE_RUN.matcher(value).replaceAll(" ");
+    return replaceWhitespace(value, " ");
+  }
+
+  public static String replaceWhitespace(String value, String replacement) {
+    return WHITESPACE_RUN.matcher(value).replaceAll(replacement);
   }
 
   /// The documented wire spelling of an enum constant: `TABLE_FALLBACK` becomes `table-fallback`.

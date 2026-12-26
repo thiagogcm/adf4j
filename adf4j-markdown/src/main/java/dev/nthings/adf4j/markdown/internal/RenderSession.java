@@ -12,8 +12,11 @@ import dev.nthings.adf4j.options.UnknownNodePolicy;
 record RenderSession(
     RenderEnvironment environment, MarkdownOptions markdown, ExtensionRenderers extensions) {
 
+  private static final MarkdownWriter PLAIN_WRITER = new MarkdownWriter(false);
+  private static final MarkdownWriter PAREN_WRITER = new MarkdownWriter(true);
+
   MarkdownWriter writer() {
-    return new MarkdownWriter(markdown.escapeParentheses());
+    return markdown.escapeParentheses() ? PAREN_WRITER : PLAIN_WRITER;
   }
 
   HeadingOutline headingOutline() {

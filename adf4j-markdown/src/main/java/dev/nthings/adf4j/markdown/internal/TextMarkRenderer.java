@@ -86,7 +86,11 @@ final class TextMarkRenderer {
   // Inside-out: format marks (canonical order), visual <span>, then the link outermost.
   // `context` sits at the node carrying `marks`.
   static InlineFragment mark(String value, List<AdfMark> marks, RenderContext context) {
-    var style = style(marks, context.session());
+    return mark(value, marks, style(marks, context.session()), context);
+  }
+
+  static InlineFragment mark(
+      String value, List<AdfMark> marks, Style style, RenderContext context) {
     var link = style.link();
     if (!style.code() && (link != null || !style.effects().isEmpty())) {
       value = MarkdownText.withoutBlankLines(value);
@@ -129,7 +133,7 @@ final class TextMarkRenderer {
   }
 
   /// Whether text with these marks is literal, so it is not escaped.
-  static boolean hasCode(List<AdfMark> marks) {
+  private static boolean hasCode(List<AdfMark> marks) {
     for (var mark : marks) {
       if (mark instanceof Code) {
         return true;
@@ -142,16 +146,18 @@ final class TextMarkRenderer {
     if (marks.isEmpty()) {
       return Style.PLAIN;
     }
-    var visual = session.markdown().htmlVisualMarks();
     var code = hasCode(marks);
     var effects = new TreeMap<Integer, MarkEffect>();
-    for (var mark : marks) {
-      var effect = effect(mark, visual);
-      if (effect != null) {
-        effects.put(effect.rank(), effect);
+    if (!code) {
+      var visual = session.markdown().htmlVisualMarks();
+      for (var mark : marks) {
+        var effect = effect(mark, visual);
+        if (effect != null) {
+          effects.put(effect.rank(), effect);
+        }
       }
     }
-    return new Style(code, code ? Map.of() : effects, linkTarget(marks, session));
+    return new Style(code, effects, linkTarget(marks, session));
   }
 
   private static @Nullable MarkEffect effect(AdfMark mark, boolean visual) {
@@ -224,9 +230,9 @@ final class TextMarkRenderer {
 
   // Delimiters do not work beside a no-break space either, so it stays outside them.
   private static InlineFragment delimit(String value, Map<Integer, MarkEffect> effects) {
-    var strong = effects.containsValue(Delimiter.STRONG);
-    var em = effects.containsValue(Delimiter.EM);
-    var strike = effects.containsValue(Delimiter.STRIKE);
+    var strong = effects.containsKey(Delimiter.STRONG.rank());
+    var em = effects.containsKey(Delimiter.EM.rank());
+    var strike = effects.containsKey(Delimiter.STRIKE.rank());
     var start = 0;
     var end = value.length();
     while (start < end && MarkdownText.isWhitespace(value.charAt(start))) {
