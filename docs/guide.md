@@ -732,7 +732,7 @@ Closed attribute sets are enums in `dev.nthings.adf4j.ast`, such as `PanelType`,
 
 The signatures carry the schema's rules, so these don't compile:
 
-```java
+```java does-not-compile
 listItem(heading(1, "No"));                     // a listItem can't hold a heading
 panel(PanelType.INFO);                          // a panel needs content
 layoutSection(layoutColumn(100, paragraph("x"))); // a section has two or three columns
